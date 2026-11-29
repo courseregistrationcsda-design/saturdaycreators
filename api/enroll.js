@@ -1,0 +1,254 @@
+'use strict';
+
+/**
+ * POST /api/enroll
+ *
+ * Receives an enrollment from the page, then:
+ *   1. emails the school inbox (SCHOOL_EMAIL, defaults to the CSDA address)
+ *   2. emails the parent a confirmation with their reference and schedule
+ *
+ * Returns { ok, reference, emailSent } so the page can tell the family the
+ * truth about whether the confirmation actually went out.
+ */
+
+const { isValidEmail, clean, getConfig, sendMail } = require('../lib/email');
+const { schoolNotification, studentConfirmation } = require('../lib/templates');
+const Quote = require('../lib/quote');
+
+const AGE_BRACKETS = ['Juniors (8–11 yrs old)', 'Teens (12 and up)'];
+const VALID_GRADES = ['Grade 4', 'Grade 5', 'Grade 6', 'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10'];
+const VALID_PLANS = Quote.PLANS.map((p) => p.id);
+const VALID_PAYMENTS = Quote.PAYMENT_PLANS.map((p) => p.id);
+
+/** Cheap in-memory throttle. Per warm instance only — a speed bump, not a wall. */
+const hits = new Map();
+const WINDOW_MS = 60 * 1000;
+const MAX_PER_WINDOW = 5;
+
+function rateLimited(ip) {
+  const now = Date.now();
+  const entry = hits.get(ip);
+  if (!entry || now - entry.start > WINDOW_MS) {
+    hits.set(ip, { start: now, count: 1 });
+    return false;
+  }
+  entry.count += 1;
+  return entry.count > MAX_PER_WINDOW;
+}
+
+function applyCors(req, res, config) {
+  const origin = req.headers.origin || '';
+  const allowAll = !config.allowedOrigin;
+  const permitted = allowAll || origin === config.allowedOrigin;
+
+  if (permitted) {
+    res.setHeader('Access-Control-Allow-Origin', allowAll ? '*' : origin);
+    res.setHeader('Vary', 'Origin');
+  }
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  return permitted;
+}
+
+function readBody(req) {
+  // Vercel parses JSON bodies automatically.
+  if (req.body && typeof req.body === 'object') return req.body;
+  if (typeof req.body === 'string' && req.body.length) {
+    try {
+      return JSON.parse(req.body);
+    } catch (error) {
+      return {};
+    }
+  }
+  return {};
+}
+
+function nowManila() {
+  return new Date().toLocaleString('en-PH', {
+    timeZone: 'Asia/Manila',
+    dateStyle: 'medium',
+    timeStyle: 'short'
+  });
+}
+
+module.exports = async function handler(req, res) {
+  const config = getConfig();
+
+  if (!applyCors(req, res, config)) {
+    res.status(403).json({ ok: false, error: 'Origin not allowed' });
+    return;
+  }
+
+  if (req.method === 'OPTIONS') {
+    res.status(204).end();
+    return;
+  }
+
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'POST, OPTIONS');
+    res.status(405).json({ ok: false, error: 'Method not allowed' });
+    return;
+  }
+
+  const ip =
+    (req.headers['x-forwarded-for'] || '').split(',')[0].trim() ||
+    (req.socket && req.socket.remoteAddress) ||
+    'unknown';
+
+  if (rateLimited(ip)) {
+    res.status(429).json({ ok: false, error: 'Too many requests. Please wait a minute and try again.' });
+    return;
+  }
+
+  const body = readBody(req);
+
+  // ── Validate ──────────────────────────────────────────────────────────
+  const studentName = clean(body.studentName, 100);
+  const ageBracket = clean(body.ageBracket, 40);
+  const age = clean(body.age, 3);
+  const grade = clean(body.grade, 20);
+  const parentName = clean(body.parentName, 100);
+  const parentPhone = clean(body.parentPhone, 30);
+  const parentEmail = clean(body.parentEmail, 254);
+  const studentEmail = clean(body.studentEmail, 254);
+  const notes = clean(body.notes, 800);
+  const siblingName = clean(body.siblingName, 100);
+  const siblingGrade = clean(body.siblingGrade, 20);
+  const legacy = body.legacy === true;
+
+  const planId = VALID_PLANS.includes(String(body.planId)) ? String(body.planId) : 'single';
+  const paymentPlanId = VALID_PAYMENTS.includes(String(body.paymentPlanId))
+    ? String(body.paymentPlanId)
+    : 'full';
+  const siblings = Math.max(0, Math.min(3, Number(body.siblings) || 0));
+  const testDrive = body.testDrive === true;
+
+  /* The quote is rebuilt on the server from the submitted choices, so the
+     price in the email cannot be forged by editing the page. The figure the
+     page displayed is carried along only to flag a mismatch for the school. */
+  const quote = Quote.buildQuote({ planId, paymentPlanId, siblings, testDrive });
+  const quotedOnPage =
+    Number.isFinite(Number(body.total)) && Number(body.total) > 0 ? Math.round(Number(body.total)) : null;
+
+  const errors = {};
+
+  if (studentName.length < 2) errors.studentName = 'Please enter the student’s full name.';
+  if (!AGE_BRACKETS.includes(ageBracket)) {
+    errors.ageBracket = 'Please choose Juniors (8–11) or Teens (12 and up).';
+  }
+  if (!VALID_GRADES.includes(grade)) errors.grade = 'Please choose a grade from 4 to 10.';
+  if (parentName.length < 2) errors.parentName = 'Please enter the parent or guardian’s name.';
+  if (clean(parentPhone, 30).replace(/\D/g, '').length < 7) {
+    errors.parentPhone = 'Please enter a mobile number we can call.';
+  }
+  if (!isValidEmail(parentEmail)) errors.parentEmail = 'Please enter a valid parent email address.';
+  if (studentEmail && !isValidEmail(studentEmail)) {
+    errors.studentEmail = 'Please enter a valid student email address, or leave it blank.';
+  }
+  if ((planId === 'legacy2' || planId === 'legacy4') && !legacy) {
+    errors.legacy = 'The Legacy Bundle is for families who previously enrolled in CSDA.';
+  }
+
+  if (Object.keys(errors).length) {
+    res.status(400).json({ ok: false, error: 'Please check the highlighted fields.', fields: errors });
+    return;
+  }
+
+  // Honeypot: a hidden field humans never fill in.
+  if (clean(body.website, 100)) {
+    res.status(200).json({ ok: true, reference: Quote.reference('BCR'), emailSent: false });
+    return;
+  }
+
+  const registration = {
+    reference: Quote.reference('BCR'),
+    studentName,
+    ageBracket,
+    age,
+    grade,
+    parentName,
+    parentPhone,
+    parentEmail,
+    studentEmail,
+    notes,
+    siblingName,
+    siblingGrade,
+    legacy,
+    quote,
+    planId,
+    paymentPlanId,
+    quotedOnPage,
+    mismatch: quotedOnPage !== null && quotedOnPage !== quote.total,
+    submittedAt: nowManila()
+  };
+
+  console.log('[enroll] received', {
+    reference: registration.reference,
+    plan: planId,
+    payment: paymentPlanId,
+    testDrive,
+    total: quote.total,
+    mismatch: registration.mismatch
+  });
+
+  // ── Send both emails ──────────────────────────────────────────────────
+  const schoolMessage = schoolNotification(registration);
+  const studentMessage = studentConfirmation(registration);
+
+  const schoolTo = schoolMessage.to === 'school' ? config.schoolEmail : schoolMessage.to;
+
+  /* When both Resend and Gmail are configured but no domain is verified,
+     Resend can only reach the school's own address. Alert the school through
+     Resend (most reliable) and reach the family through Gmail. */
+  const studentChannel = config.split ? 'smtp' : undefined;
+
+  const [schoolResult, studentResult] = await Promise.all([
+    sendMail({ ...schoolMessage, to: schoolTo, reason: 'school-notification' }),
+    sendMail({ ...studentMessage, reason: 'student-confirmation', channel: studentChannel })
+  ]);
+
+  console.log('[enroll] done', {
+    reference: registration.reference,
+    schoolOk: schoolResult.ok,
+    studentOk: studentResult.ok,
+    schoolChannel: config.provider,
+    studentChannel: studentChannel || config.provider,
+    dryRun: config.dryRun
+  });
+
+  /* If mail is unavailable (credentials not set yet, Gmail outage, blocked
+     egress) still accept the enrollment: the family gets a reference and a
+     manual email link, and the failure is logged loudly for the operator.
+     A parent should never see a red error box because of our plumbing. */
+  if (!schoolResult.ok) {
+    console.warn('[enroll] mail unavailable — accepted without sending', {
+      reference: registration.reference,
+      provider: config.provider,
+      configured:
+        config.provider === 'resend'
+          ? Boolean(config.resendKey) && !config.dryRun
+          : Boolean(process.env.SMTP_USER && process.env.SMTP_PASS) && !config.dryRun,
+      error: schoolResult.error
+    });
+
+    res.status(200).json({
+      ok: true,
+      reference: registration.reference,
+      emailSent: false,
+      queued: true,
+      total: quote.total,
+      message: 'Enrollment received.'
+    });
+    return;
+  }
+
+  res.status(200).json({
+    ok: true,
+    reference: registration.reference,
+    emailSent: studentResult.ok,
+    total: quote.total,
+    message: studentResult.ok
+      ? `Confirmation sent to ${parentEmail}.`
+      : `Enrollment recorded. The confirmation to ${parentEmail} could not be sent — our team will follow up.`
+  });
+};

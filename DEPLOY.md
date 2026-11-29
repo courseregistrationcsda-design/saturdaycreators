@@ -60,12 +60,23 @@ Until it is merged, the changes are on a side branch and Vercel will not publish
 
 Your site is live at `https://saturdaycreators.vercel.app`.
 
+> **Already connected?** If the project exists in Vercel but the URL shows an old page or
+> a 404, it is deploying the wrong branch. Go to **Settings → Git** and check that the
+> **Production Branch** is `main` — then **Deployments → ⋯ → Redeploy**.
+
 ### About `ALLOWED_ORIGIN`
 
 Leave it out at first. With it set, the enrollment form only accepts posts from that
 exact address — which is good once you know your final domain, and annoying before.
 If the form ever answers *“Origin not allowed”*, this variable is why: fix the address,
 or delete the variable and redeploy.
+
+### Naming the project
+
+Vercel names the project after the repo, so the URL is
+`https://saturdaycreators.vercel.app`. If you would rather have something like
+`csda-bookreative.vercel.app`, rename it in **Settings → General → Project Name** before
+you share the link. If you change it later, update `ALLOWED_ORIGIN` to match.
 
 ---
 

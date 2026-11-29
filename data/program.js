@@ -1,0 +1,410 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   CSDA — CREATIVE DIGITAL ARTS PROGRAM · BOOKREATIVE EDITION
+   The single source of truth for the whole app.
+
+   Both the page (browser) and the emails (Vercel functions) load this file:
+     · browser  →  <script src="/data/program.js">  →  window.PROGRAM
+     · server   →  require('../data/program.js')    →  module.exports
+
+   Change a price, a date or a session topic HERE and nowhere else.
+   Everything else (the countdown, the payment plans, the totals, the email
+   receipts) is calculated from these numbers.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+(function (root, factory) {
+  const PROGRAM = factory();
+  if (typeof module === 'object' && module.exports) module.exports = PROGRAM;
+  if (root) root.PROGRAM = PROGRAM;
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  /* ── The school ──────────────────────────────────────────────────────── */
+  const school = {
+    name: 'Cordillera School of Digital Arts',
+    short: 'CSDA',
+    tagline: 'Skill Builder?',
+    email: 'courseregistration.csda@gmail.com',
+    phone: '', // add e.g. '+63 917 000 0000' and it appears in the footer
+    address:
+      '3rd Level, 237 Avenue by GAV Bldg., Upper Bonifacio St., Holy Ghost Proper, Baguio 2600',
+    partners: ['DTI', 'SSF'], // shown quietly in the footer
+    logo: '/assets/csda-logo.webp'
+  };
+
+  const program = {
+    name: 'Creative Digital Arts Program',
+    edition: 'Bookreative Edition',
+    strapline: 'A Full-Year Creative Skills Journey for Homeschoolers',
+    tagline: 'Write it. Paint it. Book it. Design it.',
+    summary:
+      'Four creative terms, eight Saturday mornings each. Every term ends with a finished piece ' +
+      'a student can hold — a zine, a painted body of work, a storybook, a designed cover.',
+    ages: 'Juniors (8–11 yrs old) and Teens (12 up)',
+    grades: 'Grades 4–10 · homeschoolers',
+    mode: 'Simultaneous Face-to-Face Classes',
+    venue: 'One morning drop-off for families',
+    alignment: 'TLE-ICT aligned',
+    time: '9:00 am – 12:00 pm',
+    weekday: 'Saturdays',
+    academyHours: '3 hours, one Saturday morning a week'
+  };
+
+  /* ── Sessions, per term ─────────────────────────────────────────────── */
+  const sessionsPerTerm = 8;
+
+  /* ── Term calendar ──────────────────────────────────────────────────────
+     `first` is the advertised first Saturday. The app walks forward one
+     week at a time, skips public holidays, and honours the mid-term break
+     so that every term lands on exactly 8 real class dates — the same
+     8 dates printed on the posters.
+     ──────────────────────────────────────────────────────────────────── */
+  const holidays = {
+    '2027-01-01': "New Year's Day",
+    '2027-02-25': 'EDSA People Power Revolution',
+    '2027-04-01': 'Maundy Thursday',
+    '2027-04-02': 'Good Friday',
+    '2027-04-03': 'Black Saturday',
+    '2027-05-01': 'Labor Day',
+    '2027-06-12': 'Independence Day',
+    '2027-08-21': 'Ninoy Aquino Day',
+    '2027-08-30': 'National Heroes Day',
+    '2027-11-01': "All Saints' Day",
+    '2027-11-30': 'Bonifacio Day',
+    '2027-12-25': 'Christmas Day',
+    '2027-12-30': 'Rizal Day'
+  };
+
+  const terms = [
+    {
+      n: 1,
+      title: 'Creative Writing',
+      kicker: '(Communicate)',
+      output: 'Zines & Journals',
+      dates: 'Jan 9 – Mar 6, 2027',
+      first: '2027-01-09',
+      breaks: ['2027-02-27'], // mid-term break — session 8 moves to Mar 6
+      open: true,
+      status: 'Now enrolling',
+      color: 'berry',
+      accent: '#990340',
+      image: '/assets/term-1.webp',
+      blurb:
+        'Find your voice on paper: write real stories, keep an illustrated journal, and ' +
+        'finish the term with a zine you made by hand.',
+      bullets: ['Creative Writing', 'Illustrated Journaling', 'Zines'],
+      outline: [
+        {
+          topic: 'Finding Your Voice',
+          work: 'Reading like a writer — what makes a line ring true. Free-writing warm-ups and a writer’s notebook you keep all term.'
+        },
+        {
+          topic: 'The Shape of a Story',
+          work: 'Beginning, muddle and end. Turning a small true moment into a scene with a character who wants something.'
+        },
+        {
+          topic: 'Characters Who Breathe',
+          work: 'Character sketches: what they want, what they fear, what is in their pocket. Writing dialogue that sounds like a person.'
+        },
+        {
+          topic: 'Setting in Five Senses',
+          work: 'Drafting a Baguio street you know by heart without naming it — sound, smell, weather, texture.'
+        },
+        {
+          topic: 'Illustrated Journaling',
+          work: 'Sketch notes, margins, maps and stamps — turning a page into a record instead of a report.'
+        },
+        {
+          topic: 'Poems & Micro-Fiction',
+          work: 'Short forms for big feelings. Editing 100 words down to 60 without losing the heart of it.'
+        },
+        {
+          topic: 'Editing Without Fear',
+          work: 'Revision as another draft, not a punishment. Peer reads, cut-up editing and one honest compliment each.'
+        },
+        {
+          topic: 'Zine Making & Reading Night',
+          work: 'Fold, staple and hand-bind the term’s writing into a finished zine, then read aloud to the class.'
+        }
+      ]
+    },
+    {
+      n: 2,
+      title: 'Illustration',
+      kicker: '(Create It!)',
+      output: 'The Gallery',
+      dates: 'Mar 13 – May 15, 2027',
+      first: '2027-03-13',
+      breaks: ['2027-04-03'],
+      open: false,
+      status: 'Coming soon',
+      color: 'ember',
+      accent: '#b3400a',
+      image: '/assets/term-2.webp',
+      blurb:
+        'Learn to paint: colour theory that actually helps, brush control, and a small body of ' +
+        'work that hangs together — then show it in the class gallery.',
+      bullets: ['Pintura · Traditional Painting', 'Painting Sessions', 'Digital Painting'],
+      outline: [
+        {
+          topic: 'Seeing Before Drawing',
+          work: 'Value, shape and proportion. Sketching warm-ups that train the eye before the hand.'
+        },
+        {
+          topic: 'Colour That Works',
+          work: 'Mixing from a small palette, warm against cool, and why three colours beat thirty.'
+        },
+        {
+          topic: 'Traditional Beginnings',
+          work: 'Pintura fundamentals: wash, layering, dry brush and knowing when to stop.'
+        },
+        {
+          topic: 'Light, Shadow & Mood',
+          work: 'One light source, one mood. Painting a still life twice — morning and evening.'
+        },
+        {
+          topic: 'From Paper to Pixels',
+          work: 'Into the drawing tablet: layers, brushes, pressure, and translating a sketch you already like.'
+        },
+        {
+          topic: 'Digital Painting Studio',
+          work: 'A long, quiet session. Roughs to a finished digital piece with guided check-ins.'
+        },
+        {
+          topic: 'Composition & Framing',
+          work: 'Where to put the subject, how much air to leave, and framing work as a set rather than one-offs.'
+        },
+        {
+          topic: 'The Gallery',
+          work: 'Mount, hang and title the term’s work. Families are invited to walk the class gallery.'
+        }
+      ]
+    },
+    {
+      n: 3,
+      title: 'Bookreative!',
+      kicker: '(Tell The Story)',
+      output: 'Story Bible',
+      dates: 'May 22 – Jul 17, 2027',
+      first: '2027-05-22',
+      breaks: ['2027-06-12'],
+      open: false,
+      status: 'Coming soon',
+      color: 'amber',
+      accent: '#ad6704',
+      image: '/assets/term-3.webp',
+      blurb:
+        'Build a world and the book that holds it: characters, environments, sequential art, ' +
+        'and a story bible you can keep writing into.',
+      bullets: ['Character Sheets', 'Environment Design', 'Sequential Art / Comics'],
+      outline: [
+        {
+          topic: 'What a Story Bible Is',
+          work: 'The document behind the book. Looking at real bibles, sketchbooks and world notes.'
+        },
+        {
+          topic: 'Character Sheets',
+          work: 'Front, side and back. Costume, silhouette and the one detail readers will remember.'
+        },
+        {
+          topic: 'Environment Design',
+          work: 'Building a place that explains its people — a room, a market, a pine ridge.'
+        },
+        {
+          topic: 'Storyboarding',
+          work: 'Thumbnails, shot sizes and page turns. Planning eight pages before drawing one.'
+        },
+        {
+          topic: 'Panels & Pacing',
+          work: 'Sequential art: gutters, beats, silence and the punchline panel.'
+        },
+        {
+          topic: 'Sequential Art Studio',
+          work: 'A long session pencilling a full short comic from the storyboard.'
+        },
+        {
+          topic: 'Lettering & Cover',
+          work: 'Hand lettering, speech balloons, and designing a cover that earns a second look.'
+        },
+        {
+          topic: 'Story Bible Assembly',
+          work: 'Gather characters, world, comic and cover into one bound story bible. Story circle read-aloud.'
+        }
+      ]
+    },
+    {
+      n: 4,
+      title: 'Graphic Design',
+      kicker: '(Bring It To Life!)',
+      output: 'GRADSHOW!',
+      dates: 'Jul 24 – Sept 18, 2027',
+      first: '2027-07-24',
+      breaks: ['2027-08-21'],
+      open: false,
+      status: 'Coming soon',
+      color: 'teal',
+      accent: '#0f93a6',
+      image: '/assets/term-4.webp',
+      blurb:
+        'Design it for real: layouts, type and covers, then bring the whole year together in a ' +
+        'graduation show your family is invited to.',
+      bullets: ['Digital Layouts', 'Book Cover Design'],
+      outline: [
+        {
+          topic: 'Design Thinking',
+          work: 'Who is this for, and what should they feel? Research, moodboards and one clear idea.'
+        },
+        {
+          topic: 'Type & Hierarchy',
+          work: 'Choosing two fonts and using them well. Size, weight, spacing and the order eyes read.'
+        },
+        {
+          topic: 'Digital Layouts',
+          work: 'Grids, margins and white space in the design software. Laying out a two-page spread.'
+        },
+        {
+          topic: 'Book Cover Design',
+          work: 'A cover has one job. Three rough covers for the same story, then choosing one.'
+        },
+        {
+          topic: 'Colour & Brand',
+          work: 'Palettes, contrast and consistency across a cover, a poster and a social post.'
+        },
+        {
+          topic: 'Print & Production',
+          work: 'Bleed, safe margins, resolution and export — the unglamorous things that make print work.'
+        },
+        {
+          topic: 'Portfolio Prep',
+          work: 'Choosing the eight strongest pieces from four terms and writing a short artist statement.'
+        },
+        {
+          topic: 'GRADSHOW!',
+          work: 'Set up, hang and open the year-end grad show. Certificates, families and a proper send-off.'
+        }
+      ]
+    }
+  ];
+
+  /* ── Fees ───────────────────────────────────────────────────────────────
+     Base rate is per session. A single term is 8 sessions.
+     Bundles are quoted as a flat price for the whole package, which is what
+     the posters advertise — the maths of each is spelled out so the app can
+     show the saving honestly instead of trusting a typed number.
+     ──────────────────────────────────────────────────────────────────── */
+  const fees = {
+    currency: '₱',
+    basePerSession: 650,
+    singleTerm: 5200,
+    payAsYouGoPerSession: 650, // "Regular Walk-In"
+    firstSessionTestDrive: 1000, // refundable / deductible reservation
+    administrativeFee: 350, // non-refundable part of the test drive
+    earlyBird: {
+      label: 'Early Bird',
+      percent: 15,
+      price: 4420,
+      regular: 5200,
+      save: 780,
+      deadline: '2026-12-15',
+      deadlineLabel: 'December 15, 2026',
+      note: 'Limited slots! Must enroll and pay on or before December 15, 2026.'
+    },
+    twoTermCombo: {
+      label: '2-Term Combo',
+      percent: 12.5,
+      price: 9100,
+      regular: 10400,
+      save: 1300,
+      terms: 2,
+      sessions: 16
+    },
+    fullYear: {
+      label: 'Full-Year Journey',
+      price: 17000,
+      regular: 20800,
+      save: 3800,
+      terms: 4,
+      sessions: 32
+    },
+    sibling: {
+      label: 'Sibling Bundle',
+      percent: 10,
+      note: '10% OFF on the 2nd child’s Single-Term enrollment.'
+    },
+    legacy: {
+      label: 'CSDA Legacy Bundle',
+      percent: 20,
+      twoTerms: 8320,
+      fourTerms: 16640,
+      note:
+        'Exclusive to students with a sibling or immediate family member who previously ' +
+        'enrolled in CSDA (minimum 2-term enrollment).'
+    },
+    friendWalkIn: {
+      homeschooler: 500,
+      friend: 650,
+      note:
+        '₱500 for the homeschooler + ₱650 for a non-homeschooler friend attending on the same day.'
+    }
+  };
+
+  /* ── Promo terms, as printed on page 3 ───────────────────────────────── */
+  const promoTerms = [
+    {
+      title: 'Non-Stackable Promos',
+      body: 'All discounts and promos are non-stackable (one promo per student).'
+    },
+    {
+      title: 'Walk-in Slots',
+      body: 'Walk-in slots are limited per Saturday and prioritized after full-term enrollees.'
+    },
+    {
+      title: 'Reservation Policy',
+      body:
+        'If a student opts not to continue after Session 1, ₱650 covers the attended session and ' +
+        '₱350 serves as a non-refundable administrative slot fee.'
+    },
+    {
+      title: 'Dropout & Withdrawal Policy',
+      body:
+        'If a student drops out before the 4th session, they are required to pay a non-refundable ' +
+        '50% of the total regular term fee (₱2,600) — with all promotional discounts waived and ' +
+        'tuition recomputed at the ₱650 per session base rate. Dropouts on or after the 4th ' +
+        'session forfeit any refund or balance adjustment.'
+    },
+    {
+      title: 'Attendance & Missed Sessions',
+      body:
+        'Students are strongly encouraged to refrain from absences to stay on track with their ' +
+        'term output.'
+    },
+    {
+      title: 'Trainer Rotation',
+      body:
+        'Trainers may rotate or shuffle from time to time depending on the specific topic or ' +
+        'skill tackled in each session.'
+    }
+  ];
+
+  /* ── Contact & promises ──────────────────────────────────────────────── */
+  const facts = [
+    'Nothing is charged on this page — enrollment is confirmed by email and by a phone call.',
+    'Every payment is receipted by CSDA.',
+    'Simultaneous face-to-face classes for Juniors and Teens in one morning drop-off.',
+    'A session that falls on a public holiday is cancelled and the term shifts a week later.'
+  ];
+
+  return {
+    school,
+    program,
+    sessionsPerTerm,
+    holidays,
+    terms,
+    fees,
+    promoTerms,
+    facts,
+    /* Convenience: the term that is currently open (falls back to Term 1). */
+    get activeTerm() {
+      return terms.find((t) => t.open) || terms[0];
+    }
+  };
+});

@@ -1300,15 +1300,16 @@ body.is-loading {
   transition: transform 0.25s var(--ease);
 }
 
+/* The vertical stroke needs a real height — `inset: 0 50% 0 auto` pins it. */
 .session__plus::after {
-  inset: 0 50% auto auto;
+  inset: 0 50% 0 auto;
   width: 2px;
   height: auto;
   transform: translateX(50%);
 }
 
 .session[open] .session__plus::after {
-  transform: translateX(50%) rotate(90deg);
+  transform: translateX(50%) scaleY(0);
   opacity: 0;
 }
 

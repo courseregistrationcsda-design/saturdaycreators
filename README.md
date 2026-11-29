@@ -5,6 +5,7 @@ four creative terms, eight Saturday mornings each, with a live fee calculator an
 email-based enrollment.
 
 **Live at** `https://saturdaycreators.vercel.app` once deployed (see [DEPLOY.md](DEPLOY.md)).
+Everything is already on `main`, so the moment the repo is imported into Vercel it publishes.
 
 ---
 

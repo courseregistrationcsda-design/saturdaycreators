@@ -1,0 +1,136 @@
+'use strict';
+
+/**
+ * POST /api/notify
+ *
+ * "Tell me when this term opens" waitlist capture. Emails the school inbox so
+ * the team has a real list when Terms 2–4 open. Nothing is stored server-side
+ * (stateless, on purpose — there is no database to keep safe).
+ *
+ * Body: { email, interest, website? }
+ */
+
+const { isValidEmail, clean, getConfig, sendMail } = require('../lib/email');
+const { waitlistNotification } = require('../lib/templates');
+const { PROGRAM } = require('../lib/email');
+
+const hits = new Map();
+const WINDOW_MS = 60 * 1000;
+const MAX_PER_WINDOW = 5;
+
+function rateLimited(ip) {
+  const now = Date.now();
+  const entry = hits.get(ip);
+  if (!entry || now - entry.start > WINDOW_MS) {
+    hits.set(ip, { start: now, count: 1 });
+    return false;
+  }
+  entry.count += 1;
+  return entry.count > MAX_PER_WINDOW;
+}
+
+function applyCors(req, res, config) {
+  const origin = req.headers.origin || '';
+  const allowAll = !config.allowedOrigin;
+  const permitted = allowAll || origin === config.allowedOrigin;
+
+  if (permitted) {
+    res.setHeader('Access-Control-Allow-Origin', allowAll ? '*' : origin);
+    res.setHeader('Vary', 'Origin');
+  }
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  return permitted;
+}
+
+function readBody(req) {
+  if (req.body && typeof req.body === 'object') return req.body;
+  if (typeof req.body === 'string' && req.body.length) {
+    try {
+      return JSON.parse(req.body);
+    } catch (error) {
+      return {};
+    }
+  }
+  return {};
+}
+
+function nowManila() {
+  return new Date().toLocaleString('en-PH', {
+    timeZone: 'Asia/Manila',
+    dateStyle: 'medium',
+    timeStyle: 'short'
+  });
+}
+
+module.exports = async function handler(req, res) {
+  const config = getConfig();
+
+  if (!applyCors(req, res, config)) {
+    res.status(403).json({ ok: false, error: 'Origin not allowed' });
+    return;
+  }
+
+  if (req.method === 'OPTIONS') {
+    res.status(204).end();
+    return;
+  }
+
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'POST, OPTIONS');
+    res.status(405).json({ ok: false, error: 'Method not allowed' });
+    return;
+  }
+
+  const ip =
+    (req.headers['x-forwarded-for'] || '').split(',')[0].trim() ||
+    (req.socket && req.socket.remoteAddress) ||
+    'unknown';
+
+  if (rateLimited(ip)) {
+    res.status(429).json({ ok: false, error: 'Too many requests. Please wait a minute and try again.' });
+    return;
+  }
+
+  const body = readBody(req);
+  const email = clean(body.email, 254);
+  const interestId = Number(body.interest) || 0;
+
+  /* Only accept a term number that actually exists — the interest text is
+     generated here, never taken from the request. */
+  const term = PROGRAM.terms.find((t) => t.n === interestId);
+
+  if (!isValidEmail(email)) {
+    res.status(400).json({ ok: false, error: 'Please enter a valid email address.', fields: { email: true } });
+    return;
+  }
+
+  if (!term) {
+    res.status(400).json({ ok: false, error: 'Please choose a term.', fields: { interest: true } });
+    return;
+  }
+
+  if (clean(body.website, 100)) {
+    res.status(200).json({ ok: true, emailSent: false });
+    return;
+  }
+
+  const entry = {
+    email,
+    interest: `Term ${term.n} · ${term.title} (${term.kicker}) — ${term.dates}`,
+    submittedAt: nowManila()
+  };
+
+  const message = waitlistNotification(entry);
+  const to = message.to === 'school' ? config.schoolEmail : message.to;
+  const result = await sendMail({ ...message, to, reason: 'waitlist' });
+
+  console.log('[notify] done', { term: term.n, ok: result.ok, dryRun: config.dryRun });
+
+  // A waitlist sign-up is never a failure the visitor needs to see.
+  res.status(200).json({
+    ok: true,
+    emailSent: result.ok,
+    message: `You are on the list for Term ${term.n}.`
+  });
+};

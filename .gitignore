@@ -1,0 +1,18 @@
+# dependencies
+node_modules/
+
+# local secrets
+.env
+.env.local
+.env*.local
+
+# Vercel
+.vercel
+
+# OS noise
+.DS_Store
+Thumbs.db
+
+# logs
+*.log
+npm-debug.log*

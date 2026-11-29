@@ -1,0 +1,18 @@
+{
+  "name": "saturdaycreators",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CSDA Creative Digital Arts Program — Bookreative Edition. Interactive program page, fee calculator and email enrollment.",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "check": "node scripts/check.js"
+  },
+  "optionalDependencies": {
+    "nodemailer": "^6.9.16"
+  },
+  "license": "UNLICENSED"
+}

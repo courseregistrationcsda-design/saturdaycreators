@@ -1,12 +1,16 @@
 /* ══════════════════════════════════════════════════════════════════════════
-   CSDA · BOOKREATIVE EDITION — page logic
+   CSDA · BOOKREATIVE EDITION — the app
 
-   Everything on this page is rendered from two shared files:
-     /data/program.js  — the content and the prices
-     /lib/quote.js     — the fee engine (also used by the emails)
+   Structure
+     · A shell with five screens. Exactly one is visible at a time, so the
+       visitor is never handed the whole brochure in one scroll.
+     · A pushed screen (`.stack`) slides over the shell for a single term,
+       like pushing a view in a native app.
+     · A four-step enrollment wizard with a running total pinned to the foot.
 
-   No number is typed into the HTML. Change a price in program.js and the
-   page, the quote, the email and the receipt all move together.
+   Data
+     Everything comes from /data/program.js and /lib/quote.js — the same two
+     files the email functions read, so the numbers cannot disagree.
    ══════════════════════════════════════════════════════════════════════════ */
 
 (function () {
@@ -14,14 +18,13 @@
 
   const P = window.PROGRAM;
   const Q = window.Quote;
-  const $ = (sel, root) => (root || document).querySelector(sel);
-  const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 
   const money = Q.peso;
   const term1 = P.terms[0];
+  const EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
 
-  /* Some embedded browsers and older WebViews have no matchMedia at all.
-     Asking the question must never take the whole page down with it. */
   function prefersReducedMotion() {
     try {
       return typeof window.matchMedia === 'function'
@@ -32,423 +35,569 @@
     }
   }
 
-  /* ── Reveal on scroll ────────────────────────────────────────────────────
-     Anything with .reveal fades up once, when it first comes into view.
-     Called again after each render pass so generated cards animate too.
-     ────────────────────────────────────────────────────────────────────── */
-  let revealObserver = null;
-
-  function armReveal(elements) {
-    const list = Array.from(elements || []);
-    if (!list.length) return;
-
-    if (!('IntersectionObserver' in window) || prefersReducedMotion()) {
-      list.forEach((el) => el.classList.add('in'));
-      return;
-    }
-
-    if (!revealObserver) {
-      revealObserver = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              entry.target.classList.add('in');
-              revealObserver.unobserve(entry.target);
-            }
-          });
-        },
-        { rootMargin: '0px 0px -6% 0px', threshold: 0.05 }
-      );
-    }
-
-    list.forEach((el) => {
-      if (!el.classList.contains('in')) revealObserver.observe(el);
-    });
-  }
-
-  /* ── Splash + reveal ─────────────────────────────────────────────────── */
-  (function intro() {
-    const splash = $('#splash');
-    const reduce = prefersReducedMotion();
-    const hold = reduce ? 0 : 520;
-
-    function done() {
-      document.body.classList.remove('is-loading');
-      if (splash) splash.classList.add('gone');
-      document.body.classList.add('loaded');
-    }
-
-    armReveal($$('.reveal'));
-
-    if (reduce) {
-      done();
-    } else {
-      window.addEventListener('load', () => setTimeout(done, hold), { once: true });
-      // Never let a slow font or image trap the page behind the splash.
-      setTimeout(done, hold + 2200);
-    }
-
-    // Elements inserted later by the renderers are armed by armReveal(),
-    // which lives outside this function so the two passes never race.
-  })();
-
-  /* ── Sticky bar + mobile nav ─────────────────────────────────────────── */
-  (function chrome() {
-    const topbar = $('#topbar');
-    const navToggle = $('#navToggle');
-    const topnav = $('#topnav');
-    const mobileCta = $('#mobileCta');
-
-    const onScroll = () => {
-      const y = window.scrollY;
-      topbar.classList.toggle('stuck', y > 8);
-      if (mobileCta) {
-        // Show it once the reader is past the hero, hide it over the form so it
-        // never covers the submit button on a phone.
-        const enroll = document.getElementById('enroll').getBoundingClientRect();
-        const form = document.getElementById('enrollForm').getBoundingClientRect();
-        const overForm = form.top < window.innerHeight - 40 && form.bottom > 60;
-        mobileCta.classList.toggle('show', y > 620 && enroll.top > window.innerHeight * 0.5 && !overForm);
-      }
-    };
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-
-    navToggle.addEventListener('click', () => {
-      const open = topnav.classList.toggle('open');
-      navToggle.setAttribute('aria-expanded', String(open));
-      navToggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
-    });
-
-    topnav.addEventListener('click', (e) => {
-      if (e.target.closest('a')) {
-        topnav.classList.remove('open');
-        navToggle.setAttribute('aria-expanded', 'false');
-      }
-    });
-
-    // Highlight the section you are reading.
-    const links = $$('#topnav a');
-    const sections = links
-      .map((a) => document.querySelector(a.getAttribute('href')))
-      .filter(Boolean);
-    if ('IntersectionObserver' in window) {
-      const spy = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (!entry.isIntersecting) return;
-            links.forEach((a) =>
-              a.classList.toggle('is-current', a.getAttribute('href') === '#' + entry.target.id)
-            );
-          });
-        },
-        { rootMargin: '-45% 0px -50% 0px' }
-      );
-      sections.forEach((s) => spy.observe(s));
-    }
-
-    $('#year').textContent = new Date().getFullYear();
-  })();
-
-  /* ── Toast ───────────────────────────────────────────────────────────── */
+  /* ══ Toast ═════════════════════════════════════════════════════════════ */
   let toastTimer;
   function toast(message) {
     const el = $('#toast');
+    if (!el) return;
     el.textContent = message;
     el.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
   }
 
-  /* ── Countdown ───────────────────────────────────────────────────────── */
-  (function countdown() {
-    const band = $('#countdown-band');
-    const title = $('#countdown-title');
-    const target = new Date(Q.calendar(1).first + 'T09:00:00+08:00');
-    const cells = { d: $('#cd-d'), h: $('#cd-h'), m: $('#cd-m'), s: $('#cd-s') };
-    const pad = (n) => String(n).padStart(2, '0');
+  /* ══════════════════════════════════════════════════════════════════════
+     THE SHELL
+     ══════════════════════════════════════════════════════════════════════ */
+  const SCREENS = {
+    home: { title: 'Creative Digital Arts', kicker: 'Bookreative Edition', pill: '2027' },
+    terms: { title: 'The four terms', kicker: '2027 programme', pill: '4 terms' },
+    fees: { title: 'Fees', kicker: 'Term bundles', pill: 'Per term' },
+    enroll: { title: 'Enroll', kicker: 'Term 1 · Creative Writing', pill: '' },
+    help: { title: 'Questions', kicker: 'Good to know', pill: 'FAQ' },
+    done: { title: 'Enrollment', kicker: 'Seat reserved', pill: '✓' }
+  };
 
-    function tick() {
-      const diff = target - Date.now();
-      if (diff <= 0) {
-        band.classList.add('is-done');
-        $('.countdown-band__k', band).textContent = 'Term 1 is running';
-        title.textContent = 'Creative Writing · ' + Q.longDate(Q.calendar(1).first);
-        cells.d.textContent = '00';
-        cells.h.textContent = '00';
-        cells.m.textContent = '00';
-        cells.s.textContent = '00';
-        return;
+  const TAB_ORDER = ['home', 'terms', 'fees', 'enroll', 'help'];
+  const state = {
+    screen: 'home',
+    stackOpen: false,
+    step: 1,
+    submitted: false
+  };
+
+  /** Show a tab screen. `fromPop` skips history work when a popstate did it. */
+  function show(screen, fromPop) {
+    if (!SCREENS[screen]) return;
+
+    // A tab tap always dismisses a pushed term view.
+    if (state.stackOpen && !fromPop) closeStack(true);
+
+    const previous = state.screen;
+    state.screen = screen;
+
+    $$('.screen').forEach((el) => {
+      const active = el.dataset.screen === screen;
+      el.hidden = !active;
+      el.classList.remove('is-entering');
+      if (active && previous !== screen && !prefersReducedMotion()) {
+        // Force a reflow so the animation restarts even if it just ran.
+        void el.offsetWidth;
+        el.classList.add('is-entering');
       }
-      const secs = Math.floor(diff / 1000);
-      cells.d.textContent = pad(Math.floor(secs / 86400));
-      cells.h.textContent = pad(Math.floor((secs % 86400) / 3600));
-      cells.m.textContent = pad(Math.floor((secs % 3600) / 60));
-      cells.s.textContent = pad(secs % 60);
+      if (active) el.scrollTop = 0;
+    });
+
+    // App bar
+    const meta = SCREENS[screen];
+    $('#appBarTitle').textContent = meta.title;
+    $('#appBarKicker').textContent = meta.kicker;
+    // The fees badge states the live offer rather than printing a peso glyph.
+    $('#appBarPill').textContent =
+      screen === 'fees' ? (Q.earlyBirdOpen() ? 'Save 15%' : 'Per term') : meta.pill;
+    $('#appBack').hidden = screen === 'home' || screen === 'done';
+
+    // Tab bar
+    $$('.tab').forEach((tab) => {
+      const active = tab.dataset.screenGo === screen;
+      tab.classList.toggle('is-active', active);
+      tab.setAttribute('aria-selected', active ? 'true' : 'false');
+      if (active) tab.setAttribute('aria-current', 'page');
+      else tab.removeAttribute('aria-current');
+    });
+
+    // The tab bar has nothing to do on the confirmation screen.
+    $('#tabbar').style.display = screen === 'done' ? 'none' : '';
+
+    // Opening the wizard after a completed enrollment starts a fresh one,
+    // so a second child never inherits the first child's details.
+    if (screen === 'enroll') {
+      if (state.submitted) {
+        state.submitted = false;
+        resetWizard(true);
+      }
+      requestAnimationFrame(sizeWizard);
     }
 
-    tick();
-    setInterval(tick, 1000);
-  })();
+    if (screen === 'fees') renderFeesIfNeeded();
+    if (screen === 'terms') renderTermGridIfNeeded();
 
-  /* ── Term cards ──────────────────────────────────────────────────────── */
-  function renderTerms() {
-    const grid = $('#termsGrid');
-    grid.innerHTML = P.terms
-      .map((t) => {
-        const cal = Q.calendar(t.n);
-        return `
-        <article class="term-card term-card--${t.n} ${t.open ? '' : 'term-card--locked'} reveal"
-                data-term="${t.n}" style="--d:${0.04 * t.n}s" role="button" tabindex="0"
-                aria-label="Term ${t.n}: ${t.title}, ${t.status}. Open details.">
-          <div class="term-card__art">
-            <span class="term-card__tab">Term ${t.n}</span>
-            <span class="term-card__status ${t.open ? '' : 'term-card__status--soon'}">
-              <i aria-hidden="true"></i>${t.open ? 'Now enrolling' : 'Coming soon'}
-            </span>
-            <img src="${t.image}" alt="Illustration for ${t.title}." width="768" height="1376" loading="lazy" />
-          </div>
-          <div class="term-card__body">
-            <h3 class="term-card__title">${t.title}</h3>
-            <p class="term-card__kicker">${t.kicker}</p>
-            <ul class="term-card__bullets">${t.bullets.map((b) => `<li>${b}</li>`).join('')}</ul>
-            <span class="term-card__output">★ Output: ${t.output}</span>
-            <span class="term-card__dates">${t.dates}</span>
-            <span class="term-card__hint">${t.open ? 'Open the sessions' : 'Preview the sessions'} <span class="arrow" aria-hidden="true">→</span></span>
-          </div>
-        </article>`;
-      })
-      .join('');
-
-    grid.addEventListener('click', (e) => {
-      const card = e.target.closest('.term-card');
-      if (card) openTerm(Number(card.dataset.term));
-    });
-    grid.addEventListener('keydown', (e) => {
-      const card = e.target.closest('.term-card');
-      if (!card) return;
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        openTerm(Number(card.dataset.term));
+    if (!fromPop) {
+      try {
+        // Loading straight onto a screen replaces the entry so the first Back
+        // press leaves the app; every later tap pushes its own entry.
+        history[history.state ? 'pushState' : 'replaceState']({ screen }, '', '#' + screen);
+      } catch (error) {
+        /* file:// and some embedded webviews block history — never fatal. */
       }
-    });
+    }
   }
 
-  /* ── Sessions accordion (shared by page + modal) ──────────────────────── */
-  function sessionsMarkup(term) {
-    return term.outline
+  function go(screen) {
+    show(screen);
+  }
+
+  document.addEventListener('click', (e) => {
+    const target = e.target.closest('[data-screen-go]');
+    if (!target) return;
+    e.preventDefault();
+    const to = target.dataset.screenGo;
+    go(to);
+  });
+
+  $('#appBack').addEventListener('click', () => go('home'));
+
+  window.addEventListener('popstate', (e) => {
+    if (state.stackOpen) {
+      closeStack(true);
+      return;
+    }
+    const to = (e.state && e.state.screen) || 'home';
+    show(to, true);
+  });
+
+  /* ══════════════════════════════════════════════════════════════════════
+     THE PUSHED TERM SCREEN
+     ══════════════════════════════════════════════════════════════════════ */
+  let lastFocus = null;
+
+  function openTerm(n) {
+    const term = P.terms.find((t) => t.n === n);
+    if (!term) return;
+
+    const cal = Q.calendar(term.n);
+    lastFocus = document.activeElement;
+
+    const stack = $('#stack');
+    stack.style.setProperty('--tone', term.accent);
+
+    $('#stackKicker').textContent = `Term ${term.n} · ${term.status}`;
+    $('#stackTitle').textContent = term.title;
+
+    const art = $('#tdArt');
+    art.style.backgroundImage = `url("${term.image}")`;
+    art.innerHTML = `<span class="term-hero__tag">Term ${term.n}</span>`;
+
+    $('#tdKick').textContent = term.kicker;
+    $('#tdTitle').textContent = term.title;
+    $('#tdBlurb').textContent = term.blurb;
+    $('#tdOutput').textContent = term.output;
+
+    $('#tdFacts').innerHTML = `
+      <div><p class="k">Sessions</p><p class="v">8</p></div>
+      <div><p class="k">Runs</p><p class="v">${term.dates.replace(', 2027', '')}</p></div>
+      <div><p class="k">When</p><p class="v">Sat · 9–12</p></div>`;
+
+    $('#tdSessions').innerHTML = term.outline
       .map(
         (s, i) => `
       <details class="session"${i === 0 ? ' open' : ''}>
-        <summary class="session__btn" style="list-style:none">
-          <span class="session__n" aria-hidden="true">${i + 1}</span>
-          <span class="session__topic">${s.topic}</span>
+        <summary class="session__btn">
+          <span class="session__n">${i + 1}</span>
+          <span class="session__t">${s.topic}</span>
           <span class="session__plus" aria-hidden="true"></span>
         </summary>
-        <div class="session__panel">
-          <p>${s.work}</p>
-        </div>
+        <div class="session__panel"><p>${s.work}</p></div>
       </details>`
       )
       .join('');
+
+    const cta = $('#tdCta');
+    if (term.open) {
+      cta.innerHTML = `
+        <button class="btn btn--berry" type="button" data-term-enroll>Reserve a seat in Term 1</button>
+        <button class="btn btn--ghost" type="button" id="termFees">See the fees</button>`;
+      cta.querySelector('[data-term-enroll]').addEventListener('click', () => {
+        closeStack();
+        go('enroll');
+      });
+      cta.querySelector('#termFees').addEventListener('click', () => {
+        closeStack();
+        go('fees');
+      });
+      $('#tdNote').textContent = `${Q.longDate(cal.first)} – ${Q.longDate(cal.last)} · 8 Saturdays · 9:00 am – 12:00 pm.`;
+    } else {
+      cta.innerHTML = `
+        <form class="waitlist" id="waitlistForm" novalidate>
+          <label for="wl-email">Email me when Term ${term.n} opens</label>
+          <div class="waitlist__row">
+            <input id="wl-email" type="email" inputmode="email" autocomplete="email" placeholder="you@email.com" required />
+            <button class="btn btn--berry btn--sm" type="submit">Notify me</button>
+          </div>
+          <p class="waitlist__note">One email, the day enrollment opens. Nothing else.</p>
+          <p class="waitlist__ok" id="waitlistOk" role="status"></p>
+        </form>
+        <button class="btn btn--ghost" type="button" data-term-enroll>Enroll in Term 1 instead</button>`;
+      cta.querySelector('[data-term-enroll]').addEventListener('click', () => {
+        closeStack();
+        go('enroll');
+      });
+      bindWaitlist(term);
+      $('#tdNote').textContent = `Opens after Term ${term.n - 1}. ${Q.longDate(cal.first)} – ${Q.longDate(cal.last)}.`;
+    }
+
+    stack.hidden = false;
+    stack.setAttribute('aria-hidden', 'false');
+    stack.classList.remove('is-closing');
+    $('#stackScroll').scrollTop = 0;
+    state.stackOpen = true;
+    $('#stackBack').focus({ preventScroll: true });
+
+    try {
+      history.pushState({ stack: n, screen: state.screen }, '', '#term-' + n);
+    } catch (error) {
+      /* ignore */
+    }
   }
 
-  function renderTerm1Outline() {
-    $('#term1Outline').innerHTML = sessionsMarkup(term1);
+  function closeStack(fromPop) {
+    if (!state.stackOpen) return;
+    const stack = $('#stack');
+    stack.hidden = true;
+    stack.setAttribute('aria-hidden', 'true');
+    state.stackOpen = false;
+
+    if (lastFocus && document.contains(lastFocus)) lastFocus.focus({ preventScroll: true });
+    if (!fromPop) {
+      try {
+        history.back();
+      } catch (error) {
+        /* ignore */
+      }
+    }
   }
 
-  /* ── Fee cards, discounts, walk-ins, promo terms ─────────────────────── */
+  $('#stackBack').addEventListener('click', () => closeStack());
+
+  function bindWaitlist(term) {
+    const form = $('#waitlistForm');
+    if (!form) return;
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = $('#wl-email').value.trim();
+      const out = $('#waitlistOk');
+      out.classList.remove('is-bad');
+
+      if (!EMAIL_RE.test(email)) {
+        out.classList.add('show', 'is-bad');
+        out.textContent = 'Please enter a valid email address.';
+        return;
+      }
+
+      const button = form.querySelector('button');
+      const label = button.textContent;
+      button.disabled = true;
+      button.textContent = '…';
+
+      try {
+        const res = await fetch('/api/notify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, interest: term.n })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Could not add you just now.');
+        out.classList.add('show');
+        out.textContent = `You're on the list for Term ${term.n}. We'll email ${email} the day it opens.`;
+        $('#wl-email').value = '';
+        toast('You are on the list');
+      } catch (error) {
+        out.classList.add('show', 'is-bad');
+        out.textContent = error.message || 'Could not add you just now.';
+      } finally {
+        button.disabled = false;
+        button.textContent = label;
+      }
+    });
+  }
+
+  /* ══════════════════════════════════════════════════════════════════════
+     HOME + TERMS RENDERING
+     ══════════════════════════════════════════════════════════════════════ */
+  function renderHome() {
+    $('#homeTerms').innerHTML = P.terms
+      .map((t) => {
+        const live = t.open ? '<span class="dot-live"><i></i>Open</span>' : '';
+        return `
+        <button class="term-row term-row--${t.n} ${t.open ? '' : 'term-row--locked'}"
+                type="button" data-term="${t.n}" style="--tone:${t.accent};--soft:${t.accent}14"
+                aria-label="Term ${t.n}, ${t.title}, ${t.dates}. Open.">
+          <span class="term-row__art">
+            <img src="${t.image}" alt="" width="768" height="1376" loading="lazy" decoding="async" />
+            <span class="term-row__n">T${t.n}</span>
+          </span>
+          <span class="term-row__body">
+            <span class="term-row__t">${t.title} ${live}</span>
+            <span class="term-row__d">${t.dates}</span>
+            <span class="term-row__o">★ ${t.output}</span>
+          </span>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><use href="#i-chev" /></svg>
+        </button>`;
+      })
+      .join('');
+
+    // Promo teaser mirrors the live early-bird state.
+    const eb = P.fees.earlyBird;
+    const open = Q.earlyBirdOpen();
+    $('#promoPrice').textContent = money(open ? eb.price : eb.regular);
+    $('#promoNote').textContent = open
+      ? `per term until ${eb.deadlineLabel} — save ${money(eb.save)}`
+      : `per term · ${money(P.fees.basePerSession)} per session`;
+  }
+
+  let termGridReady = false;
+  function renderTermGridIfNeeded() {
+    if (termGridReady) return;
+    termGridReady = true;
+
+    $('#termGrid').innerHTML = P.terms
+      .map(
+        (t) => `
+      <button class="term-card term-card--${t.n} ${t.open ? '' : 'term-card--locked'}" type="button"
+              data-term="${t.n}" style="--tone:${t.accent};--soft:${t.accent}14"
+              aria-label="Term ${t.n}, ${t.title}, ${t.dates}. Open.">
+        <span class="term-card__art">
+          <img src="${t.image}" alt="" width="768" height="1376" loading="lazy" decoding="async" />
+          <span class="term-card__tab">Term ${t.n}</span>
+          <span class="term-card__status ${t.open ? '' : 'term-card__status--soon'}">${t.open ? 'Now enrolling' : 'Coming soon'}</span>
+        </span>
+        <span class="term-card__body">
+          <span class="term-card__title">${t.title} <small>${t.kicker}</small></span>
+          <span class="term-card__meta"><span><b>${t.dates.replace(', 2027', '')}</b><em>· 2027</em></span><span>Saturdays · 9–12nn</span></span>
+          <span class="term-card__out">★ Output: ${t.output}</span>
+        </span>
+      </button>`
+      )
+      .join('');
+  }
+
+  document.addEventListener('click', (e) => {
+    const trigger = e.target.closest('[data-term]');
+    if (trigger) openTerm(Number(trigger.dataset.term));
+  });
+
+  /* ══════════════════════════════════════════════════════════════════════
+     FEES
+     ══════════════════════════════════════════════════════════════════════ */
+  let feesReady = false;
+
+  function renderFeesIfNeeded() {
+    if (feesReady) return;
+    feesReady = true;
+    renderFees();
+  }
+
   function renderFees() {
     const F = P.fees;
     const eb = F.earlyBird;
-    const ebOpen = Q.earlyBirdOpen();
+    const open = Q.earlyBirdOpen();
 
-    const cards = [
+    $('#phTag').textContent = open ? `Early bird · 15% off` : `Regular rate`;
+    $('#phNow').textContent = money(open ? eb.price : eb.regular);
+    $('#phWas').innerHTML = open
+      ? `<s>${money(eb.regular)}</s> per term · 8 sessions`
+      : `per term · 8 sessions · ${money(F.basePerSession)} per session`;
+    $('#phSave').textContent = open
+      ? `Save ${money(eb.save)} · must enroll and pay on or before ${eb.deadlineLabel}`
+      : `Single term at the regular rate. The early bird has closed.`;
+
+    // Bundles
+    $('#bundleList').innerHTML = [
       {
-        feature: true,
-        flag: 'Early bird · 15% off',
-        label: 'One term · early bird',
-        price: eb.price,
-        was: eb.regular,
-        unit: 'per term · 8 sessions',
-        save: `Save ${money(eb.save)} · ${money(eb.price / 8)} per session`,
-        desc: [
-          `Must enroll and pay on or before <strong>${eb.deadlineLabel}</strong>.`,
-          'Limited slots.',
-          'One promo per student.'
-        ],
-        cta: 'Reserve at this rate',
-        target: '#enroll'
+        t: '2-Term Combo',
+        d: '16 sessions · 12.5% off',
+        p: F.twoTermCombo.price,
+        save: `save ${money(F.twoTermCombo.save)}`
       },
       {
-        label: '2-Term Combo · 12.5% off',
-        price: F.twoTermCombo.price,
-        was: F.twoTermCombo.regular,
-        unit: '16 sessions · two terms',
-        save: `Save ${money(F.twoTermCombo.save)}`,
-        desc: ['Terms 1 and 2 back to back.', `Works out to ${money(F.twoTermCombo.price / 16)} per session.`],
-        cta: 'Choose the combo',
-        target: '#enroll'
-      },
-      {
-        label: 'Full-Year Journey · 4 terms',
-        price: F.fullYear.price,
-        was: F.fullYear.regular,
-        unit: '32 sessions · the whole year',
-        save: `Save ${money(F.fullYear.save)}`,
-        desc: [
-          `All four terms, ending in the GRADSHOW!`,
-          `Works out to ${money(F.fullYear.price / 32)} per session.`
-        ],
-        cta: 'Take the whole year',
-        target: '#enroll'
+        t: 'Full-Year Journey',
+        d: '32 sessions · all four terms',
+        p: F.fullYear.price,
+        save: `save ${money(F.fullYear.save)}`
       }
-    ];
-
-    $('#feeGrid').innerHTML = cards
+    ]
       .map(
-        (c) => `
-      <article class="fee-card reveal ${c.feature ? 'fee-card--feature' : ''}">
-        ${c.flag ? `<span class="fee-card__flag">${c.flag}</span>` : ''}
-        <p class="fee-card__label">${c.label}</p>
-        <p class="fee-card__price">${money(c.price)}<small>${c.unit}</small></p>
-        <p class="fee-card__was"><s>${money(c.was)}</s> <span>regular</span></p>
-        <p class="fee-card__save">${c.save}</p>
-        <div class="fee-card__desc"><ul>${c.desc.map((d) => `<li>${d}</li>`).join('')}</ul></div>
-        <div class="fee-card__cta">
-          <a class="btn ${c.feature ? 'btn--berry' : 'btn--ghost'} btn--block" href="${c.target}">${c.cta}</a>
-        </div>
-      </article>`
+        (b) => `
+      <button class="bundle" type="button" data-plan-go="${b.t === '2-Term Combo' ? 'combo2' : 'year4'}">
+        <span class="bundle__body">
+          <span class="bundle__t">${b.t}</span>
+          <span class="bundle__d">${b.d}</span>
+        </span>
+        <span class="bundle__p"><b>${money(b.p)}</b><small>${b.save}</small></span>
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="color:var(--line-strong)"><use href="#i-chev" /></svg>
+      </button>`
       )
       .join('');
 
-    // Regular rate card appended under the grid as a quiet note.
-    const regular = document.createElement('p');
-    regular.className = 'reveal';
-    regular.style.cssText = 'margin-top:22px;font-size:13.5px;color:var(--muted);text-align:center';
-    regular.innerHTML = `Single term at the regular rate: <strong>${money(F.singleTerm)}</strong> for 8 sessions
-      (${money(F.basePerSession)} per session). ${ebOpen ? `The early-bird rate of ${money(eb.price)} applies until ${eb.deadlineLabel}.` : 'The early-bird window has closed.'}`;
-    $('#feeGrid').after(regular);
+    $$('[data-plan-go]').forEach((button) => {
+      button.addEventListener('click', () => {
+        wizard.planId = button.dataset.planGo;
+        renderPlans();
+        go('enroll');
+        setTimeout(() => setStep(2), 60);
+      });
+    });
 
-    // ── Special discounts ──
+    // Special discounts
     const rows = [
       {
-        name: 'Early Bird',
+        n: 'Early Bird',
         tag: '15% off',
-        body: `Limited slots! Must enroll and pay on or before ${eb.deadlineLabel}.`,
-        math: money(eb.price),
-        sub: `Regular ${money(eb.regular)} · save ${money(eb.save)}`
+        b: `Limited slots. Must enroll and pay on or before ${eb.deadlineLabel}.`,
+        p: money(eb.price)
       },
       {
-        name: '2-Term Combo',
+        n: '2-Term Combo',
         tag: '12.5% off',
-        body: 'Two consecutive terms at the combo rate.',
-        math: money(F.twoTermCombo.price),
-        sub: '16 sessions · save ' + money(F.twoTermCombo.save)
+        b: `16 sessions across two terms. Regular ${money(F.twoTermCombo.regular)}.`,
+        p: money(F.twoTermCombo.price)
       },
       {
-        name: 'Full-Year Journey',
+        n: 'Full-Year Journey',
         tag: '4 terms',
-        body: 'All four terms, thirty-two sessions, one price.',
-        math: money(F.fullYear.price),
-        sub: `Regular ${money(F.fullYear.regular)} · save ${money(F.fullYear.save)}`
+        b: `32 sessions. Regular ${money(F.fullYear.regular)}.`,
+        p: money(F.fullYear.price)
       },
       {
-        name: 'Sibling Bundle',
+        n: 'Sibling Bundle',
         tag: '10% off',
-        body: F.sibling.note,
-        math: money(Math.round(F.singleTerm * 0.9)),
-        sub: `2nd child · regular ${money(F.singleTerm)}`
+        b: 'On the second child’s single-term enrollment.',
+        p: money(Math.round(F.singleTerm * 0.9))
       },
       {
-        name: 'CSDA Legacy Bundle',
+        n: 'CSDA Legacy',
         tag: '20% off',
-        body: F.legacy.note,
-        math: money(F.legacy.twoTerms),
-        sub: `2 terms · 4 terms ${money(F.legacy.fourTerms)}`
+        b: 'For families with a sibling or immediate family member who previously enrolled. Minimum two terms.',
+        p: money(F.legacy.twoTerms)
       }
     ];
 
     $('#discountList').innerHTML = rows
       .map(
         (r) => `
-      <div class="discount">
-        <div class="discount__name">${r.name}<span>${r.tag}</span></div>
-        <div class="discount__body">${r.body}</div>
-        <div class="discount__math">${r.math}<small>${r.sub}</small></div>
+      <div class="disc">
+        <div class="disc__n">${r.n}<span>${r.tag}</span></div>
+        <div class="disc__p">${r.p}</div>
+        <div class="disc__b">${r.b}</div>
       </div>`
       )
       .join('');
 
-    // ── Walk-in & trial ──
-    $('#walkinGrid').innerHTML = [
+    // Walk-in & trial
+    $('#walkinList').innerHTML = [
       {
-        title: 'Regular walk-in',
-        amount: money(F.payAsYouGoPerSession),
-        body: 'Per session, subject to slot availability. Walk-in slots are limited per Saturday and prioritised after full-term enrollees.'
+        t: 'Regular walk-in',
+        p: money(F.payAsYouGoPerSession),
+        b: 'Per session, subject to slot availability and prioritised after full-term enrollees.'
       },
       {
-        title: 'Bring-a-Friend walk-in',
-        amount: money(F.friendWalkIn.homeschooler) + ' + ' + money(F.friendWalkIn.friend),
-        body: `${money(F.friendWalkIn.homeschooler)} for the homeschooler + ${money(F.friendWalkIn.friend)} for a non-homeschooler friend attending on the same day.`
+        t: 'Bring-a-friend',
+        p: `${money(F.friendWalkIn.homeschooler)} + ${money(F.friendWalkIn.friend)}`,
+        b: `For the homeschooler, plus a non-homeschooler friend on the same day.`
       },
       {
-        title: 'First-session test drive',
-        amount: money(F.firstSessionTestDrive),
-        body: 'A reservation that covers Session 1. If you enroll in a bundle afterwards, the full amount is deducted from your balance.'
+        t: 'First-session test drive',
+        p: money(F.firstSessionTestDrive),
+        b: 'Covers Session 1 and is deducted in full if you continue in a bundle.'
       }
     ]
       .map(
         (w) => `
-      <div class="walkin__card reveal">
-        <h4>${w.title}</h4>
-        <p class="amount">${w.amount}</p>
-        <p>${w.body}</p>
+      <div class="walkin">
+        <div class="walkin__t"><b>${w.t}</b><span>${w.p}</span></div>
+        <p>${w.b}</p>
       </div>`
       )
       .join('');
 
-    // ── Promo terms ──
+    // Promo terms
     $('#promoTermsList').innerHTML = P.promoTerms
       .map(
         (t, i) => `
-      <div class="promo-term">
-        <span class="promo-term__n">${i + 1}</span>
-        <div class="promo-term__body"><strong>${t.title}</strong><p>${t.body}</p></div>
+      <div class="pt">
+        <span class="pt__n">${i + 1}</span>
+        <div><strong>${t.title}</strong><p>${t.body}</p></div>
       </div>`
       )
       .join('');
   }
 
-  /* ── Term 1 side card numbers ────────────────────────────────────────── */
-  function renderSideCard() {
-    const eb = P.fees.earlyBird;
-    const open = Q.earlyBirdOpen();
-    $('#sidePriceLabel').textContent = open ? 'Early bird · 15% off' : 'Regular rate';
-    $('#sidePriceNow').textContent = money(open ? eb.price : eb.regular);
-    const was = $('#sidePriceWas');
-    was.textContent = money(eb.regular);
-    was.style.display = open ? '' : 'none';
-    $('#sideSave').textContent = open ? `You save ${money(eb.save)}` : `8 sessions · ${money(P.fees.basePerSession)}/session`;
-    $('#sideDeadline').textContent = eb.deadlineLabel;
+  /* ══════════════════════════════════════════════════════════════════════
+     HELP
+     ══════════════════════════════════════════════════════════════════════ */
+  const FAQ = [
+    {
+      q: 'Is my child too young — or too old?',
+      a: 'Term 1 is open to Juniors (8–11) and Teens (12 and up). Both run at the same time on the same Saturday morning, so a family with one of each does a single drop-off. The classes are taught simultaneously, not combined.'
+    },
+    {
+      q: 'Do we buy art materials or software?',
+      a: 'No. Materials, tools, the classroom and the drawing tablets are part of the term fee. Students bring a notebook and their ideas. Where a term uses software, it is free and your child can keep using it at home.'
+    },
+    {
+      q: 'What if we miss a Saturday?',
+      a: 'Students are strongly encouraged to avoid absences so they stay on track with the term output. If a session falls on a public holiday it is cancelled and the remaining dates move a week later — the term still runs eight sessions. The published dates already account for the mid-term break and every skipped holiday.'
+    },
+    {
+      q: 'How does payment actually work?',
+      a: 'Nothing is charged on this site. A registrar calls to verify the enrollment, then emails the payment instructions and the official CSDA registration form. Every payment is receipted — do not send money without a receipt to match it.'
+    },
+    {
+      q: 'Can we change our mind after the first session?',
+      a: 'Yes — that is what the ₱1,000 First-Session Test Drive is for. If you enroll in a bundle afterwards, the full ₱1,000 comes off your balance. If you do not continue, ₱650 covers the attended session and ₱350 is a non-refundable administrative slot fee.'
+    },
+    {
+      q: 'We are not a homeschool family. Can we join?',
+      a: 'The program is designed for homeschoolers in Grades 4–10, and the Bring-a-Friend Walk-In Promo exists for a non-homeschooler friend attending the same day. Talk to us about a full term.'
+    },
+    {
+      q: 'Is this credited in our homeschool records?',
+      a: 'The program is TLE-ICT aligned. CSDA issues a certificate for each term completed, and the year-end GRADSHOW! closes the full four-term journey.'
+    }
+  ];
+
+  function renderFaq() {
+    $('#faqList').innerHTML = FAQ.map(
+      (f, i) => `
+      <details${i === 0 ? ' open' : ''}>
+        <summary>${f.q}</summary>
+        <p>${f.a}</p>
+      </details>`
+    ).join('');
   }
 
-  /* ── Footer terms ────────────────────────────────────────────────────── */
-  function renderFooter() {
-    $('#footerTerms').innerHTML = P.terms
-      .map((t) => `<li><a href="#terms" data-term="${t.n}">Term ${t.n} · ${t.title}</a></li>`)
-      .join('');
-    $('#footerTerms').addEventListener('click', (e) => {
-      const a = e.target.closest('[data-term]');
-      if (a) {
-        e.preventDefault();
-        openTerm(Number(a.dataset.term));
+  /* ══════════════════════════════════════════════════════════════════════
+     COUNTDOWN
+     ══════════════════════════════════════════════════════════════════════ */
+  function startCountdown() {
+    const target = new Date(Q.calendar(1).first + 'T09:00:00+08:00');
+    const cells = { d: $('#cd-d'), h: $('#cd-h'), m: $('#cd-m'), s: $('#cd-s') };
+    const box = $('#countdown');
+    const pad = (n) => String(n).padStart(2, '0');
+
+    function tick() {
+      const diff = target - Date.now();
+      if (diff <= 0) {
+        box.classList.add('is-done');
+        $('.countdown__k', box).textContent = 'Term 1 is running';
+        cells.d.textContent = cells.h.textContent = cells.m.textContent = cells.s.textContent = '00';
+        return;
       }
-    });
+      const s = Math.floor(diff / 1000);
+      cells.d.textContent = pad(Math.floor(s / 86400));
+      cells.h.textContent = pad(Math.floor((s % 86400) / 3600));
+      cells.m.textContent = pad(Math.floor((s % 3600) / 60));
+      cells.s.textContent = pad(s % 60);
+    }
+
+    tick();
+    setInterval(tick, 1000);
   }
 
-  /* ── Enrollment state ────────────────────────────────────────────────── */
-  const state = {
+  /* ══════════════════════════════════════════════════════════════════════
+     THE WIZARD
+     ══════════════════════════════════════════════════════════════════════ */
+  const wizard = {
     planId: Q.earlyBirdOpen() ? 'earlybird' : 'single',
     paymentPlanId: 'full',
     siblings: 0,
@@ -456,216 +605,231 @@
     legacy: false
   };
 
-  const currentQuote = () =>
+  const STEP_TITLES = {
+    1: 'Who is enrolling?',
+    2: 'Choose a plan',
+    3: 'How will it be paid?',
+    4: 'Parent & review'
+  };
+
+  const quote = () =>
     Q.buildQuote(
       {
-        planId: state.planId,
-        paymentPlanId: state.paymentPlanId,
-        siblings: state.siblings,
-        testDrive: state.testDrive
+        planId: wizard.planId,
+        paymentPlanId: wizard.paymentPlanId,
+        siblings: wizard.siblings,
+        testDrive: wizard.testDrive
       },
       new Date()
     );
 
-  /* ── Plan picker ─────────────────────────────────────────────────────── */
-  function renderPlanOptions() {
-    const wrap = $('#planOptions');
-    const plans = Q.PLANS.filter((p) => !p.siblingOnly);
+  /** The wizard lives inside a flex screen, so its scroll area needs a height. */
+  function sizeWizard() {
+    const wiz = $('#wizard');
+    if (wiz) wiz.style.height = '100%';
+  }
 
-    wrap.innerHTML = plans
+  /** Plans are named in the picker and their discount rides on its own line. */
+  const PLAN_NAMES = {
+    earlybird: ['Early Bird', '15% off one term'],
+    single: ['Single term', 'Regular rate'],
+    combo2: ['2-Term Combo', '12.5% off two terms'],
+    year4: ['Full-Year Journey', 'All four terms'],
+    legacy2: ['CSDA Legacy', '20% off two terms'],
+    legacy4: ['CSDA Legacy', '20% off the full year'],
+    sibling: ['Sibling Bundle', '10% off the second child']
+  };
+
+  function planName(p) {
+    const pair = PLAN_NAMES[p.id] || [p.label, ''];
+    return `<span>${pair[0]}</span><em>${pair[1]}</em>`;
+  }
+
+  function renderPlans() {
+    const plans = Q.PLANS.filter((p) => !p.siblingOnly);
+    $('#planOptions').innerHTML = plans
       .map((p) => {
-        const open = p.available(new Date());
+        const available = p.available(new Date());
         const price = p.price();
         const saving = p.regular() - price;
-        const checked = p.id === state.planId ? 'checked' : '';
-        const disabled = open ? '' : 'disabled';
+        const checked = p.id === wizard.planId && available ? 'checked' : '';
         return `
-        <label class="plan-opt ${open ? '' : 'is-disabled'}" for="plan-${p.id}">
-          <input type="radio" id="plan-${p.id}" name="plan" value="${p.id}" ${checked} ${disabled} />
-          <span class="plan-opt__dot" aria-hidden="true"></span>
-          <span>
-            <span class="plan-opt__label">${p.label}</span>
-            <span class="plan-opt__desc">${open ? p.blurb : 'Closed — the early-bird window ended ' + P.fees.earlyBird.deadlineLabel + '.'}</span>
+        <label class="plan ${available ? '' : 'is-off'}" for="plan-${p.id}">
+          <input type="radio" id="plan-${p.id}" name="plan" value="${p.id}" ${checked} ${available ? '' : 'disabled'} />
+          <span class="plan__dot" aria-hidden="true"></span>
+          <span class="plan__t">
+            <span class="plan__l">${planName(p)}</span>
+            <span class="plan__d">${available ? p.blurb : 'Closed — the early-bird window ended.'}</span>
           </span>
-          <span class="plan-opt__price">${money(price)}<small>${saving > 0 ? 'save ' + money(saving) : open ? 'per term' : 'closed'}</small></span>
+          <span class="plan__p"><b>${money(price)}</b><small>${saving > 0 ? 'save ' + money(saving) : 'per term'}</small></span>
         </label>`;
       })
       .join('');
-
   }
 
-  /* ── Payment pills ───────────────────────────────────────────────────── */
-  function renderPaymentOptions() {
-    const wrap = $('#paymentOptions');
-    wrap.innerHTML = Q.PAYMENT_PLANS.map(
+  function renderPayments() {
+    $('#paymentOptions').innerHTML = Q.PAYMENT_PLANS.map(
       (p) => `
-      <label class="pill-opt" for="pay-${p.id}">
-        <input type="radio" id="pay-${p.id}" name="payment" value="${p.id}" ${p.id === state.paymentPlanId ? 'checked' : ''} />
-        <span>${p.label}<small>${p.meta}</small></span>
+      <label class="pill" for="pay-${p.id}">
+        <input type="radio" id="pay-${p.id}" name="payment" value="${p.id}" ${p.id === wizard.paymentPlanId ? 'checked' : ''} />
+        <span>${p.id === 'full' ? 'Full' : p.id === 'two' ? 'Two halves' : 'Three stages'}<small>${p.id === 'full' ? 'One payment' : p.meta}</small></span>
       </label>`
     ).join('');
-
   }
 
-  /* ── Plan + payment changes (delegated once) ─────────────────────────── */
-  function bindPlanEvents() {
-    document.addEventListener('change', (e) => {
-      const input = e.target;
-      if (!(input instanceof HTMLInputElement)) return;
-
-      if (input.name === 'plan') {
-        state.planId = input.value;
-        const isLegacy = input.value.startsWith('legacy');
-        if (!isLegacy) state.legacy = false;
-        $('#legacyRow').hidden = !isLegacy;
-        $('#legacy').checked = state.legacy;
-        sync();
-        return;
-      }
-
-      if (input.name === 'payment') {
-        state.paymentPlanId = input.value;
-        sync();
-      }
-    });
-  }
-
-  /* ── Test drive + siblings ───────────────────────────────────────────── */
-  function bindExtras() {
-    $('#testDrive').addEventListener('change', (e) => {
-      state.testDrive = e.target.checked;
-      $('#planOptions').style.opacity = state.testDrive ? '0.5' : '';
-      $('#planOptions').style.pointerEvents = state.testDrive ? 'none' : '';
-      sync();
-    });
-
-    $('#legacy').addEventListener('change', (e) => {
-      state.legacy = e.target.checked;
-      sync();
-    });
-
-    const minus = $('#sibMinus');
-    const plus = $('#sibPlus');
-    const value = $('#sibValue');
-
-    function setSiblings(n) {
-      state.siblings = Math.max(0, Math.min(3, n));
-      value.textContent = state.siblings;
-      minus.disabled = state.siblings === 0;
-      plus.disabled = state.siblings === 3;
-      const show = state.siblings > 0;
-      $('#siblingNameField').hidden = !show;
-      $('#siblingGradeField').hidden = !show;
-      sync();
-    }
-
-    minus.addEventListener('click', () => setSiblings(state.siblings - 1));
-    plus.addEventListener('click', () => setSiblings(state.siblings + 1));
-    setSiblings(0);
-  }
-
-  /* ── Render the quote ────────────────────────────────────────────────── */
-  function renderQuote() {
-    const q = currentQuote();
-
-    $('#quoteLines').innerHTML = q.lines
+  function renderSchedule() {
+    const q = quote();
+    $('#schedulePreview').innerHTML = q.parts
       .map(
-        (l) => `
-        <li>
-          <span class="l">${l.label}<small>${l.detail}</small></span>
-          <span class="p">${money(l.price)}</span>
-        </li>`
+        (part, i) => `
+      <div class="schedule__row">
+        <div class="schedule__l"><b>${i + 1} · ${part.due.label}</b><span>${part.due.note || (part.due.latest ? 'latest ' + Q.shortDate(part.due.latest) : '')}</span></div>
+        <div class="schedule__p">${money(part.amount)}</div>
+      </div>`
       )
       .join('');
+  }
 
-    $('#quoteTotal').textContent = money(q.total);
+  function renderReview() {
+    const q = quote();
+    const planLabel = q.isTestDrive ? 'First-Session Test Drive' : Q.plan(wizard.planId).label;
+    const student = $('#f-student').value.trim() || '—';
+    const bracket = ($('input[name="ageBracket"]:checked') || {}).value || '—';
+    $('#review').innerHTML = `
+      <p class="review__k">Your enrollment</p>
+      <div class="review__row"><span>Student</span><b>${escapeHtml(student)}</b></div>
+      <div class="review__row"><span>Bracket</span><b>${escapeHtml(bracket)}</b></div>
+      <div class="review__row"><span>Plan</span><b>${escapeHtml(planLabel)}</b></div>
+      <div class="review__row"><span>Payment</span><b>${escapeHtml(q.paymentPlan.label)} · ${q.parts.length} payment${q.parts.length > 1 ? 's' : ''}</b></div>
+      ${q.siblings ? `<div class="review__row"><span>Siblings</span><b>+${q.siblings}</b></div>` : ''}
+      <div class="review__total"><span>Total</span><b>${money(q.total)}</b></div>
+      ${q.saving ? `<p class="review__save">You save ${money(q.saving)}${q.savingPercent ? ' · ' + q.savingPercent + '% off' : ''}</p>` : ''}`;
+  }
 
-    const saving = $('#quoteSaving');
+  function escapeHtml(value) {
+    return String(value === null || value === undefined ? '' : value).replace(
+      /[&<>"']/g,
+      (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])
+    );
+  }
+
+  function renderTotal() {
+    const q = quote();
+    $('#totalBarValue').textContent = money(q.total);
+    const save = $('#totalBarSave');
     if (q.saving > 0) {
-      saving.hidden = false;
-      saving.textContent = `You save ${money(q.saving)}${q.savingPercent ? ` · ${q.savingPercent}% off` : ''}`;
+      save.hidden = false;
+      save.textContent = `save ${money(q.saving)}`;
     } else {
-      saving.hidden = true;
+      save.hidden = true;
     }
-
-    $('#quoteParts').innerHTML = q.parts
-      .map(
-        (p, i) => `
-        <li>
-          <span>${i + 1} · ${p.due.label}<span>${p.due.note || (p.due.latest ? 'latest ' + Q.shortDate(p.due.latest) : '')}</span></span>
-          <b>${money(p.amount)}</b>
-        </li>`
-      )
-      .join('');
-
-    const per = q.perSession;
-    $('#submitLabel').textContent = state.testDrive
-      ? 'Reserve the test drive'
-      : `Reserve for ${money(q.total)}`;
-    $('#submitNote').textContent = state.testDrive
-      ? `${money(P.fees.firstSessionTestDrive)} holds Session 1 and comes off your balance if you continue. Nothing is charged here.`
-      : `Split across ${q.parts.length} payment${q.parts.length > 1 ? 's' : ''}. Nothing is charged here — a registrar confirms your seat by phone and email.`;
-
-    return q;
+    $('#legacyRow').hidden = !String(wizard.planId).startsWith('legacy');
   }
 
-  function sync() {
-    renderQuote();
+  function refresh() {
+    renderSchedule();
+    renderTotal();
+    renderReview();
   }
 
-  /* ── Form ────────────────────────────────────────────────────────────── */
-  const EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
+  let previousStep = 1;
 
-  function fieldOf(input) {
-    return input ? input.closest('.field') : null;
-  }
+  function setStep(step) {
+    state.step = Math.max(1, Math.min(4, step));
+    $('#wizard').scrollTop = 0;
+    const back = state.step < previousStep;
+    $$('.step').forEach((el) => {
+      const active = Number(el.dataset.step) === state.step;
+      el.classList.toggle('is-active', active);
+      el.classList.toggle('is-back', active && back);
+    });
+    previousStep = state.step;
 
-  function markError(input, isError) {
-    const field = fieldOf(input);
-    if (field) field.classList.toggle('has-error', isError);
-  }
-
-  function validate() {
-    const errors = [];
-    const checks = [
-      ['#f-student', (v) => v.trim().length >= 2],
-      ['#f-bracket', (v) => Boolean(v)],
-      ['#f-grade', (v) => Boolean(v)],
-      ['#f-parent', (v) => v.trim().length >= 2],
-      ['#f-phone', (v) => v.replace(/\D/g, '').length >= 7],
-      ['#f-email', (v) => EMAIL_RE.test(v.trim())]
-    ];
-
-    checks.forEach(([sel, test]) => {
-      const input = $(sel);
-      const ok = test(input.value);
-      markError(input, !ok);
-      if (!ok) errors.push(input);
+    $$('#wizardSteps i').forEach((bar, i) => {
+      bar.classList.toggle('done', i + 1 < state.step);
+      bar.classList.toggle('on', i + 1 === state.step);
     });
 
-    const studentEmail = $('#f-student-email');
-    const studentEmailOk = !studentEmail.value.trim() || EMAIL_RE.test(studentEmail.value.trim());
-    markError(studentEmail, !studentEmailOk);
-    if (!studentEmailOk) errors.push(studentEmail);
+    $('#wizardCount').textContent = `Step ${state.step} of 4`;
+    $('#wizardSteps').setAttribute('aria-label', `Step ${state.step} of 4`);
+    $('#wizardSteps').setAttribute('role', 'progressbar');
+    $('#wizardSteps').setAttribute('aria-valuemin', '1');
+    $('#wizardSteps').setAttribute('aria-valuemax', '4');
+    $('#wizardSteps').setAttribute('aria-valuenow', String(state.step));
+    $('#enrollTitle').textContent = STEP_TITLES[state.step];
+    $('#wizardBack').hidden = state.step === 1;
+    $('#wizardNext').textContent = state.step === 4 ? 'Reserve the seat' : 'Continue';
 
-    const age = $('#f-age');
-    const ageOk = !age.value || (Number(age.value) >= 6 && Number(age.value) <= 19);
-    markError(age, !ageOk);
-    if (!ageOk) errors.push(age);
+    $('#formAlert').classList.remove('show');
+    $('.wizard__scroll').scrollTop = 0;
+    if (state.step === 4) refresh();
+  }
 
-    const consent = $('#f-consent');
-    if (!consent.checked) errors.push(consent);
+  /* ── Validation per step ─────────────────────────────────────────────── */
+  function markField(input, bad) {
+    const field = input.closest('.field');
+    if (field) field.classList.toggle('has-error', bad);
+  }
 
-    if (errors.length) {
-      const first = errors[0];
-      first.focus({ preventScroll: false });
-      toast(errors.length === 1 ? 'One detail needs checking.' : `${errors.length} details need checking.`);
+  function validateStep(step) {
+    const bad = [];
+
+    if (step === 1) {
+      const name = $('#f-student');
+      const nameOk = name.value.trim().length >= 2;
+      markField(name, !nameOk);
+      if (!nameOk) bad.push(name);
+
+      const bracket = $('input[name="ageBracket"]:checked');
+      const bracketField = $('input[name="ageBracket"]').closest('.field');
+      bracketField.classList.toggle('has-error', !bracket);
+      if (!bracket) bad.push($('#br-junior'));
+
+      const grade = $('#f-grade');
+      markField(grade, !grade.value);
+      if (!grade.value) bad.push(grade);
+
+      const age = $('#f-age');
+      const ageOk = !age.value || (Number(age.value) >= 6 && Number(age.value) <= 19);
+      markField(age, !ageOk);
+      if (!ageOk) bad.push(age);
+
+      const studentEmail = $('#f-student-email');
+      const emailOk = !studentEmail.value.trim() || EMAIL_RE.test(studentEmail.value.trim());
+      markField(studentEmail, !emailOk);
+      if (!emailOk) bad.push(studentEmail);
+    }
+
+    if (step === 4) {
+      const parent = $('#f-parent');
+      const parentOk = parent.value.trim().length >= 2;
+      markField(parent, !parentOk);
+      if (!parentOk) bad.push(parent);
+
+      const phone = $('#f-phone');
+      const phoneOk = phone.value.replace(/\D/g, '').length >= 7;
+      markField(phone, !phoneOk);
+      if (!phoneOk) bad.push(phone);
+
+      const email = $('#f-email');
+      const emailValid = EMAIL_RE.test(email.value.trim());
+      markField(email, !emailValid);
+      if (!emailValid) bad.push(email);
+
+      if (!$('#f-consent').checked) bad.push($('#f-consent'));
+    }
+
+    if (bad.length) {
+      const first = bad[0];
+      if (first && first.focus) first.focus({ preventScroll: false });
       const alert = $('#formAlert');
       alert.classList.add('show');
       alert.textContent =
-        errors.length === 1
-          ? 'One detail needs checking before we can reserve the seat.'
-          : `${errors.length} details need checking before we can reserve the seat.`;
+        bad.length === 1
+          ? 'One detail needs checking before we continue.'
+          : `${bad.length} details need checking before we continue.`;
+      // The field errors and the line above the button say it already; a toast
+      // on top of them would just cover the step heading.
       return false;
     }
 
@@ -678,42 +842,94 @@
     $('#formAlert').classList.remove('show');
   }
 
-  function collect(q) {
-    return {
+  $('#wizardNext').addEventListener('click', async () => {
+    if (state.step < 4) {
+      if (!validateStep(state.step)) return;
+      clearErrors();
+      setStep(state.step + 1);
+      return;
+    }
+    if (!validateStep(4)) return;
+    await submitEnrollment();
+  });
+
+  $('#wizardBack').addEventListener('click', () => setStep(state.step - 1));
+
+  /* ── Plan & payment changes (delegated once) ─────────────────────────── */
+  document.addEventListener('change', (e) => {
+    const input = e.target;
+    if (!(input instanceof HTMLInputElement)) return;
+
+    if (input.name === 'plan') {
+      wizard.planId = input.value;
+      if (!String(input.value).startsWith('legacy')) {
+        wizard.legacy = false;
+        $('#legacy').checked = false;
+      }
+      refresh();
+      return;
+    }
+
+    if (input.name === 'payment') {
+      wizard.paymentPlanId = input.value;
+      refresh();
+    }
+  });
+
+  $('#testDrive').addEventListener('change', (e) => {
+    wizard.testDrive = e.target.checked;
+    const plans = $('#planOptions');
+    plans.style.opacity = wizard.testDrive ? '0.45' : '';
+    plans.style.pointerEvents = wizard.testDrive ? 'none' : '';
+    refresh();
+  });
+
+  $('#legacy').addEventListener('change', (e) => {
+    wizard.legacy = e.target.checked;
+  });
+
+  /* ── Siblings ────────────────────────────────────────────────────────── */
+  function setSiblings(n) {
+    wizard.siblings = Math.max(0, Math.min(3, n));
+    $('#sibValue').textContent = wizard.siblings;
+    $('#sibMinus').disabled = wizard.siblings === 0;
+    $('#sibPlus').disabled = wizard.siblings === 3;
+    $('#siblingFields').hidden = wizard.siblings === 0;
+    refresh();
+  }
+
+  $('#sibMinus').addEventListener('click', () => setSiblings(wizard.siblings - 1));
+  $('#sibPlus').addEventListener('click', () => setSiblings(wizard.siblings + 1));
+
+  /* ── Submit ──────────────────────────────────────────────────────────── */
+  async function submitEnrollment() {
+    const q = quote();
+    const button = $('#wizardNext');
+    const label = button.textContent;
+
+    const payload = {
       studentName: $('#f-student').value.trim(),
-      ageBracket: $('#f-bracket').value,
+      ageBracket: ($('input[name="ageBracket"]:checked') || {}).value || '',
       age: $('#f-age').value.trim(),
       grade: $('#f-grade').value,
       studentEmail: $('#f-student-email').value.trim(),
       parentName: $('#f-parent').value.trim(),
       parentPhone: $('#f-phone').value.trim(),
       parentEmail: $('#f-email').value.trim(),
-      siblingName: state.siblings ? $('#f-sib-name').value.trim() : '',
-      siblingGrade: state.siblings ? $('#f-sib-grade').value : '',
+      siblingName: wizard.siblings ? $('#f-sib-name').value.trim() : '',
+      siblingGrade: wizard.siblings ? $('#f-sib-grade').value : '',
       notes: $('#f-notes').value.trim(),
-      planId: state.planId,
-      paymentPlanId: state.paymentPlanId,
-      siblings: state.siblings,
-      testDrive: state.testDrive,
-      legacy: state.legacy,
+      planId: wizard.planId,
+      paymentPlanId: wizard.paymentPlanId,
+      siblings: wizard.siblings,
+      testDrive: wizard.testDrive,
+      legacy: wizard.legacy,
       total: q.total,
       website: $('#f-website').value
     };
-  }
 
-  async function submit(e) {
-    e.preventDefault();
-    clearErrors();
-    if (!validate()) return;
-
-    const q = currentQuote();
-    const payload = collect(q);
-    const btn = $('#submitBtn');
-    const label = $('#submitLabel');
-    const original = label.textContent;
-
-    btn.disabled = true;
-    label.textContent = 'Sending…';
+    button.disabled = true;
+    button.textContent = 'Sending…';
 
     try {
       const res = await fetch('/api/enroll', {
@@ -721,220 +937,146 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
-
       const data = await res.json().catch(() => ({}));
 
       if (!res.ok || !data.ok) {
-        // Field-level errors come back keyed by input name.
         if (data.fields) {
-          Object.keys(data.fields).forEach((key) => {
-            const input = $(`[name="${key}"]`);
-            if (input) markError(input, true);
-          });
+          const firstKey = Object.keys(data.fields)[0];
+          const input =
+            firstKey === 'ageBracket' ? $('#br-junior') : $(`[name="${firstKey}"]`);
+          if (input) {
+            // Jump to whichever step owns the field the server rejected.
+            const onStep4 = ['parentName', 'parentPhone', 'parentEmail', 'consent'].includes(firstKey);
+            setStep(onStep4 ? 4 : 1);
+            // The step has to be painted before the field can be marked.
+            requestAnimationFrame(() => {
+              markField(input, true);
+              input.focus({ preventScroll: false });
+            });
+          }
         }
-        throw new Error(data.error || 'Something went wrong. Please try again, or email us.');
+        throw new Error(data.error || 'Something went wrong. Please try again.');
       }
 
-      showSuccess(data, payload, q);
+      showDone(data, payload, q);
     } catch (error) {
       const alert = $('#formAlert');
       alert.classList.add('show');
       alert.textContent =
         (error && error.message) ||
-        'We could not send the form just now. Please email courseregistration.csda@gmail.com and we will reserve the seat.';
-      toast('Could not send — please try again.');
+        'We could not send the form. Please email courseregistration.csda@gmail.com and we will reserve the seat.';
     } finally {
-      btn.disabled = false;
-      label.textContent = original;
+      button.disabled = false;
+      button.textContent = label;
     }
   }
 
-  function showSuccess(data, payload, q) {
-    const form = $('#enrollForm');
-    $$('.form-grid, .consent, .form-submit', form).forEach((el) => {
-      el.style.display = 'none';
-    });
-    const success = $('#success');
-    success.classList.add('show');
-    $('#refNumber').textContent = data.reference;
+  function showDone(data, payload, q) {
+    $('#doneRef').textContent = data.reference;
+    $('#doneMessage').textContent = data.emailSent
+      ? `Your confirmation is on its way to ${payload.parentEmail}. A registrar will call ${payload.parentPhone} to confirm the seat and send the official form.`
+      : `Your seat is held. A registrar will call ${payload.parentPhone} to confirm. The email confirmation may follow separately.`;
 
-    $('#successMessage').textContent = data.emailSent
-      ? `Your confirmation and reference have been emailed to ${payload.parentEmail}. A CSDA registrar will call ${payload.parentPhone} to confirm the seat and send the official registration form.`
-      : `We have your details and your seat is held. A registrar will call ${payload.parentPhone} to confirm — the email confirmation to ${payload.parentEmail} may follow separately.`;
-
-    const mail = $('#successMail');
+    const mail = $('#doneMail');
     if (!data.emailSent) {
       const subject = encodeURIComponent(`Enrollment ${data.reference} · ${payload.studentName}`);
       const body = encodeURIComponent(
-        `Reference: ${data.reference}\nStudent: ${payload.studentName}\nBracket: ${payload.ageBracket}\nGrade: ${payload.grade}\nPlan: ${Q.plan(state.planId).label}\nTotal: ${money(q.total)}\nParent: ${payload.parentName} · ${payload.parentPhone}\n\nPlease confirm our seat.`
+        `Reference: ${data.reference}\nStudent: ${payload.studentName}\nBracket: ${payload.ageBracket}\nGrade: ${payload.grade}\nPlan: ${Q.plan(wizard.planId).label}\nTotal: ${money(q.total)}\nParent: ${payload.parentName} · ${payload.parentPhone}\n\nPlease confirm our seat.`
       );
       mail.hidden = false;
-      mail.innerHTML = `No email? <a href="mailto:${P.school.email}?subject=${subject}&body=${body}">Send us the details yourself</a> — the reference above is all we need.`;
+      mail.innerHTML = `No email yet? <a href="mailto:${P.school.email}?subject=${subject}&body=${body}">Send the details yourself</a> — the reference above is all we need.`;
     } else {
       mail.hidden = true;
     }
 
-    // Keep the quote visible but remove the "change plan" affordances.
-    $('#quoteCard').style.opacity = '0.75';
-    success.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    toast('Seat reserved — reference ' + data.reference);
+    state.submitted = true;
+    // No toast here — the confirmation screen is the message.
+    go('done');
   }
 
-  $('#enrollAgain') &&
-    $('#enrollAgain').addEventListener('click', () => {
-      const form = $('#enrollForm');
-      form.reset();
-      $$('.form-grid, .consent, .form-submit', form).forEach((el) => (el.style.display = ''));
-      $('#success').classList.remove('show');
-      $('#quoteCard').style.opacity = '';
-      clearErrors();
-      state.siblings = 0;
-      state.testDrive = false;
-      state.legacy = false;
-      $('#sibValue').textContent = '0';
-      $('#sibMinus').disabled = true;
-      $('#sibPlus').disabled = false;
-      $('#siblingNameField').hidden = true;
-      $('#siblingGradeField').hidden = true;
-      renderQuote();
-      form.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-
-  /* ── Term modal ──────────────────────────────────────────────────────── */
-  let lastFocus = null;
-
-  function openTerm(n) {
-    const term = P.terms.find((t) => t.n === n);
-    if (!term) return;
-    const cal = Q.calendar(term.n);
-    lastFocus = document.activeElement;
-
-    $('#modalKicker').textContent = `Term ${term.n} · ${term.status}`;
-    $('#modalTitle').textContent = term.title;
-    $('#modalSub').textContent = `${term.kicker} — output: ${term.output}`;
-    const art = $('#modalArt');
-    art.src = term.image;
-    art.alt = `Illustration for ${term.title}.`;
-
-    $('#modalFacts').innerHTML = `
-      <div><p class="k">Sessions</p><p class="v">8 sessions</p></div>
-      <div><p class="k">Runs</p><p class="v">${term.dates}</p></div>
-      <div><p class="k">When</p><p class="v">Sat · 9–12nn</p></div>`;
-
-    $('#modalBlurb').textContent = term.blurb;
-    $('#modalOutline').innerHTML = sessionsMarkup(term);
-
-    const waitlist = $('#modalWaitlist');
-    const actions = $('#modalActions');
-
-    if (term.open) {
-      waitlist.innerHTML = '';
-      actions.innerHTML = `
-        <a class="btn btn--berry" href="#enroll" data-close-modal>Reserve a seat <span class="arrow" aria-hidden="true">→</span></a>
-        <button class="btn btn--ghost" data-close-modal>Keep looking</button>`;
-    } else {
-      waitlist.innerHTML = `
-        <form class="waitlist-form" id="waitlistForm">
-          <label for="wl-email">Tell me when Term ${term.n} opens</label>
-          <div class="row">
-            <input id="wl-email" name="email" type="email" placeholder="you@email.com" required autocomplete="email" />
-            <button class="btn btn--sm" type="submit">Join the list</button>
-          </div>
-          <p class="waitlist-note">We email you the day enrollment opens. No other email, ever.</p>
-          <p class="waitlist-ok" id="waitlistOk"></p>
-        </form>`;
-      actions.innerHTML = `<a class="btn btn--ghost" href="#enroll" data-close-modal>Enroll in Term 1 instead</a>`;
-
-      const form = $('#waitlistForm');
-      form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const email = $('#wl-email').value.trim();
-        const ok = $('#waitlistOk');
-        if (!EMAIL_RE.test(email)) {
-          ok.classList.add('show');
-          ok.style.color = 'var(--berry)';
-          ok.textContent = 'Please enter a valid email address.';
-          return;
-        }
-        const button = form.querySelector('button');
-        button.disabled = true;
-        button.textContent = 'Adding…';
-        try {
-          const res = await fetch('/api/notify', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email, interest: term.n })
-          });
-          const data = await res.json().catch(() => ({}));
-          if (!res.ok || !data.ok) throw new Error(data.error || 'Could not add you just now.');
-          ok.classList.add('show');
-          ok.style.color = '';
-          ok.textContent = `You are on the list for Term ${term.n}. We will email ${email} the day it opens.`;
-          form.querySelector('input').value = '';
-        } catch (error) {
-          ok.classList.add('show');
-          ok.style.color = 'var(--berry)';
-          ok.textContent = error.message;
-        } finally {
-          button.disabled = false;
-          button.textContent = 'Join the list';
-        }
-      });
+  $('#copyRef').addEventListener('click', async () => {
+    const text = $('#doneRef').textContent;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const area = document.createElement('textarea');
+        area.value = text;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.select();
+        document.execCommand('copy');
+        document.body.removeChild(area);
+      }
+      toast('Reference copied');
+      $('#copyRef').textContent = 'Copied';
+      setTimeout(() => ($('#copyRef').textContent = 'Copy'), 1800);
+    } catch (error) {
+      toast(text);
     }
+  });
 
-    const root = $('#modalRoot');
-    root.classList.add('open');
-    root.setAttribute('aria-hidden', 'false');
-    document.body.style.overflow = 'hidden';
-    setTimeout(() => $('#modal').focus(), 60);
-    $('#modal').scrollTop = 0;
+  $('#enrollAnother').addEventListener('click', () => {
+    resetWizard(true);
+    go('enroll');
+  });
+
+
+  function resetWizard(clearFields) {
+    clearErrors();
+    if (clearFields) $('#enrollForm').reset();
+    wizard.siblings = 0;
+    wizard.testDrive = false;
+    wizard.legacy = false;
+    wizard.paymentPlanId = 'full';
+    wizard.planId = Q.earlyBirdOpen() ? 'earlybird' : 'single';
+    $('#sibValue').textContent = '0';
+    $('#sibMinus').disabled = true;
+    $('#sibPlus').disabled = false;
+    $('#siblingFields').hidden = true;
+    $('#testDrive').checked = false;
+    $('#legacy').checked = false;
+    $('#planOptions').style.opacity = '';
+    $('#planOptions').style.pointerEvents = '';
+    renderPlans();
+    renderPayments();
+    refresh();
+    setStep(1);
   }
 
-  function closeTerm() {
-    const root = $('#modalRoot');
-    root.classList.remove('open');
-    root.setAttribute('aria-hidden', 'true');
-    document.body.style.overflow = '';
-    if (lastFocus) lastFocus.focus();
-  }
-
-  function bindModal() {
-    $('#modalClose').addEventListener('click', closeTerm);
-    $('#modalRoot').addEventListener('click', (e) => {
-      if (e.target.id === 'modalRoot') closeTerm();
-      if (e.target.closest('[data-close-modal]')) closeTerm();
-    });
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && $('#modalRoot').classList.contains('open')) closeTerm();
-    });
-  }
-
-  /* ── Boot ────────────────────────────────────────────────────────────── */
-  renderTerms();
-  renderTerm1Outline();
+  /* ══════════════════════════════════════════════════════════════════════
+     BOOT
+     ══════════════════════════════════════════════════════════════════════ */
+  renderHome();
+  renderPlans();
+  renderPayments();
+  renderFaq();
   renderFees();
-  renderSideCard();
-  renderFooter();
-  renderPlanOptions();
-  renderPaymentOptions();
-  bindPlanEvents();
-  bindExtras();
-  bindModal();
-  renderQuote();
-  $('#enrollForm').addEventListener('submit', submit);
+  startCountdown();
+  refresh();
+  setStep(1);
 
-  // Catch every .reveal the renderers just inserted, including the term cards.
-  armReveal($$('.reveal'));
+  // Deep link: #fees, #terms, #term-3 …
+  const hash = location.hash.replace('#', '');
+  if (/^term-[1-4]$/.test(hash)) {
+    const n = Number(hash.split('-')[1]);
+    renderTermGridIfNeeded();
+    show('terms', true);
+    openTerm(n);
+  } else if (SCREENS[hash] && hash !== 'done') {
+    if (hash === 'fees') renderFeesIfNeeded();
+    show(hash, true);
+  }
 
-  // Re-check the early-bird clock if the tab is left open overnight.
-  setInterval(() => {
-    const shouldBeOpen = Q.earlyBirdOpen();
-    const isOpen = state.planId === 'earlybird';
-    if (shouldBeOpen !== isOpen && !state.testDrive) {
-      state.planId = shouldBeOpen ? 'earlybird' : 'single';
-      renderPlanOptions();
-      renderSideCard();
-      renderQuote();
-    }
-  }, 5 * 60 * 1000);
+  // Keep the shell honest when the on-screen keyboard opens on a phone.
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', () => {
+      document.documentElement.style.setProperty(
+        '--vvh',
+        window.visualViewport.height + 'px'
+      );
+    });
+  }
 })();

@@ -9,19 +9,24 @@ Everything is already on `main`, so the moment the repo is imported into Vercel 
 
 ---
 
-## What the site does
+## What the app does
 
-| Section | What a parent sees |
+It is built as a small app, not a long page: five screens behind a tab bar, with a
+detail view that slides over the top. A parent only ever sees one part at a time.
+
+| Screen | What a parent sees |
 |---|---|
-| **Hero** | The program, the four-word tagline, a live countdown to Term 1 and one clear button. |
-| **The four terms** | Term cards in the poster order: Creative Writing, Illustration, Bookreative!, Graphic Design — each in its own colour. Tap one to read all eight sessions. |
-| **Term 1** | The open term: kick-off date, age brackets, the week-by-week outline and the tuition card. |
-| **Fees** | Early bird, 2-Term Combo, Full-Year Journey, the five special discounts, walk-in and test-drive options, and the enrollment terms. |
-| **Enroll** | A three-step form with a quote that updates as you choose, then emails the school and the family. |
-| **Questions** | The seven things families actually ask. |
+| **Home** | The program, the four-word tagline, a live countdown to Term 1, four key facts and one clear button. |
+| **Terms** | The poster order — Creative Writing, Illustration, Bookreative!, Graphic Design — each in its own colour. Tapping a card pushes that term's own screen with all eight sessions; the last three offer a waitlist. |
+| **Fees** | Early bird, 2-Term Combo, Full-Year Journey, the five special discounts, walk-in and test-drive options, and the enrollment terms — folded into accordions. |
+| **Enroll** | A four-step wizard (student → plan → payment → parent & review) with one ticket pinned to the foot that always shows the live total. |
+| **Questions** | The seven things families actually ask, plus the contact card. |
+| **Seat reserved** | Its own closing screen with the reference number, a copy button, and what happens next. |
 
 Everything works without a build step, a database, or a framework — one HTML page,
-one stylesheet, two JavaScript files, and two serverless functions.
+one stylesheet, two JavaScript files, and two serverless functions. Each screen has
+its own address (`#terms`, `#fees`, `#enroll`, `#term-2`), so a link can point
+straight at a part of the app and the phone's back button behaves as expected.
 
 ---
 

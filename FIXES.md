@@ -1,0 +1,196 @@
+# What changed
+
+Applied from [UX-REVIEW.md](UX-REVIEW.md), plus the school's own policy and
+contact details. Every number below was measured before and after on the running
+app, not estimated.
+
+---
+
+## Before / after
+
+| | Before | After |
+|---|---|---|
+| Primary button visible on 375×667 | ❌ 85px below the fold | ✅ visible (435px) |
+| Primary button visible on 360×640 | ❌ 102px below | ✅ visible (449px) |
+| Primary button visible on 320×568 | ❌ 139px below | ✅ visible (379px) |
+| Price above the fold on Home | ❌ first `₱` at y=1155 | ✅ first cell of the facts strip |
+| Venue anywhere in the app UI | ❌ one grey footnote, ~1200px down | ✅ "Baguio · Holy Ghost" in the fold |
+| "No payment here" on Home | ❌ absent | ✅ under the button |
+| Refund policy | ❌ none | ✅ Home, Fees, FAQ, email, print |
+| Phone number | ❌ `phone: ''` | ✅ tap-to-call, named registrars |
+| Test Drive reachable | ❌ inside a collapsed accordion | ✅ own card under the price |
+| Page weight (first load) | 823 KB | **~480 KB** (hero 131→49 KB) |
+| Tab label size | 9.5px | 10.5px |
+| Bracket radio height | 26px | 48px |
+| Sibling stepper target | 32×32 | 44×44 |
+| Shared link in an open tab | ❌ did nothing | ✅ routes |
+| Printed page | no logo, no contact | branded header + reachable contacts |
+
+Measured fold heights: 390×844 → 778px, 375×667 → 601px, 360×640 → 574px,
+320×568 → 502px. Horizontal overflow is 0 at every size, 320→1280.
+
+---
+
+## 1. The fold
+
+Two height-scoped rules crop the artwork rather than shrinking the page, so the
+button and the assurance line under it land above the fold on every phone:
+
+```css
+@media (max-height: 700px) and (max-width: 699px) { .hero__art { height: 132px; } }
+@media (max-height: 600px) and (max-width: 699px) { .hero__art { height: 88px;  } }
+```
+
+The artwork is still the hero — it is cropped to shape with
+`object-position: center 22%` so the girl and the book survive, not the sky. The
+countdown moved below the button: it is a mood, not an answer.
+
+**Trap found while doing this:** the existing
+`@media (max-width: 359px) { .hero__title { font-size: 23px } }` came *later* in
+the stylesheet and silently overrode the short-phone rule. Both new blocks had to
+move to the end of the file. See trap #14 in [UI-UX-SPEC.md](UI-UX-SPEC.md).
+
+## 2. The facts strip
+
+Four cells under the hero answer the four questions an impatient visitor has, in
+this order: **how much, when, where, who**.
+
+> **₱4,420** per term · 8 sessions · **Sat · 9–12nn** · **Baguio · Holy Ghost** ·
+> **Grades 4–10**
+
+Rendered from `PROGRAM.atAGlance` at boot, so when the early-bird window closes
+the price switches itself to ₱5,200 without anyone editing the HTML.
+
+This replaced a stat grid that spent four valuable cells on 8, Sat, 8–15 and
+G4–10 — three of which the four chips above already imply.
+
+## 3. The refund policy
+
+New in `data/program.js`, one object, so the rule is stated identically in six
+places:
+
+```js
+const refund = {
+  lastCoveredSession: 3,                       // sessions 1–3 = "before the 4th"
+  headline: 'Refundable before the fourth meeting',
+  short: 'Withdraw before the 4th meeting and we refund what you paid for the sessions you have not used.',
+  …
+};
+```
+
+**The rule:** refunds apply only before the fourth meeting. Withdraw in the first
+three Saturdays and the tuition for unattended sessions is refunded at the ₱650
+per-session rate, with any promotional discount on those sessions waived. From
+the fourth meeting on, the term is non-refundable. The ₱1,000 Test Drive follows
+the same rule, less the non-refundable ₱350 administrative slot fee.
+
+Where it now appears: under the Home button · inside the Fees price card · a
+standalone card at the foot of Fees · the "Enrollment terms" accordion · the FAQ ·
+the family's confirmation email · the no-JS page · print.
+
+**A contradiction was removed.** `promoTerms` previously carried a *Dropout &
+Withdrawal Policy* requiring a **non-refundable 50% (₱2,600)** on withdrawal
+before session 4 — which directly contradicts the new rule. It was replaced by a
+**Money-Back Guarantee** entry. `npm run check` now fails if a "50%" clause or a
+second withdrawal policy reappears.
+
+## 4. The phone and the people
+
+`0925 787 4791`, dialled as `+639257874791`, answered by **Noelle Quitos** or
+**Jofel Valencia**.
+
+- Help screen: the contact card now sits **above** the FAQs, with the phone as a
+  full-width tap-to-call button, the names underneath, then email and Facebook.
+- Family email: "Call 0925 787 4791 and look for Noelle Quitos or Jofel Valencia."
+- Print: in the branded header.
+- `npm run check` proves the display string and the `tel:` URI are the same
+  number, including the PH leading-zero rule.
+
+## 5. The logo goes to Facebook
+
+The app-bar logo is now an `<a>` to
+`https://www.facebook.com/CordilleraSchoolofDigitalArts`, `target="_blank"` with
+`rel="noopener noreferrer"`, a 44×44 hit area and a visible focus ring. The
+address lives in `PROGRAM.school.facebook`.
+
+Messenger needed no separate integration: the page's own **Send message** button
+is the entry point, and the page opens in the Facebook app on a phone, which puts
+a parent already in Messenger back inside it. Adding an `m.me` dependency would
+have meant shipping a URL we could not verify.
+
+## 6. Test Drive, surfaced
+
+The ₱1,000 trial existed but was buried in a collapsed accordion. It now has its
+own dashed card immediately under the price, and tapping it opens the wizard with
+the Test Drive switch **already on** — the choice is remembered, not asked twice.
+
+The "Walk-in & trial" accordion was retitled "Walk-in & friend" and no longer
+repeats the trial.
+
+## 7. Sibling arithmetic
+
+Adding a second child doubled the pinned total from ₱4,420 to ₱9,100 with no
+explanation. The total bar now shows the sum:
+
+> ₱4,420 for the first child + ₱4,680 × 1 sibling · one promo per student
+
+`npm run check` proves the sibling rate is 10% off the second child.
+
+## 8. Weight
+
+| asset | before | after |
+|---|---|---|
+| hero (`srcset` 800w / 1400w) | 131 KB | **49 KB** on a phone |
+| term thumb (58px slot, `srcset` 320w) | 127 KB | **25 KB** |
+| logo (74px slot, 260w) | 53 KB | **4 KB** |
+
+Served through `srcset` + `sizes`, so a desktop still gets the sharp originals.
+First load went from **823 KB to ~480 KB**.
+
+## 9. Accessibility
+
+- Tab labels 9.5px → **10.5px**.
+- Class-bracket labels 173×26 → **48px tall**.
+- Sibling stepper 32×32 → **44×44**.
+- Share button in the pushed term bar, 40px tall.
+- Contrast unchanged and still passing AA (lowest 4.51:1).
+
+## 10. Share and print
+
+- **Share** in the pushed term's app bar: `navigator.share` first, clipboard
+  fallback, link read aloud as a last resort.
+- **`hashchange` routing** so a shared link pasted into an open tab actually
+  lands. This was a pre-existing gap that the share button would have exposed.
+- **Print** now emits a branded header (school, program, phone, names, email,
+  address), keeps the contact card legible on white, and prints the fee and
+  countdown panels as bordered boxes rather than dark green washes.
+
+---
+
+## Verified
+
+- `npm run check` — green, and now **also** asserts the refund wording, the
+  phone/tel: equivalence, the registrar names, the Facebook URL, and that no
+  contradictory 50% clause returns.
+- Full click-through at 390×844: all five tabs, the pushed term, back, the trial
+  shortcut, the sibling stepper, the contact card links, the logo href.
+  **Zero console errors.**
+- 320 / 360 / 375 / 390 / 1280: **zero horizontal overflow**.
+- Share → clipboard fallback → toast. Print → branded header, 0 buttons,
+  legible contact card.
+
+## Not done, deliberately
+
+- **No `m.me` deep link.** The Facebook page's own Send message button is the
+  Messenger entry point, and the page opens inside the Facebook app on a phone.
+  Shipping an `m.me` URL I could not verify would be worse than not shipping one.
+- **No floating "ask a question" button on every screen.** The phone is now in
+  the contact card, the footer and the email. A floating affordance would sit on
+  top of the centre Enroll circle and cost more attention than it returns.
+- **Sibling discounts still do not stack** — the quote engine applies one promo
+  per student, as `program.js` states. Only the *explanation* of the total
+  changed, not the maths.
+- **The 50% withdrawal clause was deleted, not rewritten.** If the school still
+  wants a partial-retention fee instead of a full refund of unattended sessions,
+  that is a policy decision, not a UI one — change `refund.body` and the rule
+  propagates to all six surfaces.

@@ -24,11 +24,26 @@
     short: 'CSDA',
     tagline: 'Skill Builder?',
     email: 'horizonenrollments.csda@gmail.com',
-    phone: '', // add e.g. '+63 917 000 0000' and it appears in the footer
+    /* Shown as `phoneDisplay`, dialled as `phoneDial` — the display string has
+       spaces the tel: URI cannot carry. */
+    phone: '0925 787 4791',
+    phoneDisplay: '0925 787 4791',
+    phoneDial: '+639257874791',
+    /* The people who answer that number. */
+    contacts: [
+      { name: 'Noelle Quitos', role: 'Registrar' },
+      { name: 'Jofel Valencia', role: 'Registrar' }
+    ],
     address:
       '3rd Level, 237 Avenue by GAV Bldg., Upper Bonifacio St., Holy Ghost Proper, Baguio 2600',
+    /* The logo in the app bar is a link to the school's Facebook page; the
+       page's own "Send message" button is the Messenger entry point, so the
+       app deliberately has no m.me dependency of its own. */
+    facebook: 'https://www.facebook.com/CordilleraSchoolofDigitalArts',
+    messenger: 'https://www.facebook.com/CordilleraSchoolofDigitalArts',
     partners: ['DTI', 'SSF'], // shown quietly in the footer
-    logo: '/assets/csda-logo.webp'
+    logo: '/assets/csda-logo-260.webp',
+    logoWide: '/assets/csda-logo.webp'
   };
 
   const program = {
@@ -47,6 +62,47 @@
     time: '9:00 am – 12:00 pm',
     weekday: 'Saturdays',
     academyHours: '3 hours, one Saturday morning a week'
+  };
+
+  /* ── At a glance ────────────────────────────────────────────────────────
+     The four answers an impatient visitor needs before they scroll: how much,
+     when, where, and for whom. Home renders this as one strip directly under
+     the hero, so nothing here may be more than a dozen words.
+     `venue` is the short form; `school.address` is the full postal address.
+     ──────────────────────────────────────────────────────────────────── */
+  const atAGlance = {
+    price: '₱4,420 / term', // overwritten at runtime when the early bird closes
+    when: 'Sat · 9–12nn',
+    venue: 'Baguio · Holy Ghost',
+    who: 'Grades 4–10'
+  };
+
+  /* ── Money-back guarantee ───────────────────────────────────────────────
+     One sentence, one number, in one place. `lastCoveredSession` is the last
+     meeting a refund still applies to: withdrawing before the 4th meeting
+     (i.e. sessions 1–3) is refundable; from the 4th meeting on it is not.
+     Change the number here and every screen, email and FAQ follows.
+     ──────────────────────────────────────────────────────────────────── */
+  const refund = {
+    title: 'Money-back guarantee',
+    lastCoveredSession: 3, // sessions 1, 2 and 3 — "before the fourth meeting"
+    headline: 'Refundable before the fourth meeting',
+    short: 'Withdraw before the 4th meeting and we refund what you paid for the sessions you have not used.',
+    body:
+      'If your child withdraws before the fourth meeting, CSDA refunds the tuition for every ' +
+      'session not yet attended. The refund is worked out at the ₱650 per-session rate, and any ' +
+      'promotional discount on the remaining sessions is waived. From the fourth meeting onward ' +
+      'the term is non-refundable. The ₱1,000 First-Session Test Drive is refundable in the same ' +
+      'way, less the ₱350 administrative slot fee.',
+    long:
+      'Refunds are applicable only before the fourth meeting. Withdraw in writing — by phone, ' +
+      'email or Messenger — and we compute the refund at the ₱650 per-session base rate for the ' +
+      'sessions not yet attended, waiving any promotional discount on those sessions. From the ' +
+      'fourth meeting on, no refund is due. Test Drive reservations follow the same rule, less ' +
+      'the non-refundable ₱350 administrative slot fee.',
+    claim:
+      'To begin a refund, message us on Facebook or call the registrar who confirmed your seat.',
+    processingDays: 14
   };
 
   /* ── Sessions, per term ─────────────────────────────────────────────── */
@@ -88,6 +144,7 @@
       color: 'berry',
       accent: '#990340',
       image: '/assets/term-1.webp',
+      thumb: '/assets/term-1-320.webp', // 320w for the 58px home row
       blurb:
         'Find your voice on paper: write real stories, keep an illustrated journal, and ' +
         'finish the term with a zine you made by hand.',
@@ -140,6 +197,7 @@
       color: 'ember',
       accent: '#b3400a',
       image: '/assets/term-2.webp',
+      thumb: '/assets/term-2-320.webp', // 320w for the 58px home row
       blurb:
         'Learn to paint: colour theory that actually helps, brush control, and a small body of ' +
         'work that hangs together — then show it in the class gallery.',
@@ -192,6 +250,7 @@
       color: 'amber',
       accent: '#ad6704',
       image: '/assets/term-3.webp',
+      thumb: '/assets/term-3-320.webp', // 320w for the 58px home row
       blurb:
         'Build a world and the book that holds it: characters, environments, sequential art, ' +
         'and a story bible you can keep writing into.',
@@ -244,6 +303,7 @@
       color: 'teal',
       accent: '#0f93a6',
       image: '/assets/term-4.webp',
+      thumb: '/assets/term-4-320.webp', // 320w for the 58px home row
       blurb:
         'Design it for real: layouts, type and covers, then bring the whole year together in a ' +
         'graduation show your family is invited to.',
@@ -364,12 +424,8 @@
         '₱350 serves as a non-refundable administrative slot fee.'
     },
     {
-      title: 'Dropout & Withdrawal Policy',
-      body:
-        'If a student drops out before the 4th session, they are required to pay a non-refundable ' +
-        '50% of the total regular term fee (₱2,600) — with all promotional discounts waived and ' +
-        'tuition recomputed at the ₱650 per session base rate. Dropouts on or after the 4th ' +
-        'session forfeit any refund or balance adjustment.'
+      title: 'Money-Back Guarantee',
+      body: refund.body
     },
     {
       title: 'Attendance & Missed Sessions',
@@ -396,6 +452,8 @@
   return {
     school,
     program,
+    atAGlance,
+    refund,
     sessionsPerTerm,
     holidays,
     terms,

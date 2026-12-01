@@ -6,6 +6,10 @@ each give it roughly **60–90 seconds** and will not scroll, hunt or read.
 Every finding below is **measured from the running app**, not estimated. The
 measurements are in §Findings so you can re-check them.
 
+> **Status: applied.** Every critical and high finding has been fixed and
+> re-measured. See [FIXES.md](FIXES.md) for what changed and the before/after
+> numbers. Findings kept below as written, with a note where they were fixed.
+
 ---
 
 ## The one number that matters

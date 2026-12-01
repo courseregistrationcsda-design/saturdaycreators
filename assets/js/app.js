@@ -143,6 +143,19 @@
     e.preventDefault();
     const to = target.dataset.screenGo;
     go(to);
+
+    /* "Try one Saturday" on the Fees screen opens the wizard with the Test
+       Drive already switched on, so the choice is remembered rather than
+       asked for twice. It does not skip step 1: the student still has to be
+       named before anything else can be validated. */
+    if (target.hasAttribute('data-trial-go')) {
+      const box = $('#testDrive');
+      if (box && !box.checked) {
+        box.checked = true;
+        box.dispatchEvent(new Event('change', { bubbles: true }));
+        toast(`Test Drive selected — ${money(P.fees.firstSessionTestDrive)} for Session 1`);
+      }
+    }
   });
 
   $('#appBack').addEventListener('click', () => go('home'));
@@ -161,7 +174,12 @@
      ══════════════════════════════════════════════════════════════════════ */
   let lastFocus = null;
 
-  function openTerm(n) {
+  /* `moveFocus` is only true when the term was opened by a deliberate
+     interaction. On a cold deep link (#term-2 pasted or shared) there has been
+     no interaction, and focusing Back paints a focus ring on first load that
+     looks like a bug. The ring is still drawn for keyboard users, because that
+     path goes through a real click. */
+  function openTerm(n, moveFocus) {
     const term = P.terms.find((t) => t.n === n);
     if (!term) return;
 
@@ -236,12 +254,14 @@
       $('#tdNote').textContent = `Opens after Term ${term.n - 1}. ${Q.longDate(cal.first)} – ${Q.longDate(cal.last)}.`;
     }
 
+    sharingTerm = term.n;
+
     stack.hidden = false;
     stack.setAttribute('aria-hidden', 'false');
     stack.classList.remove('is-closing');
     $('#stackScroll').scrollTop = 0;
     state.stackOpen = true;
-    $('#stackBack').focus({ preventScroll: true });
+    if (moveFocus) $('#stackBack').focus({ preventScroll: true });
 
     try {
       history.pushState({ stack: n, screen: state.screen }, '', '#term-' + n);
@@ -268,6 +288,58 @@
   }
 
   $('#stackBack').addEventListener('click', () => closeStack());
+
+  /* ── Share one term ─────────────────────────────────────────────────────
+     A parent deciding with a partner sends the term they are looking at. The
+     native sheet is offered first, because on a phone that is the shortest
+     path to Messenger; the clipboard is the fallback, and reading the link
+     aloud is the last resort. */
+  let sharingTerm = null;
+  $('#shareTerm').addEventListener('click', async () => {
+    const n = sharingTerm;
+    const term = P.terms.find((t) => t.n === n) || P.activeTerm;
+    const url = `${location.origin}${location.pathname}#term-${term.n}`;
+    const title = `Term ${term.n} · ${term.title}`;
+    const text =
+      `${title} (${term.dates}) — Creative Digital Arts Program, Cordillera School of ` +
+      `Digital Arts. Saturdays 9–12nn in Baguio. ${money(P.fees.earlyBird.price)} per term ` +
+      `while the early bird is open, refundable before the fourth meeting.`;
+
+    try {
+      if (navigator.share) {
+        await navigator.share({ title, text, url });
+        return;
+      }
+      throw new Error('no-share');
+    } catch (error) {
+      // A dismissed share sheet is not a failure worth reporting.
+      if (error && error.name === 'AbortError') return;
+      try {
+        await writeClipboard(url);
+        toast('Link copied — paste it in Messenger');
+      } catch (copyError) {
+        toast(url);
+      }
+    }
+  });
+
+  /** Clipboard with the old execCommand path for webviews that lack the API. */
+  async function writeClipboard(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      return;
+    }
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(area);
+    if (!ok) throw new Error('copy-failed');
+  }
 
   function bindWaitlist(term) {
     const form = $('#waitlistForm');
@@ -314,7 +386,28 @@
   /* ══════════════════════════════════════════════════════════════════════
      HOME + TERMS RENDERING
      ══════════════════════════════════════════════════════════════════════ */
+  /* ── At a glance ────────────────────────────────────────────────────────
+     The strip under the hero. Rendered rather than hard-coded so the price
+     follows the early-bird clock and the venue follows program.js. */
+  function renderFacts() {
+    const g = P.atAGlance;
+    const open = Q.earlyBirdOpen();
+
+    $('#factPrice').textContent = open ? money(P.fees.earlyBird.price) : money(P.fees.singleTerm);
+    $('#factWhen').textContent = g.when;
+    $('#factVenue').textContent = g.venue;
+    $('#factWho').textContent = g.who;
+  }
+
+  /* ── The refund, stated once in full on the Fees screen ───────────────── */
+  function renderRefund() {
+    const R = P.refund;
+    $('#refundBody').textContent = R.body;
+    $('#refundClaim').textContent = R.claim;
+  }
+
   function renderHome() {
+    renderFacts();
     $('#homeTerms').innerHTML = P.terms
       .map((t) => {
         const live = t.open ? '<span class="dot-live"><i></i>Open</span>' : '';
@@ -323,7 +416,8 @@
                 type="button" data-term="${t.n}" style="--tone:${t.accent};--soft:${t.accent}14"
                 aria-label="Term ${t.n}, ${t.title}, ${t.dates}. Open.">
           <span class="term-row__art">
-            <img src="${t.image}" alt="" width="768" height="1376" loading="lazy" decoding="async" />
+            <img src="${t.thumb}" srcset="${t.thumb} 320w, ${t.image} 768w" sizes="58px"
+                 alt="" width="768" height="1376" loading="lazy" decoding="async" />
             <span class="term-row__n">T${t.n}</span>
           </span>
           <span class="term-row__body">
@@ -357,7 +451,9 @@
               data-term="${t.n}" style="--tone:${t.accent};--soft:${t.accent}14"
               aria-label="Term ${t.n}, ${t.title}, ${t.dates}. Open.">
         <span class="term-card__art">
-          <img src="${t.image}" alt="" width="768" height="1376" loading="lazy" decoding="async" />
+          <img src="${t.thumb}" srcset="${t.thumb} 320w, ${t.image} 768w"
+                 sizes="(min-width: 520px) 440px, 92vw"
+                 alt="" width="768" height="1376" loading="lazy" decoding="async" />
           <span class="term-card__tab">Term ${t.n}</span>
           <span class="term-card__status ${t.open ? '' : 'term-card__status--soon'}">${t.open ? 'Now enrolling' : 'Coming soon'}</span>
         </span>
@@ -373,7 +469,7 @@
 
   document.addEventListener('click', (e) => {
     const trigger = e.target.closest('[data-term]');
-    if (trigger) openTerm(Number(trigger.dataset.term));
+    if (trigger) openTerm(Number(trigger.dataset.term), true);
   });
 
   /* ══════════════════════════════════════════════════════════════════════
@@ -391,6 +487,8 @@
     const F = P.fees;
     const eb = F.earlyBird;
     const open = Q.earlyBirdOpen();
+
+    renderRefund();
 
     $('#phTag').textContent = open ? `Early bird · 15% off` : `Regular rate`;
     $('#phNow').textContent = money(open ? eb.price : eb.regular);
@@ -493,12 +591,7 @@
       {
         t: 'Bring-a-friend',
         p: `${money(F.friendWalkIn.homeschooler)} + ${money(F.friendWalkIn.friend)}`,
-        b: `For the homeschooler, plus a non-homeschooler friend on the same day.`
-      },
-      {
-        t: 'First-session test drive',
-        p: money(F.firstSessionTestDrive),
-        b: 'Covers Session 1 and is deducted in full if you continue in a bundle.'
+        b: 'One Saturday, together: the homeschooler and a non-homeschooler friend.'
       }
     ]
       .map(
@@ -547,6 +640,10 @@
       a: 'Yes — that is what the ₱1,000 First-Session Test Drive is for. If you enroll in a bundle afterwards, the full ₱1,000 comes off your balance. If you do not continue, ₱650 covers the attended session and ₱350 is a non-refundable administrative slot fee.'
     },
     {
+      q: 'What is your refund policy?',
+      a: P.refund.long
+    },
+    {
       q: 'We are not a homeschool family. Can we join?',
       a: 'The program is designed for homeschoolers in Grades 4–10, and the Bring-a-Friend Walk-In Promo exists for a non-homeschooler friend attending the same day. Talk to us about a full term.'
     },
@@ -555,6 +652,27 @@
       a: 'The program is TLE-ICT aligned. CSDA issues a certificate for each term completed, and the year-end GRADSHOW! closes the full four-term journey.'
     }
   ];
+
+  /* The contact card and the logo link are data, not markup: one phone
+     number, one Facebook page, in program.js. */
+  function renderContact() {
+    const S = P.school;
+    if (S.phoneDisplay) {
+      const tel = $('#contactPhone');
+      tel.href = `tel:${S.phoneDial || S.phoneDisplay.replace(/\s/g, '')}`;
+      $('span', tel).textContent = S.phoneDisplay;
+    }
+    if (S.contacts && S.contacts.length) {
+      const names = S.contacts.map((c) => c.name);
+      const who = names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}` : names[0];
+      $('#contactWho').textContent = `Look for ${who}`;
+    }
+    if (S.email) {
+      $('#contactMail').href = `mailto:${S.email}`;
+      $('#contactMail').textContent = S.email;
+    }
+    if (S.facebook) $('#logoLink').href = S.facebook;
+  }
 
   function renderFaq() {
     $('#faqList').innerHTML = FAQ.map(
@@ -723,6 +841,25 @@
     } else {
       save.hidden = true;
     }
+
+    /* Two children means the total roughly doubles. Show the arithmetic in
+       the bar itself, so the jump is explained at the moment it happens. */
+    const why = $('#totalBarWhy');
+    if (q.siblings > 0 && q.lines.length > 1) {
+      const first = q.lines[0];
+      const sib = q.lines[1];
+      why.hidden = false;
+      const each = sib.price !== undefined ? sib.price : sib.amount;
+      const base = first.price !== undefined ? first.price : first.amount;
+      why.innerHTML =
+        `<b>${money(base)}</b> for the first child + ` +
+        `<b>${money(each)}</b> × ${q.siblings} sibling${q.siblings > 1 ? 's' : ''}` +
+        (q.saving ? ' · one promo per student' : '');
+    } else {
+      why.hidden = true;
+      why.textContent = '';
+    }
+
     $('#legacyRow').hidden = !String(wizard.planId).startsWith('legacy');
   }
 
@@ -1050,6 +1187,7 @@
      BOOT
      ══════════════════════════════════════════════════════════════════════ */
   renderHome();
+  renderContact();
   renderPlans();
   renderPayments();
   renderFaq();
@@ -1058,17 +1196,37 @@
   refresh();
   setStep(1);
 
-  // Deep link: #fees, #terms, #term-3 …
-  const hash = location.hash.replace('#', '');
-  if (/^term-[1-4]$/.test(hash)) {
-    const n = Number(hash.split('-')[1]);
-    renderTermGridIfNeeded();
-    show('terms', true);
-    openTerm(n);
-  } else if (SCREENS[hash] && hash !== 'done') {
-    if (hash === 'fees') renderFeesIfNeeded();
-    show(hash, true);
+  /* ── Deep links: #fees, #terms, #term-3 ────────────────────────────────
+     Handled once at boot for a cold load, and again on every `hashchange`
+     so that a link shared into an already-open tab still lands. The share
+     button makes that the common case, not an edge case. */
+  function routeHash(hash) {
+    if (/^term-[1-4]$/.test(hash)) {
+      const n = Number(hash.split('-')[1]);
+      renderTermGridIfNeeded();
+      if (state.stackOpen) {
+        // Already on a term: swap it rather than stacking a second one.
+        closeStack(true);
+      }
+      show('terms', true);
+      openTerm(n);
+      return;
+    }
+    if (SCREENS[hash] && hash !== 'done') {
+      if (state.stackOpen) closeStack(true);
+      if (hash === 'fees') renderFeesIfNeeded();
+      show(hash, true);
+    }
   }
+
+  const bootHash = location.hash.replace('#', '');
+  if (bootHash) routeHash(bootHash);
+
+  window.addEventListener('hashchange', () => {
+    const hash = location.hash.replace('#', '');
+    if (!hash) return;
+    routeHash(hash);
+  });
 
   // Keep the shell honest when the on-screen keyboard opens on a phone.
   if (window.visualViewport) {

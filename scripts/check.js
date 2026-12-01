@@ -159,8 +159,56 @@ try {
   ok('Emails render without throwing', false, error.message);
 }
 
-/* ── 5. Promo clock ──────────────────────────────────────────────────── */
-section('5. The early-bird clock switches itself off');
+/* ── 5. The refund promise, the phone, and the person who answers ─────── */
+section('5. Refund policy, phone and registrar agree everywhere');
+
+const R = PROGRAM.refund;
+ok(
+  `Refund applies before the ${R.lastCoveredSession + 1}th meeting ("${R.headline}")`,
+  R.lastCoveredSession === 3
+);
+ok(
+  'Fees screen has a Money-Back Guarantee term carrying the refund body',
+  PROGRAM.promoTerms.some(
+    (t) => /Money-Back/i.test(t.title) && t.body === R.body
+  )
+);
+ok(
+  'Only one withdrawal policy survives (no 50% / NON-refundable contradiction)',
+  !PROGRAM.promoTerms.some((t) => /50%|non-refundable 50|Dropout & Withdrawal/i.test(t.title + ' ' + t.body))
+);
+
+/* A PH mobile is written 0925 787 4791 locally and +639257874791 for tel:.
+   The leading 0 is replaced by the country code, so compare without it. */
+const digits = (v) => String(v || '').replace(/\D/g, '');
+const local = digits(PROGRAM.school.phoneDisplay).replace(/^0/, '');
+const dial = digits(PROGRAM.school.phoneDial).replace(/^63/, '');
+ok(
+  `Phone ${PROGRAM.school.phoneDisplay} dials as ${PROGRAM.school.phoneDial}`,
+  local === dial && dial.length === 10 && digits(PROGRAM.school.phoneDial).startsWith('63'),
+  `local ${local} vs dial ${dial}`
+);
+ok(
+  'Registrar names are set',
+  PROGRAM.school.contacts.length >= 2 &&
+    PROGRAM.school.contacts.every((c) => c.name && c.name.split(' ').length >= 2)
+);
+ok(
+  'Facebook page link is the school page',
+  /^https:\/\/www\.facebook\.com\/CordilleraSchoolofDigitalArts/.test(PROGRAM.school.facebook)
+);
+
+const familyMail = studentConfirmation(registration);
+ok('Family email names the refund promise', familyMail.html.includes(R.headline));
+ok('Family email carries the phone number', familyMail.html.includes(PROGRAM.school.phoneDisplay));
+ok(
+  'Family email names a person to look for',
+  PROGRAM.school.contacts.every((c) => familyMail.html.includes(c.name))
+);
+ok('Family email has a tap-to-call link', familyMail.html.includes(`tel:${PROGRAM.school.phoneDial}`));
+
+/* ── 6. Promo clock ──────────────────────────────────────────────────── */
+section('6. The early-bird clock switches itself off');
 
 ok('Open before December 15, 2026', Quote.earlyBirdOpen(new Date('2026-12-14T10:00:00+08:00')));
 ok('Closed on December 16, 2026', !Quote.earlyBirdOpen(new Date('2026-12-16T10:00:00+08:00')));

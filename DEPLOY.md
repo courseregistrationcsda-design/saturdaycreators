@@ -5,8 +5,12 @@ Everything below happens in a browser. No terminal, no installs, no command line
 You need the two accounts you already have:
 
 - **GitHub** — `courseregistrationcsda-design` (the code lives here)
-- **Vercel** — sign in **with GitHub** using `courseregistration.csda@gmail.com`, so the
-  two are already connected
+- **Vercel** — sign in **with GitHub** using your existing account, so the two are
+  already connected
+
+> The account you sign in with is **not** the enrollment inbox. Parents write to
+> and enrollments arrive at `horizonenrollments.csda@gmail.com`; that is set in
+> the code and in the two environment variables below.
 
 The whole job is three steps, and only step 3 is new each time you change something.
 

@@ -1,0 +1,889 @@
+# The Mobile-App UI/UX Spec
+
+A portable design and build guide extracted from the CSDA Bookreative app.
+Lift the tokens and patterns straight into another project; swap the palette and
+the copy, keep the structure.
+
+**The one rule behind all of this:** a visitor should never be handed the whole
+brochure in one scroll. One screen, one job. Everything else is one tap away.
+
+---
+
+## Contents
+
+1. [Why it works](#1-why-it-works)
+2. [Design tokens](#2-design-tokens)
+3. [Type scale](#3-type-scale)
+4. [The shell](#4-the-shell)
+5. [Navigation model](#5-navigation-model)
+6. [Splitting content into screens](#6-splitting-content-into-screens)
+7. [Component patterns](#7-component-patterns)
+8. [The wizard pattern](#8-the-wizard-pattern)
+9. [Motion](#9-motion)
+10. [Responsive rules](#10-responsive-rules)
+11. [Accessibility checklist](#11-accessibility-checklist)
+12. [Traps that cost real time](#12-traps-that-cost-real-time)
+13. [Porting checklist](#13-porting-checklist)
+
+---
+
+## 1. Why it works
+
+The reference sites that pull this off — `homeschoolads.vercel.app`, and this app
+after it — all do the same five things:
+
+| Move | What it buys |
+|---|---|
+| **Fixed shell, scrolling pane** | The header and tab bar never move, so the app always feels anchored. Only the middle scrolls. |
+| **One screen at a time** | Attention is never split. A screen can be read in about two thumb-flicks. |
+| **Bottom tabs for the four or five big ideas** | Everything has a home, so nothing needs to be crammed onto the home screen. |
+| **Detail pushed, not expanded** | Tapping a list item slides in a full screen over the tabs (a native "push"), rather than unfolding 800px of accented content inline. |
+| **A stepped flow with a pinned total** | A long form becomes four short questions, with the price always visible so nobody loses the plot. |
+
+The information density doesn't go away. It gets **distributed**.
+
+---
+
+## 2. Design tokens
+
+Drop this block at the top of the stylesheet and never write a raw hex again.
+
+```css
+:root {
+  /* Brand ------------------------------------------------------------- */
+  --berry:      #990340;   /* primary action, active states, price */
+  --berry-deep: #7a0233;
+  --ember:      #b3400a;
+  --amber:      #ad6704;
+  --teal:       #0f93a6;
+  --green:      #025e46;   /* success, savings, secondary brand */
+  --green-deep: #01432f;
+  --green-soft: #e7f0ec;
+
+  /* Ink --------------------------------------------------------------- */
+  --ink:      #2b1622;     /* headings */
+  --ink-soft: #4a3b41;     /* body emphasis */
+  --body:     #3f3a38;     /* body copy */
+  --muted:    #7b7270;     /* labels, meta, captions */
+
+  /* Surfaces ---------------------------------------------------------- */
+  --paper:      #fffaf4;   /* the app background — warm, never #fff */
+  --cream:      #fbf5ec;   /* inset panels, review cards */
+  --cream-2:    #f4ebdd;
+  --white:      #ffffff;   /* cards that sit on paper */
+  --line:       #e9e0d4;   /* hairlines */
+  --line-strong:#d9cdba;   /* input borders */
+
+  /* Elevation --------------------------------------------------------- */
+  --shadow-sm: 0 1px 2px rgba(43,22,34,.05), 0 2px 6px rgba(43,22,34,.04);
+  --shadow:    0 12px 28px -16px rgba(43,22,34,.30);
+  --shadow-up: 0 -10px 30px -18px rgba(43,22,34,.28);  /* pinned footers */
+
+  /* Radii ------------------------------------------------------------- */
+  --r-sm: 12px;   /* inputs, small cards */
+  --r:    16px;   /* panels, list rows */
+  --r-lg: 22px;   /* feature cards */
+  --r-xl: 28px;
+
+  /* Type -------------------------------------------------------------- */
+  --display: 'Archivo', 'Helvetica Neue', Arial, sans-serif;
+  --sans:    'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --serif:   'Fraunces', Georgia, serif;   /* italic accents only */
+
+  /* Motion ------------------------------------------------------------ */
+  --ease: cubic-bezier(.22, 1, .36, 1);   /* decelerating, never bouncy */
+
+  /* Shell metrics ----------------------------------------------------- */
+  --bar:  60px;    /* top app bar */
+  --tabs: 66px;    /* bottom tab bar, before safe-area */
+  --maxw: 460px;   /* the width of a comfortable phone app */
+}
+```
+
+**Palette rules**
+
+- `--paper`, not white, is the page. White is reserved for cards on top of it.
+- One accent owns each domain: berry = act / pay / now, green = save / success,
+  and a per-item tone (ember, amber, teal) for colour-coding a repeated list.
+- Never more than one accent colour inside a single card.
+- Text on a coloured fill is white; savings text on paper is `--green`.
+
+---
+
+## 3. Type scale
+
+Only six sizes are needed. Anything smaller than 9.5px is decoration, not text.
+
+| Role | Font | Size / weight | Used for |
+|---|---|---|---|
+| Screen title | display | 26px / 800, `-0.03em` | The one `h1` per screen |
+| Section head | display | 16.5px / 800, `-0.02em` | `h2` inside a screen |
+| Body | sans | 15.5px / 400, `1.6` | Paragraphs |
+| Card title | display | 13.5–14px / 800 | Plan names, accordion headers |
+| Detail | sans | 12–13px / 400–600 | Descriptions, review rows |
+| Eyebrow / tab | display | 9.5–10.5px / 800, `+0.14em`, uppercase | Kickers, labels, tab labels |
+
+Rules:
+
+- **Display face for structure, sans for reading.** Never set a paragraph in the
+  display face.
+- Uppercase is for small labels only. It is unreadable at body size.
+- Numerical totals always get `font-variant-numeric: tabular-nums`.
+- Use `text-wrap: balance` on screen titles that might break to two lines.
+
+---
+
+## 4. The shell
+
+```
+┌─────────────────────────────┐  ← .app-shell  (centres the frame on desktop)
+│  ┌───────────────────────┐  │
+│  │ .app-bar        60px  │  │  fixed · blur · z-30
+│  ├───────────────────────┤  │
+│  │ .viewport             │  │  flex:1 · position:relative · min-height:0
+│  │   .screen × N         │  │  absolute inset:0 · overflow-y:auto
+│  │   .stack (overlay)    │  │  absolute inset:0 · z-40 · pushes in
+│  ├───────────────────────┤  │
+│  │ .tabbar         66px  │  │  fixed · blur · z-50 · safe-area padding
+│  └───────────────────────┘  │
+└─────────────────────────────┘
+```
+
+### Markup skeleton
+
+```html
+<div class="app-shell">
+  <div class="phone">
+
+    <header class="app-bar">
+      <button class="app-bar__back" hidden aria-label="Go back">‹</button>
+      <img class="app-bar__logo" src="logo.webp" alt="Brand" />
+      <div class="app-bar__title">
+        <span>Bookreative Edition</span>   <!-- eyebrow: changes per screen -->
+        <strong>Fees</strong>              <!-- title: changes per screen -->
+      </div>
+      <span class="app-bar__pill">Save 15%</span>
+    </header>
+
+    <main class="viewport">
+      <section class="screen" data-screen="home" aria-labelledby="homeTitle">…</section>
+      <section class="screen" data-screen="fees" aria-labelledby="feesTitle" hidden>…</section>
+      <section class="screen" data-screen="enroll" aria-labelledby="enrollTitle" hidden>…</section>
+    </main>
+
+    <div class="stack" id="stack" hidden aria-hidden="true">…</div>
+
+    <nav class="tabbar" role="tablist" aria-label="Main">
+      <button class="tab is-active" role="tab" aria-selected="true" aria-current="page"
+              data-screen-go="home">…</button>
+      <button class="tab tab--cta" role="tab" aria-selected="false"
+              data-screen-go="enroll">…</button>
+    </nav>
+
+    <div class="toast" role="status" aria-live="polite"></div>
+  </div>
+</div>
+```
+
+### Shell CSS, reduced to its bones
+
+```css
+.app-shell {                 /* desktop: centred phone on a gradient */
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px 0;
+  background: linear-gradient(160deg, #01432f 0%, #2b1622 100%);
+}
+
+.phone {
+  position: relative;
+  width: min(var(--maxw), 100vw);
+  height: min(900px, calc(100dvh - 48px));
+  display: flex;             /* bar / viewport / tabs stack vertically */
+  flex-direction: column;
+  background: var(--paper);
+  border-radius: 34px;
+  overflow: hidden;
+}
+
+.app-bar {
+  flex: none;
+  height: var(--bar);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  background: rgba(255, 250, 244, .94);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+  z-index: 30;
+}
+
+.viewport { flex: 1; position: relative; min-height: 0; }
+
+.screen {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;   /* the page behind never rubber-bands */
+  background: var(--paper);
+}
+
+.screen[hidden] { display: none; }   /* required — see §12 */
+```
+
+**Why `min-height: 0` on the viewport:** a flex child defaults to
+`min-height: auto`, which means it refuses to shrink below its content and the
+whole shell grows instead of the middle scrolling. This one line is the
+difference between an app and a tall page.
+
+**Why `position: absolute` on screens:** every screen sits in the same box, so
+switching screens never reflows the shell and the tab bar never jumps.
+
+---
+
+## 5. Navigation model
+
+Two kinds of movement, and they must feel different:
+
+### A. Tabs (lateral)
+
+Five slots, the middle one promoted to a circular action.
+
+```css
+.tabbar {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  height: calc(var(--tabs) + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  background: rgba(255, 250, 244, .97);
+  backdrop-filter: blur(14px);
+  border-top: 1px solid var(--line);
+  z-index: 50;
+}
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 5px 2px 4px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-family: var(--display);
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.tab.is-active { color: var(--berry); }
+.tab.is-active svg { transform: translateY(-1px) scale(1.06); }
+
+/* The promoted centre action: the circle sits above the bar. */
+.tab--cta svg {
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  margin-left: -11px;
+  z-index: 2;
+  color: #fff;
+}
+
+.tab--cta::before {
+  content: '';
+  position: absolute;
+  top: -19px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--berry);
+  box-shadow: 0 8px 18px -8px rgba(153, 3, 64, .9), 0 0 0 4px var(--paper);
+}
+
+.tab--cta span {
+  position: absolute;
+  left: 0; right: 0; bottom: 8px;
+  text-align: center;
+  color: var(--berry);
+  font-weight: 800;
+}
+```
+
+### B. Push (deeper)
+
+Tapping a list row slides a screen in from the right, **over** the tabs, with its
+own back chevron. This is how detail stays out of the list.
+
+```css
+.stack {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  animation: pushIn .26s var(--ease);
+}
+.stack[hidden] { display: none; }
+
+@keyframes pushIn {
+  from { transform: translateX(16px); opacity: .4; }
+  to   { transform: none; opacity: 1; }
+}
+```
+
+Note it moves only 16px — a hint of direction, not a full-width slide. Long
+slides feel like waiting; short ones feel like responsiveness.
+
+### Router rules
+
+```js
+// Exactly one screen is visible; everything else is hidden.
+function show(screen) {
+  document.querySelectorAll('.screen').forEach(el => {
+    el.hidden = el.dataset.screen !== screen;
+  });
+  document.querySelectorAll('.tab').forEach(tab => {
+    const on = tab.dataset.screenGo === screen;
+    tab.classList.toggle('is-active', on);
+    tab.setAttribute('aria-selected', on);
+    on ? tab.setAttribute('aria-current', 'page')
+       : tab.removeAttribute('aria-current');
+  });
+  tabbar.style.display = screen === 'done' ? 'none' : '';  // no tabs on the finale
+}
+```
+
+- **First paint uses `replaceState`, later taps use `pushState`.** Otherwise the
+  back button traps the user in the app instead of leaving it.
+
+  ```js
+  history[history.state ? 'pushState' : 'replaceState']({ screen }, '', '#' + screen);
+  ```
+
+- **Deep links restore the whole stack.** `#term-2` should open Terms *with* the
+  term pushed, not just Terms. Do this on boot:
+
+  ```js
+  const hash = location.hash.slice(1);
+  if (/^term-\d+$/.test(hash)) { show('terms', true); openTerm(+hash.split('-')[1]); }
+  else if (SCREENS[hash]) show(hash, true);
+  ```
+
+- **One `popstate` handler closes the push first, then walks the tabs.** Scrolling
+  the screen resets to the top on every change.
+
+---
+
+## 6. Splitting content into screens
+
+The actual method, in order:
+
+1. **List every distinct question a visitor arrives with.** "What is it?"
+   "What are the four parts?" "What does it cost?" "How do I sign up?" "Am I
+   eligible / what if…"
+2. **Give each question a tab.** One question per tab, no exceptions. If a tab
+   needs two headings, it is two screens.
+3. **Move anything longer than ~3 thumb-flicks into a push or an accordion.**
+   Eight session descriptions never belong on the list screen.
+4. **Turn the linear flow (signup) into steps.** Each step asks for one class of
+   information and is validated on its own.
+5. **Give success its own screen.** A confirmation squeezed under a form reads as
+   an afterthought; a dedicated screen with the reference number reads as a
+   receipt.
+
+### Worked example
+
+| Tab | Content | Interaction |
+|---|---|---|
+| **Home** | Hero, countdown, four key facts, one CTA, compact list of the four items, price teaser | Scroll only |
+| **Terms** | The four items as image cards | Tap → **push** with all eight details, reserve or waitlist |
+| **Fees** | Headline price, bundles, discounts, walk-ins, promo rules | `<details>` accordions; tapping a bundle jumps into the wizard at step 2 |
+| **Enroll** | 4 steps | Stepper, pinned total |
+| **Help** | Seven questions + contact card | Accordions |
+| **Done** | Reference, copy button, what happens next | Tabs hidden |
+
+**Progressive disclosure ladder** — pick the lowest rung that fits:
+
+| Depth | Control | Use when |
+|---|---|---|
+| 0 | Plain text on the screen | It's the point of the screen |
+| 1 | `<details>` accordion | Reference detail someone may or may not want (rules, FAQs) |
+| 2 | Pushed screen | A whole topic with its own structure (one item of a list) |
+| 3 | Wizard step | It's part of a flow and can't be skipped |
+
+---
+
+## 7. Component patterns
+
+### List row (thumbnail + title + meta + chevron)
+
+```css
+.term-row {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) 18px;  /* minmax(0,1fr), not 1fr */
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--white);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+```
+
+Everything clickable in a list is a `<button>`, never a `<div>` with a click
+handler. That gets you keyboard support, focus rings and screen-reader "button"
+for free.
+
+### Image card with a badge cluster
+
+```css
+.term-card__art {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;   /* crop portrait art into a landscape slot */
+  max-height: 190px;
+  overflow: hidden;
+}
+.term-card__art img { width: 100%; height: 100%; object-fit: cover; object-position: center 40%; }
+```
+
+Badges (`term-card__tab`, `term-card__status`) are `position: absolute` at
+`top: 10px` left/right, `white-space: nowrap` — two-word badges on a 320px card
+will otherwise wrap into a vertical stack.
+
+### Bento fact grid (4 numbers, 2×2, hairline dividers)
+
+```css
+.stat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;                          /* the gap IS the divider */
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  overflow: hidden;
+}
+```
+
+### Accordion
+
+```css
+.acc { border: 1px solid var(--line); border-radius: var(--r); background: #fff; overflow: hidden; }
+.acc > summary {
+  display: flex; align-items: center; gap: 10px;
+  padding: 14px 15px;
+  list-style: none;
+  cursor: pointer;
+  font-family: var(--display); font-size: 14px; font-weight: 800;
+}
+.acc > summary::-webkit-details-marker { display: none; }
+```
+
+The `+` / `−` indicator: **both ends must be pinned**, or the stroke collapses.
+
+```css
+.acc > summary::after {
+  content: '+';
+  position: absolute;
+  inset: 0 4px 0 auto;    /* ← top right bottom left, right side pinned */
+  display: grid;
+  place-items: center;
+  ...
+}
+details[open] > summary::after { content: '−'; color: var(--berry); }
+```
+
+Use `content: '−'` rather than rotating a `+` by 45°. Rotation animates oddly and
+reads as an `×` (close), which is a different idea.
+
+### Form field
+
+```css
+.field input, .field select, .field textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: #fff;
+  font-family: var(--sans);
+  font-size: 16px;      /* ← 16px. Below this, iOS zooms the page on focus. */
+  line-height: 1.4;
+  appearance: none;
+}
+
+.field label {
+  display: block;
+  font-family: var(--display);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  margin-bottom: 6px;
+}
+```
+
+- Required marker: `<span class="req">*</span>` in berry; optional fields say
+  "optional" inline instead of relying on the marker alone.
+- Errors live under the field in the field's own colour, and flip the border —
+  not a global alert box.
+- Style `:invalid` to **remove** the default red ring, then judge validity in
+  JavaScript. Consistent, translatable, and no browser tooltips over the design.
+
+### Choice pills (2–3 mutually exclusive options)
+
+```css
+.pill-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.pill span { display: block; height: 100%; padding: 9px 5px; text-align: center; font-size: 11.5px; }
+.pill input { position: absolute; opacity: 0; pointer-events: none; }
+.pill input:checked + span { border-color: var(--green); background: var(--green); color: #fff; }
+```
+
+Real radios, visually restyled: keyboard and screen readers keep working.
+
+### Toast
+
+One line, top of the shell, never over the action:
+
+```css
+.toast {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--bar) + 12px);   /* NOT bottom — that's where the CTA is */
+  transform: translate(-50%, -12px);
+  width: max-content;
+  max-width: calc(100% - 32px);
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .25s, transform .25s var(--ease);
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+```
+
+And use it sparingly: if the screen already says it, don't also toast it.
+
+---
+
+## 8. The wizard pattern
+
+Four steps, one ticket, always visible.
+
+```
+┌────────────────────────────────┐
+│ ▬▬▬▬ ▬▬▬▬ ▬▬▬▬ ▬▬▬▬            │  progress bars: done=green on=berry
+│ STEP 2 OF 4                    │
+│ Choose a plan                  │  ← the step's only h1
+├────────────────────────────────┤
+│  (scrolls)                     │  .wizard__scroll  flex:1 min-height:0
+│                                │
+├────────────────────────────────┤
+│ TOTAL ₱4,420        save ₱780  │  .total-bar  — the running total
+│ [  Back  ]  [   Continue    ]  │  .wizard__nav
+└────────────────────────────────┘
+```
+
+```css
+.wizard { display: flex; flex-direction: column; height: 100%; background: var(--paper); }
+.wizard__head  { flex: none; padding: 14px 18px 12px; border-bottom: 1px solid var(--line); }
+.wizard__scroll{ flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 18px 18px 8px; min-height: 0; }
+.wizard__foot  {
+  flex: none;
+  padding: 10px 18px calc(10px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: rgba(255, 250, 244, .97);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow-up);
+  position: relative;
+  z-index: 5;
+}
+
+.step { display: none; }
+.step.is-active { display: block; animation: stepIn .3s var(--ease) both; }
+.step.is-active.is-back { animation-name: stepBackIn; }   /* direction matters */
+```
+
+```css
+@keyframes stepIn     { from { opacity: 0; transform: translateX(10px); }  to { opacity: 1; } }
+@keyframes stepBackIn { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; } }
+```
+
+### Behaviour rules
+
+| Rule | Why |
+|---|---|
+| **Validate per step, on Continue** | Never let someone fill four screens and then be told step 1 was wrong. |
+| **Show the count of problems, not a toast** | "4 details need checking" above the button, plus field-level messages. A toast on top of the heading is noise. |
+| **Back is disabled/hidden on step 1** | Step 1's back is the tab bar. |
+| **The label of the last button changes** | `Continue` → `Reserve the seat`. The change signals the commit. |
+| **The total is recomputed from data, never from markup** | One `buildQuote()` shared by the UI, the email and the server. |
+| **Server errors jump to the owning step** | If the server rejects `parentEmail`, move to step 4, *then* mark the field (use `requestAnimationFrame` so the step is painted first). |
+| **Reset only after success** | A second child's enrollment starts clean; a chatty tab-switch never wipes a half-filled form. |
+
+### The pinned total
+
+```html
+<div class="total-bar">
+  <span class="total-bar__k">Total</span>
+  <b class="total-bar__v">₱4,420</b>
+  <span class="total-bar__save">save ₱780</span>
+</div>
+```
+
+It sits in the footer (not sticky inside the scroll area), so it is present from
+step 1 to step 4 without a single scroll. This is the single biggest reason a
+four-step form doesn't feel long.
+
+---
+
+## 9. Motion
+
+Six animations in the entire app. All of them are **short, directional and
+decelerating**. Nothing bounces, nothing loops.
+
+| Name | Duration | Where | Curve |
+|---|---|---|---|
+| `screenIn` | .28s `translateY(8px)` | A tab opening | `--ease` |
+| `stepIn` | .30s `translateX(10px)` | Wizard forward | `--ease` |
+| `stepBackIn` | .30s `translateX(-14px)` | Wizard backward | `--ease` |
+| `pushIn` | .26s `translateX(16px)` | A detail screen | `--ease` |
+| `accIn` | .22s `translateY(-4px)` | Accordion body | `--ease` |
+| `pop` | .45s `scale(.5→1.08→1)` | Success checkmark only | `--ease` |
+
+```css
+--ease: cubic-bezier(.22, 1, .36, 1);   /* fast out, long settle */
+```
+
+Rules:
+
+- **Direction carries meaning.** Forward comes from the right, back from the
+  left. Never animate forward and back the same way.
+- **Enter only; leave instantly.** A queue of exit animations makes the app feel
+  laggy. The old screen is simply gone.
+- **Never block input with a transition.** Everything is under 300ms.
+- **Always honour the preference:**
+
+  ```css
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after {
+      animation-duration: .001ms !important;
+      transition-duration: .001ms !important;
+    }
+    .screen.is-entering, .step.is-active, .done__mark { animation: none; }
+  }
+  ```
+
+---
+
+## 10. Responsive rules
+
+Three widths, no in-between fiddling.
+
+| Range | Behaviour |
+|---|---|
+| **≥ 700px** | Centred 460px "phone" on a deep gradient, `border-radius: 34px`, `height: min(900px, 100dvh - 48px)`. A caption under the frame names the project. |
+| **< 700px** | Full-bleed: no frame, no radius, no shadow, `height: 100dvh`, `padding: 0`. |
+| **≤ 360px** | App bar drops the logo to 52px and hides the eyebrow line, so the screen title never truncates. Test at 320px. |
+
+```css
+@media (max-width: 699px) {
+  .app-shell { padding: 0; display: block; background: var(--paper); }
+  .phone { width: 100%; height: 100dvh; border-radius: 0; box-shadow: none; }
+}
+@media (width >= 700px) and (height >= 780px) {
+  .phone { height: min(920px, calc(100dvh - 48px)); }
+}
+```
+
+Also handle:
+
+- **Landscape phones** (`max-height: 480px`): let the frame use the full height,
+  drop the desktop padding.
+- **Safe areas**: every fixed edge gets `env(safe-area-inset-*)` — the tab bar
+  adds it to its height *and* its padding.
+- **Print**: hide the shell, show a plain document (see §12, no-JS).
+- **`100dvh`, not `100vh`** — mobile browser chrome otherwise covers the tab bar.
+
+---
+
+## 11. Accessibility checklist
+
+- [ ] Tab bar is `<nav role="tablist">`; each tab is a `<button role="tab">` with
+      `aria-selected` and `aria-controls`.
+- [ ] The active tab also carries `aria-current="page"`.
+- [ ] Exactly one `<h1>` per screen; it names the screen.
+- [ ] Screens are `<section aria-labelledby="…">`, and hidden ones use `hidden`.
+- [ ] Every list row is a real `<button>` with an `aria-label` that reads the
+      whole row ("Term 2, Illustration, Mar 13 – May 15. Open.").
+- [ ] Decorative images have `alt=""`; meaningful ones have real alt text.
+- [ ] Every control has a visible `:focus-visible` ring (3px teal, 2px offset).
+- [ ] Tap targets are ≥ 44×44px. Small text is fine; small *targets* are not —
+      give a tiny link `min-height: 44px` and centre its text.
+- [ ] Progress bars expose `role="progressbar"` with `aria-valuenow/min/max`.
+- [ ] Status messages (toast, waitlist confirmation) use `role="status"` +
+      `aria-live="polite"`.
+- [ ] Form errors are text next to the field **and** focus moves to the first
+      offending input.
+- [ ] Contrast: `--muted` on `--paper` is the floor — don't go lighter for body.
+- [ ] Everything is reachable by keyboard, and the tab order follows the screen.
+
+---
+
+## 12. Traps that cost real time
+
+These are the bugs that actually bit, in the order they bit.
+
+### 1. Flex children ignore `min-width`
+
+A grid/flex child defaults to `min-width: auto`, so a long word or a button with
+`white-space: nowrap` widens the layout instead of shrinking. Fix:
+
+```css
+.grid-col  { min-width: 0; }          /* allow shrinking */
+.price     { white-space: nowrap; }   /* then keep the number intact */
+```
+
+The nastiest version: **a flex item with a button loses its shrink-to-fit width**
+and eats the whole row. If an input collapsed to 26px next to a button:
+
+```css
+.row .btn { flex: 0 0 auto; width: max-content; }
+```
+
+### 2. Under 16px inputs zoom iOS
+
+Any `input`, `select`, `textarea` under 16px triggers an automatic page zoom on
+focus in iOS Safari, and the app stays zoomed. Set 16px on the field, and shrink
+the *visual* size with padding and letter-spacing if you need it smaller.
+
+### 3. `height: 100%` doesn't work without a parent height
+
+For the fixed-shell layout: `html, body { height: 100% }`, `.phone { height: 100dvh }`,
+and every scrolling pane needs `min-height: 0` on its flex ancestor chain.
+
+### 4. A generic `.done` class collides
+
+`.wizard__steps i.done` (a finished progress bar) and `.done` (the success
+screen) are the same class name, so the success screen's 64px checkmark padding
+was applied to a 4px progress bar. **Namespace layout blocks**: `.done-screen`,
+not `.done`.
+
+### 5. `[hidden]` loses to `display: flex`
+
+If a block sets `display: flex` (or `grid`), the browser's default
+`[hidden] { display: none }` is overridden. Always restate it:
+
+```css
+.stack[hidden], .screen[hidden] { display: none; }
+```
+
+### 6. Two ends of an absolutely positioned line
+
+A `+` drawn with `::after` needs both horizontal edges pinned, or
+`height: auto` against `inset: 0` collapses the stroke:
+
+```css
+position: absolute;
+inset: 0 4px 0 auto;   /* top right bottom left — both verticals resolved */
+display: grid;
+place-items: center;
+```
+
+### 7. Portrait art in a landscape slot
+
+A 768×1376 poster dropped into a 148px-tall card banner stretches. Give the slot
+`aspect-ratio`, then `object-fit: cover` + `object-position` to choose the crop.
+
+An `<img>` with a `height` **attribute** also squash: either drop the attribute or
+add `height: auto` in CSS.
+
+### 8. The floating CTA clips
+
+A 48px circle on a 62px bar with a label under it doesn't fit. Reserve the space:
+`--tabs: 66px`, circle at `top: -19px`, and position the label absolutely
+(`bottom: 8px`) so it can't push the circle out of the box.
+
+### 9. Toasts over the button
+
+A bottom-anchored toast covers the pinned total and the wizard's primary button —
+exactly the two things the user is looking at. Anchor it to the **top**.
+
+### 10. `history.pushState` on first paint
+
+Push on load and the first Back press appears to do nothing (it returns to the
+same screen with no state). Use `replaceState` when `history.state` is null.
+
+### 11. The no-JS document
+
+Without a router, `hidden` screens and an empty shell are all a crawler or a
+locked-down browser sees. Provide a `<noscript>` block that hides `.app-shell`
+entirely and renders a static document: logo, art, a term table, a fee table,
+and a mailto fallback. Keep it out of the way with `<noscript><style>`.
+
+### 12. `X-Frame-Options: DENY` kills previews
+
+If the site is shown inside an iframe (Vercel previews, dashboards, docs), `DENY`
+blanks it. Use `SAMEORIGIN` at most, or omit it.
+
+---
+
+## 13. Porting checklist
+
+Apply in order to a new project:
+
+- [ ] **1. Copy `:root`.** Change the 6 brand colours, keep the ink/surface/line
+      structure exactly as-is. Warm `--paper` is what stops it feeling clinical.
+- [ ] **2. Build the shell first, empty.** `.app-shell` → `.phone` → `.app-bar` →
+      `.viewport` → 2 fake `.screen`s → `.tabbar`. Verify only the middle scrolls
+      and the tabs never move, on a real phone.
+- [ ] **3. Pick the tabs.** One per arrival question, max five. Promote the money
+      action to the centre circle.
+- [ ] **4. Write the router.** `data-screen-go` delegation, `show()`, tab
+      `aria-selected`, `replaceState` on boot, `popstate` handler.
+- [ ] **5. Add the push overlay.** `.stack` + a back chevron + its own scroll
+      container. Restore it from the hash on boot.
+- [ ] **6. Fill each screen top-down:** title (`h1`) → one-line lede → the one
+      primary block → secondary sections. If a screen needs two ledes, split it.
+- [ ] **7. Convert the long form** into steps; add `.total-bar` to the footer on
+      step 1, not step 4.
+- [ ] **8. Collapse the reference material** into `<details>`: rules, policies,
+      FAQs, session breakdowns.
+- [ ] **9. Add the finale screen.** Reference/ID, a copy button, what happens
+      next, and "start another".
+- [ ] **10. Sweep:** 320 / 390 / 1280px, keyboard tab order, reduced motion,
+      no-JS, print, and `scrollWidth - innerWidth === 0` on every screen.
+
+### Definition of done
+
+- One screen visible at a time; nothing on a screen requires a second scroll to
+  understand.
+- Every list row opens something.
+- A link can point at any screen (`#fees`, `#term-2`) and Back behaves like a
+  native app.
+- No horizontal scroll at 320px.
+- The total is always in view during the flow.
+- Zero console errors on a full click-through.
+
+---
+
+*Extracted from the CSDA · Creative Digital Arts Program (Bookreative Edition)
+app — `index.html`, `assets/css/style.css`, `assets/js/app.js` in this repo. Those
+three files are the working reference; this document is the portable version.*

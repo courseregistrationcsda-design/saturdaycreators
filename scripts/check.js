@@ -197,6 +197,28 @@ ok(
   'Facebook page link is the school page',
   /^https:\/\/www\.facebook\.com\/CordilleraSchoolofDigitalArts/.test(PROGRAM.school.facebook)
 );
+ok(
+  'Messenger opens a chat on the same page',
+  PROGRAM.school.messenger === 'https://m.me/CordilleraSchoolofDigitalArts',
+  PROGRAM.school.messenger
+);
+/* The address is the one the site, the emails and the mailto: all use. Pin it
+   so a stray "enrollment" spelling cannot creep back in. */
+ok(
+  'The enrollment inbox is horizonenrollments.csda@gmail.com',
+  PROGRAM.school.email === 'horizonenrollments.csda@gmail.com'
+);
+/* Only real links matter — `placeholder="parent@email.com"` on an input is
+   sample text, not an address. */
+const mailtos = require('fs')
+  .readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8')
+  .match(/mailto:[^"'?&\s]+/gi) || [];
+ok(
+  `Every mailto: points at that inbox (${mailtos.length} found)`,
+  mailtos.length > 0 &&
+    mailtos.every((m) => decodeURIComponent(m.slice(7)) === PROGRAM.school.email),
+  mailtos.join(', ')
+);
 
 const familyMail = studentConfirmation(registration);
 ok('Family email names the refund promise', familyMail.html.includes(R.headline));

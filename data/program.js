@@ -36,11 +36,11 @@
     ],
     address:
       '3rd Level, 237 Avenue by GAV Bldg., Upper Bonifacio St., Holy Ghost Proper, Baguio 2600',
-    /* The logo in the app bar is a link to the school's Facebook page; the
-       page's own "Send message" button is the Messenger entry point, so the
-       app deliberately has no m.me dependency of its own. */
+    /* The logo opens the Facebook page; the Messenger button opens a chat
+       directly. `m.me/<page>` is Meta's documented Messenger short link and
+       hands off to the Messenger app when it is installed. */
     facebook: 'https://www.facebook.com/CordilleraSchoolofDigitalArts',
-    messenger: 'https://www.facebook.com/CordilleraSchoolofDigitalArts',
+    messenger: 'https://m.me/CordilleraSchoolofDigitalArts',
     partners: ['DTI', 'SSF'], // shown quietly in the footer
     logo: '/assets/csda-logo-260.webp',
     logoWide: '/assets/csda-logo.webp'

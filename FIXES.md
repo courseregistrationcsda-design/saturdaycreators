@@ -18,6 +18,10 @@ app, not estimated.
 | "No payment here" on Home | ❌ absent | ✅ under the button |
 | Refund policy | ❌ none | ✅ Home, Fees, FAQ, email, print |
 | Phone number | ❌ `phone: ''` | ✅ tap-to-call, named registrars |
+| "See the fees" on a term | ❌ landed on Terms | ✅ lands on Fees |
+| Inquiries above the fold | ❌ none | ✅ number + both names under the CTA |
+| Email link | plain `mailto:` | ✅ prefilled subject + body |
+| Messenger | inside the Facebook page | ✅ own button, `m.me` |
 | Test Drive reachable | ❌ inside a collapsed accordion | ✅ own card under the price |
 | Page weight (first load) | 823 KB | **~480 KB** (hero 131→49 KB) |
 | Tab label size | 9.5px | 10.5px |
@@ -118,7 +122,52 @@ is the entry point, and the page opens in the Facebook app on a phone, which put
 a parent already in Messenger back inside it. Adding an `m.me` dependency would
 have meant shipping a URL we could not verify.
 
-## 6. Test Drive, surfaced
+## 6. Inquiries, email and Messenger
+
+**A clear link to a person.** A card sits directly under the primary button on
+Home and heads the contact panel on Help:
+
+> For inquiries, call **0925 787 4791**
+> **Look for Noelle Quitos or Jofel Valencia**
+
+The whole card is the tap target (`tel:+639257874791`), so the number is one tap
+away from a ringing phone. Measured: the card's bottom edge is at y=736 against
+a 778px fold on a 390×844 phone — **above the fold, no scroll**. On 360×640 and
+320×568 it falls just below, because the reassurance line and the storey of
+facts above it take priority; the tab bar still carries Help from every screen.
+
+**The email launches a draft**, not an empty compose window — `mailto:` carries a
+subject and a prompted body:
+
+```
+Subject: Inquiry · Creative Digital Arts Program
+Body:    Hello CSDA, I'd like to ask about [topic].
+         Student's grade:
+         Mobile:
+```
+
+**Messenger is its own button** on the Help card, pointing at
+`https://m.me/CordilleraSchoolofDigitalArts` — Meta's short link, which hands
+off to the Messenger app when it is installed. The logo still opens the page,
+per the decision not to fire two tabs from one tap.
+
+## 7. "See the fees" went to the wrong screen
+
+It landed on **Terms**, not Fees. The cause was a race, not a wrong label:
+
+```js
+closeStack();      // queues history.back()
+go('fees');        // shows Fees
+// …then the queued popstate fires and re-shows 'terms'
+```
+
+A new `goFromStack(screen)` closes the overlay, shows the destination with
+`show(screen, true)` (so `show` does not write its own entry), and then
+**replaces** the term's history entry with the destination — nothing is left in
+flight to land afterwards. Verified: "See the fees" → Fees, "Reserve a seat" →
+Enroll, and the Back chain still walks Terms → Home → out.
+
+## 8. Test Drive, surfaced
 
 The ₱1,000 trial existed but was buried in a collapsed accordion. It now has its
 own dashed card immediately under the price, and tapping it opens the wizard with
@@ -127,7 +176,7 @@ the Test Drive switch **already on** — the choice is remembered, not asked twi
 The "Walk-in & trial" accordion was retitled "Walk-in & friend" and no longer
 repeats the trial.
 
-## 7. Sibling arithmetic
+## 9. Sibling arithmetic
 
 Adding a second child doubled the pinned total from ₱4,420 to ₱9,100 with no
 explanation. The total bar now shows the sum:
@@ -136,7 +185,7 @@ explanation. The total bar now shows the sum:
 
 `npm run check` proves the sibling rate is 10% off the second child.
 
-## 8. Weight
+## 10. Weight
 
 | asset | before | after |
 |---|---|---|
@@ -147,7 +196,7 @@ explanation. The total bar now shows the sum:
 Served through `srcset` + `sizes`, so a desktop still gets the sharp originals.
 First load went from **823 KB to ~480 KB**.
 
-## 9. Accessibility
+## 11. Accessibility
 
 - Tab labels 9.5px → **10.5px**.
 - Class-bracket labels 173×26 → **48px tall**.
@@ -155,7 +204,7 @@ First load went from **823 KB to ~480 KB**.
 - Share button in the pushed term bar, 40px tall.
 - Contrast unchanged and still passing AA (lowest 4.51:1).
 
-## 10. Share and print
+## 12. Share and print
 
 - **Share** in the pushed term's app bar: `navigator.share` first, clipboard
   fallback, link read aloud as a last resort.
@@ -170,7 +219,8 @@ First load went from **823 KB to ~480 KB**.
 ## Verified
 
 - `npm run check` — green, and now **also** asserts the refund wording, the
-  phone/tel: equivalence, the registrar names, the Facebook URL, and that no
+  phone/tel: equivalence, the registrar names, the Facebook page URL, the
+  `m.me` chat link, the inbox address, every `mailto:` target, and that no
   contradictory 50% clause returns.
 - Full click-through at 390×844: all five tabs, the pushed term, back, the trial
   shortcut, the sibling stepper, the contact card links, the logo href.

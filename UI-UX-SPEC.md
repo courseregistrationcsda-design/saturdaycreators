@@ -930,7 +930,34 @@ window.addEventListener('hashchange', () => routeHash(location.hash.slice(1)));
 Guard the `popstate` path so the two do not both fire and open the same term
 twice — `closeStack(true)` before `openTerm(n)` keeps it idempotent.
 
-### 16. A focus ring on a page nobody has touched
+### 16. `history.back()` then navigate = wrong screen
+
+A CTA inside the pushed overlay did the obvious thing:
+
+```js
+closeStack();   // calls history.back()
+go('fees');     // shows the destination
+```
+
+The screen flickered to Fees and then landed on **Terms** — the screen the user
+started from. `history.back()` is asynchronous: it queues a `popstate` that fires
+*after* `go()` has run, and the handler re-shows the entry it restored.
+
+Never pair a history pop with an immediate navigation. Replace the entry instead:
+
+```js
+function goFromStack(screen) {
+  stack.hidden = true;
+  state.stackOpen = false;
+  show(screen, true);              // fromPop: don't write a second entry
+  history.replaceState({ screen }, '', '#' + screen);
+}
+```
+
+This is the same family of bug as trap #10. If a navigation depends on a history
+event, assume the event arrives late.
+
+### 17. A focus ring on a page nobody has touched
 
 The pushed term view moved focus to the Back button so a keyboard user lands
 somewhere sensible. On a deliberate tap this is right and the ring is suppressed

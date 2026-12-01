@@ -226,12 +226,10 @@
         <button class="btn btn--berry" type="button" data-term-enroll>Reserve a seat in Term 1</button>
         <button class="btn btn--ghost" type="button" id="termFees">See the fees</button>`;
       cta.querySelector('[data-term-enroll]').addEventListener('click', () => {
-        closeStack();
-        go('enroll');
+        goFromStack('enroll');
       });
       cta.querySelector('#termFees').addEventListener('click', () => {
-        closeStack();
-        go('fees');
+        goFromStack('fees');
       });
       $('#tdNote').textContent = `${Q.longDate(cal.first)} – ${Q.longDate(cal.last)} · 8 Saturdays · 9:00 am – 12:00 pm.`;
     } else {
@@ -247,8 +245,7 @@
         </form>
         <button class="btn btn--ghost" type="button" data-term-enroll>Enroll in Term 1 instead</button>`;
       cta.querySelector('[data-term-enroll]').addEventListener('click', () => {
-        closeStack();
-        go('enroll');
+        goFromStack('enroll');
       });
       bindWaitlist(term);
       $('#tdNote').textContent = `Opens after Term ${term.n - 1}. ${Q.longDate(cal.first)} – ${Q.longDate(cal.last)}.`;
@@ -284,6 +281,25 @@
       } catch (error) {
         /* ignore */
       }
+    }
+  }
+
+  /* "See the fees" and "Reserve a seat" sit inside the pushed term. Closing it
+     with `history.back()` queues a popstate that lands *after* the next screen
+     has been shown, and re-shows the screen we came from — which is why "See
+     the fees" used to land on Terms. Replace the term's history entry with the
+     destination instead: one entry, nothing left in flight. */
+  function goFromStack(screen) {
+    const stack = $('#stack');
+    stack.hidden = true;
+    stack.setAttribute('aria-hidden', 'true');
+    state.stackOpen = false;
+
+    show(screen, true); // fromPop: show() must not write its own entry
+    try {
+      history.replaceState({ screen }, '', '#' + screen);
+    } catch (error) {
+      /* file:// and some embedded webviews block history — never fatal. */
     }
   }
 
@@ -655,23 +671,57 @@
 
   /* The contact card and the logo link are data, not markup: one phone
      number, one Facebook page, in program.js. */
+  /** "Noelle Quitos or Jofel Valencia" — the people who answer the number. */
+  function contactNames() {
+    const names = (P.school.contacts || []).map((c) => c.name);
+    if (!names.length) return 'our registrar';
+    if (names.length === 1) return names[0];
+    return `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}`;
+  }
+
   function renderContact() {
     const S = P.school;
-    if (S.phoneDisplay) {
-      const tel = $('#contactPhone');
-      tel.href = `tel:${S.phoneDial || S.phoneDisplay.replace(/\s/g, '')}`;
-      $('span', tel).textContent = S.phoneDisplay;
+    const tel = S.phoneDial || String(S.phoneDisplay || '').replace(/\s/g, '');
+    const who = `Look for ${contactNames()}`;
+
+    /* Every inquiry card points at the same number and the same two names. */
+    [$('#inquiryHome'), $('#inquiryHelp'), $('#contactPhone')].forEach((el) => {
+      if (el) el.href = `tel:${tel}`;
+    });
+
+    const phoneSlots = [$('#inquiryPhone'), $('#inquiryPhoneHelp'), $('#contactPhone')];
+    phoneSlots.forEach((el) => {
+      if (!el) return;
+      const target = el.tagName === 'A' ? $('span', el) || el : el;
+      target.textContent = S.phoneDisplay;
+    });
+
+    [$('.inquiry__who', $('#inquiryHome')), $('.inquiry__who', $('#inquiryHelp'))].forEach((el) => {
+      if (el) el.innerHTML = `<b>${who}</b>`;
+    });
+
+    const contactWho = $('#contactWho');
+    if (contactWho) contactWho.textContent = who;
+
+    /* A mailto: with a subject and a prompt body opens a draft rather than an
+       empty compose window, so the message is one line away from sending. */
+    const mail = $('#contactMail');
+    if (mail && S.email) {
+      const subject = 'Inquiry · Creative Digital Arts Program';
+      const body =
+        'Hello CSDA,\n\n' +
+        "I'd like to ask about [topic].\n\n" +
+        "Student's grade: \n" +
+        'Mobile: \n\n' +
+        'Thank you!';
+      mail.href = `mailto:${S.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      const text = $('#contactMailText');
+      if (text) text.textContent = S.email;
     }
-    if (S.contacts && S.contacts.length) {
-      const names = S.contacts.map((c) => c.name);
-      const who = names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}` : names[0];
-      $('#contactWho').textContent = `Look for ${who}`;
-    }
-    if (S.email) {
-      $('#contactMail').href = `mailto:${S.email}`;
-      $('#contactMail').textContent = S.email;
-    }
+
     if (S.facebook) $('#logoLink').href = S.facebook;
+    const messenger = $('#contactMessenger');
+    if (messenger && S.messenger) messenger.href = S.messenger;
   }
 
   function renderFaq() {

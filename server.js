@@ -63,7 +63,8 @@ const MIME = {
 
 const API = {
   '/api/enroll': require('./api/enroll'),
-  '/api/notify': require('./api/notify')
+  '/api/notify': require('./api/notify'),
+  '/api/pool': require('./api/pool')
 };
 
 /** Minimal req/res shims matching the Vercel signature the handlers expect. */

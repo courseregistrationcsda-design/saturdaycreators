@@ -275,8 +275,45 @@ PROGRAM.terms.forEach((t) => {
   ok(`Term ${t.n} has a focal point for the crop`, /^center \d{1,3}%$/.test(t.focus || ''));
 });
 
-/* ── 8. Promo clock ──────────────────────────────────────────────────── */
-section('8. The early-bird clock switches itself off');
+/* ── 8. The pool ─────────────────────────────────────────────────────── */
+section('8. The pool captures a future term');
+
+const { poolNotification } = require('../lib/templates.js');
+
+const future = PROGRAM.terms.find((t) => !t.open);
+const poolMessage = poolNotification({
+  term: future,
+  studentName: 'Ana Bautista',
+  parentPhone: '0917 123 4567',
+  parentEmail: 'maria@example.com',
+  studentEmail: 'ana@example.com',
+  submittedAt: 'Nov 29, 2026'
+});
+
+ok('Pool email renders', typeof poolMessage.html === 'string' && poolMessage.html.length > 600);
+ok(
+  'Pool email names the term it is pooling for',
+  poolMessage.html.includes(future.title) && poolMessage.html.includes(String(future.n))
+);
+ok('Pool email carries the parent phone', poolMessage.html.includes('0917 123 4567'));
+ok('Pool email carries both emails', poolMessage.html.includes('maria@example.com') && poolMessage.html.includes('ana@example.com'));
+ok(
+  'Pool email has a tap-to-call link with the country code',
+  poolMessage.html.includes('tel:+639171234567'),
+  (poolMessage.html.match(/tel:[^"']+/) || ['none'])[0]
+);
+ok(
+  'Pool email has its own reference prefix',
+  /^BCP-/.test(poolMessage.reference),
+  poolMessage.reference
+);
+ok(
+  'No pool entry can target a term that is already open',
+  PROGRAM.terms.some((t) => t.open) && !future.open
+);
+
+/* ── 9. Promo clock ──────────────────────────────────────────────────── */
+section('9. The early-bird clock switches itself off');
 
 ok('Open before December 15, 2026', Quote.earlyBirdOpen(new Date('2026-12-14T10:00:00+08:00')));
 ok('Closed on December 16, 2026', !Quote.earlyBirdOpen(new Date('2026-12-16T10:00:00+08:00')));

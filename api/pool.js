@@ -1,0 +1,163 @@
+'use strict';
+
+/**
+ * POST /api/pool
+ *
+ * "Add to the pool" for a term that has not opened yet. The visitor leaves the
+ * student's name plus the parent's number and email; a registrar calls when
+ * the term opens. Emails the school inbox — nothing is stored server-side.
+ *
+ * Body: { term, studentName, parentPhone, parentEmail, studentEmail?, website? }
+ */
+
+const { isValidEmail, clean, getConfig, sendMail } = require('../lib/email');
+const { poolNotification } = require('../lib/templates');
+const { PROGRAM } = require('../lib/email');
+
+const hits = new Map();
+const WINDOW_MS = 60 * 1000;
+const MAX_PER_WINDOW = 5;
+
+function rateLimited(ip) {
+  const now = Date.now();
+  const entry = hits.get(ip);
+  if (!entry || now - entry.start > WINDOW_MS) {
+    hits.set(ip, { start: now, count: 1 });
+    return false;
+  }
+  entry.count += 1;
+  return entry.count > MAX_PER_WINDOW;
+}
+
+function applyCors(req, res, config) {
+  const origin = req.headers.origin || '';
+  const allowAll = !config.allowedOrigin;
+  const permitted = allowAll || origin === config.allowedOrigin;
+
+  if (permitted) {
+    res.setHeader('Access-Control-Allow-Origin', allowAll ? '*' : origin);
+    res.setHeader('Vary', 'Origin');
+  }
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  return permitted;
+}
+
+function readBody(req) {
+  if (req.body && typeof req.body === 'object') return req.body;
+  if (typeof req.body === 'string' && req.body.length) {
+    try {
+      return JSON.parse(req.body);
+    } catch (error) {
+      return {};
+    }
+  }
+  return {};
+}
+
+function nowManila() {
+  return new Date().toLocaleString('en-PH', {
+    timeZone: 'Asia/Manila',
+    dateStyle: 'medium',
+    timeStyle: 'short'
+  });
+}
+
+module.exports = async function handler(req, res) {
+  const config = getConfig();
+
+  if (!applyCors(req, res, config)) {
+    res.status(403).json({ ok: false, error: 'Origin not allowed' });
+    return;
+  }
+
+  if (req.method === 'OPTIONS') {
+    res.status(204).end();
+    return;
+  }
+
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'POST, OPTIONS');
+    res.status(405).json({ ok: false, error: 'Method not allowed' });
+    return;
+  }
+
+  const ip =
+    (req.headers['x-forwarded-for'] || '').split(',')[0].trim() ||
+    (req.socket && req.socket.remoteAddress) ||
+    'unknown';
+
+  if (rateLimited(ip)) {
+    res.status(429).json({ ok: false, error: 'Too many requests. Please wait a minute and try again.' });
+    return;
+  }
+
+  const body = readBody(req);
+
+  const studentName = clean(body.studentName, 100);
+  const parentPhone = clean(body.parentPhone, 30);
+  const parentEmail = clean(body.parentEmail, 254);
+  const studentEmail = clean(body.studentEmail, 254);
+  const termNo = Number(body.term) || 0;
+
+  /* Only a term that exists, and only one that has NOT opened — the pool is
+     for the future, not a second way into an open term. */
+  const term = PROGRAM.terms.find((t) => t.n === termNo);
+
+  if (!term) {
+    res.status(400).json({ ok: false, error: 'Please choose a term.', fields: { term: true } });
+    return;
+  }
+
+  if (term.open) {
+    res.status(400).json({
+      ok: false,
+      error: `Term ${term.n} is already open for enrollment — please use the enrollment form.`,
+      fields: { term: true }
+    });
+    return;
+  }
+
+  const errors = {};
+  if (studentName.length < 2) errors.studentName = "Enter the student's full name.";
+  if (parentPhone.replace(/\D/g, '').length < 7) {
+    errors.parentPhone = 'Enter a number a registrar can call.';
+  }
+  if (!isValidEmail(parentEmail)) errors.parentEmail = 'Enter a valid parent email.';
+  if (studentEmail && !isValidEmail(studentEmail)) {
+    errors.studentEmail = 'Enter a valid student email, or leave it blank.';
+  }
+
+  if (Object.keys(errors).length) {
+    res.status(400).json({ ok: false, error: 'Please check the highlighted fields.', fields: errors });
+    return;
+  }
+
+  // Honeypot: answer as if it worked, and say nothing.
+  if (clean(body.website, 100)) {
+    res.status(200).json({ ok: true, emailSent: false, reference: null });
+    return;
+  }
+
+  const entry = {
+    term,
+    studentName,
+    parentPhone,
+    parentEmail,
+    studentEmail,
+    submittedAt: nowManila()
+  };
+
+  const message = poolNotification(entry);
+  const to = message.to === 'school' ? config.schoolEmail : message.to;
+  const result = await sendMail({ ...message, to, reason: 'pool' });
+
+  console.log('[pool] done', { term: term.n, ok: result.ok, dryRun: config.dryRun });
+
+  res.status(200).json({
+    ok: true,
+    emailSent: result.ok,
+    reference: message.reference,
+    message: `You are in the pool for Term ${term.n}.`
+  });
+};

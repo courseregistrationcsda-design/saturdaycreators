@@ -3418,6 +3418,121 @@ details.session[open] .session__plus::after {
   box-shadow: none;
 }
 
+/* ══ The pool (a term that has not opened) ══════════════════════════════ */
+.pool__lede {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--body);
+  margin: 0 0 14px;
+}
+
+.pool {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.pool__field {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.pool__field label {
+  font-family: var(--display);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.pool__field input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: #fff;
+  font-family: var(--sans);
+  font-size: 16px; /* 16px stops iOS zooming on focus */
+  line-height: 1.4;
+  color: var(--ink);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.pool__field input::placeholder {
+  color: #a89f9a;
+}
+
+.pool__field input:focus {
+  outline: none;
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px rgba(2, 94, 70, 0.12);
+}
+
+.pool__err {
+  display: none;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--berry);
+}
+
+.pool__field.has-error input {
+  border-color: var(--berry);
+  background: #fff8fb;
+}
+
+.pool__field.has-error .pool__err {
+  display: block;
+}
+
+/* The reference uses a deep, near-black button for this action — it is a
+   different job from the berry "Reserve a seat", and reads as a side door. */
+.btn--pool {
+  --bg: #241f4d;
+  --fg: #fff;
+  margin-top: 4px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-size: 12.5px;
+}
+
+.pool__ok {
+  display: none;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--green);
+  font-weight: 600;
+}
+
+.pool__ok.show {
+  display: block;
+}
+
+.pool__ok.is-bad {
+  color: var(--berry);
+}
+
+.pool__next {
+  margin: 14px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--muted);
+  text-align: center;
+}
+
+.pool__link {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
 .waitlist__row input {
   flex: 1;
   min-width: 0;

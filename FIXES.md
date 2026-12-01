@@ -238,6 +238,46 @@ previous build. Three rounds of fixes were invisible for the same reason.
 
 A change that is not merged is not shipped. Merge before asking anyone to look.
 
+## Add to the pool (Terms 2–4)
+
+A term that has not opened used to offer a one-field "email me" box. It now
+captures enough for a registrar to actually work the list, matching the supplied
+reference:
+
+- **Student full name** (required)
+- **Parent contact number** (required)
+- **Parent email** (required)
+- **Student email** (optional — a teen may want their own copy)
+
+Each field validates inline, the same way the enrollment wizard does, and the
+submit button is the deep indigo from the reference (`#241f4d`) so it reads as a
+side door rather than a second "Reserve a seat".
+
+**New endpoint:** `POST /api/pool` (`api/pool.js`), modelled on `/api/notify`
+with the same rate limit, CORS and honeypot handling. It **refuses any term that
+is already open** — the pool is for the future, not a second way into Term 1:
+
+```
+POST /api/pool { term: 1, … }
+→ 400 "Term 1 is already open for enrollment — please use the enrollment form."
+```
+
+A successful entry returns a `BCP-` reference (the enrollment form uses `BCR-`),
+which the visitor sees on screen so a phone call can be tied to it.
+
+**New email:** `poolNotification` in `lib/templates.js` — student name, parent
+phone, parent email, student email, the term and its dates, and two quick
+actions. It names the term as one the school must call about when it opens,
+because that is the promise the form makes.
+
+### A tap-to-call bug fixed while in there
+
+The quick-action `tel:` links were built by stripping punctuation from whatever
+the parent typed, so `0917 123 4567` produced `tel:09171234567` — which fails
+from abroad and on dual-SIM phones defaulting to +63. Both the enrollment and
+pool emails now route through one `telHref()` helper that produces
+`tel:+639171234567`, whatever format the parent used.
+
 ## Term artwork: real photographs
 
 The four AI-generated term illustrations are replaced with photographs of the

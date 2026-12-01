@@ -239,21 +239,62 @@
       });
       $('#tdNote').textContent = `${Q.longDate(cal.first)} – ${Q.longDate(cal.last)} · 8 Saturdays · 9:00 am – 12:00 pm.`;
     } else {
+      const prev = P.terms.find((t) => t.n === term.n - 1);
       cta.innerHTML = `
-        <form class="waitlist" id="waitlistForm" novalidate>
-          <label for="wl-email">Email me when Term ${term.n} opens</label>
-          <div class="waitlist__row">
-            <input id="wl-email" type="email" inputmode="email" autocomplete="email" placeholder="you@email.com" required />
-            <button class="btn btn--berry btn--sm" type="submit">Notify me</button>
+        <p class="pool__lede">
+          This term has not opened yet. Leave the student's details and we will pool them for
+          ${term.title} — a registrar calls the contact number you give here when the term opens.
+        </p>
+
+        <form class="pool" id="poolForm" novalidate>
+          <div class="pool__field">
+            <label for="pool-student">Student full name <span class="req">*</span></label>
+            <input id="pool-student" name="studentName" type="text" autocomplete="name"
+                   placeholder="e.g. Juan Dela Cruz" maxlength="100" required />
+            <span class="pool__err" data-for="studentName">Enter the student's full name.</span>
           </div>
-          <p class="waitlist__note">One email, the day enrollment opens. Nothing else.</p>
-          <p class="waitlist__ok" id="waitlistOk" role="status"></p>
+
+          <div class="pool__field">
+            <label for="pool-phone">Parent contact number <span class="req">*</span></label>
+            <input id="pool-phone" name="parentPhone" type="tel" inputmode="tel" autocomplete="tel"
+                   placeholder="e.g. 0917 123 4567" maxlength="30" required />
+            <span class="pool__err" data-for="parentPhone">Enter a number a registrar can call.</span>
+          </div>
+
+          <div class="pool__field">
+            <label for="pool-parent-email">Parent email <span class="req">*</span></label>
+            <input id="pool-parent-email" name="parentEmail" type="email" inputmode="email"
+                   autocomplete="email" placeholder="parent@email.com" maxlength="254" required />
+            <span class="pool__err" data-for="parentEmail">Enter a valid parent email.</span>
+          </div>
+
+          <div class="pool__field">
+            <label for="pool-student-email">Student email <span class="opt">optional</span></label>
+            <input id="pool-student-email" name="studentEmail" type="email" inputmode="email"
+                   autocomplete="email" placeholder="student@email.com" maxlength="254" />
+            <span class="pool__err" data-for="studentEmail">Enter a valid student email, or leave it blank.</span>
+          </div>
+
+          <div class="honeypot" aria-hidden="true">
+            <label for="pool-website">Website</label>
+            <input id="pool-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+          </div>
+
+          <button class="btn btn--pool btn--block btn--lg" type="submit" id="poolSubmit">
+            Add to the pool
+            <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><use href="#i-plus" /></svg>
+          </button>
+          <p class="pool__ok" id="poolOk" role="status"></p>
         </form>
-        <button class="btn btn--ghost" type="button" data-term-enroll>Enroll in Term 1 instead</button>`;
+
+        <p class="pool__next">
+          Don't wait to get started —
+          <button type="button" class="pool__link" data-term-enroll>enroll in Term 1 first</button>
+        </p>`;
       cta.querySelector('[data-term-enroll]').addEventListener('click', () => {
         goFromStack('enroll');
       });
-      bindWaitlist(term);
+      bindPool(term, prev);
       $('#tdNote').textContent = `Opens after Term ${term.n - 1}. ${Q.longDate(cal.first)} – ${Q.longDate(cal.last)}.`;
     }
 
@@ -363,44 +404,82 @@
     if (!ok) throw new Error('copy-failed');
   }
 
-  function bindWaitlist(term) {
-    const form = $('#waitlistForm');
+  /* ── The pool ───────────────────────────────────────────────────────────
+     For a term that has not opened. The visitor leaves the student's details
+     and a registrar calls when it does — the same promise Term 1 makes, kept
+     for the two terms that are still months away. */
+  function bindPool(term, prev) {
+    const form = $('#poolForm');
     if (!form) return;
+
+    const out = $('#poolOk');
+    const setError = (name, bad) => {
+      const field = $(`.pool__field:has([name="${name}"])`);
+      if (field) field.classList.toggle('has-error', bad);
+    };
+
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const email = $('#wl-email').value.trim();
-      const out = $('#waitlistOk');
-      out.classList.remove('is-bad');
+      out.classList.remove('show', 'is-bad');
 
-      if (!EMAIL_RE.test(email)) {
+      const payload = {
+        term: term.n,
+        studentName: $('#pool-student').value.trim(),
+        parentPhone: $('#pool-phone').value.trim(),
+        parentEmail: $('#pool-parent-email').value.trim(),
+        studentEmail: $('#pool-student-email').value.trim(),
+        website: $('#pool-website').value
+      };
+
+      const bad = [];
+      if (payload.studentName.length < 2) bad.push('studentName');
+      if (payload.parentPhone.replace(/\D/g, '').length < 7) bad.push('parentPhone');
+      if (!EMAIL_RE.test(payload.parentEmail)) bad.push('parentEmail');
+      if (payload.studentEmail && !EMAIL_RE.test(payload.studentEmail)) bad.push('studentEmail');
+
+      ['studentName', 'parentPhone', 'parentEmail', 'studentEmail'].forEach((n) => setError(n, false));
+
+      if (bad.length) {
+        bad.forEach((n) => setError(n, true));
+        const first = form.querySelector(`[name="${bad[0]}"]`);
+        if (first) first.focus({ preventScroll: false });
         out.classList.add('show', 'is-bad');
-        out.textContent = 'Please enter a valid email address.';
+        out.textContent =
+          bad.length === 1 ? 'One detail needs checking.' : `${bad.length} details need checking.`;
         return;
       }
 
-      const button = form.querySelector('button');
-      const label = button.textContent;
+      const button = $('#poolSubmit');
+      const label = button.innerHTML;
       button.disabled = true;
-      button.textContent = '…';
+      button.textContent = 'Adding…';
 
       try {
-        const res = await fetch('/api/notify', {
+        const res = await fetch('/api/pool', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, interest: term.n })
+          body: JSON.stringify(payload)
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.ok) throw new Error(data.error || 'Could not add you just now.');
+        if (!res.ok || !data.ok) {
+          if (data.fields) Object.keys(data.fields).forEach((n) => setError(n, true));
+          throw new Error(data.error || 'Could not add you just now.');
+        }
+
+        form.reset();
         out.classList.add('show');
-        out.textContent = `You're on the list for Term ${term.n}. We'll email ${email} the day it opens.`;
-        $('#wl-email').value = '';
-        toast('You are on the list');
+        out.textContent = data.reference
+          ? `You're in the pool for Term ${term.n} · ${term.title}. A registrar will call ` +
+            `${payload.parentPhone} when it opens — reference ${data.reference}.`
+          : `You're in the pool for Term ${term.n} · ${term.title}. A registrar will call ` +
+            `${payload.parentPhone} when it opens.`;
+        toast('Added to the pool');
       } catch (error) {
         out.classList.add('show', 'is-bad');
         out.textContent = error.message || 'Could not add you just now.';
       } finally {
         button.disabled = false;
-        button.textContent = label;
+        button.innerHTML = label;
       }
     });
   }

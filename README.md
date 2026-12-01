@@ -125,6 +125,8 @@ api/enroll.js            POST /api/enroll
 api/notify.js            POST /api/notify (waitlist)
 api/pool.js              POST /api/pool (a term that has not opened)
 api/absence.js           POST /api/absence (an absence slip)
+api/go-discord.js        GET  /go/discord (302 to the class server)
+api/go-class.js          GET  /go/class   (302, or 404 until a link exists)
 server.js                local dev server that mirrors Vercel
 scripts/check.js         npm run check
 ```
@@ -142,6 +144,15 @@ node samples/build.js     # regenerate after changing lib/templates.js
 
 Open **[samples/index.html](samples/index.html)**. Nothing there is sent — it is
 documentation, and `check.js` §14 fails if a sample goes stale.
+
+## Taking a payment
+
+The bank details and the instruction that goes with them live in one place,
+`payment` in `data/program.js`, and are rendered into both the confirmation
+email and the Fees screen. The order is fixed: **call the registrar first**,
+confirm the amount, then transfer, then screenshot the slip and send it back.
+Editing the account number in `data/program.js` updates every surface and
+`check.js` §15 fails if the two ever disagree.
 
 ## Docs
 

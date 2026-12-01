@@ -357,6 +357,26 @@
             <div class="acc__body" id="promoTermsList"><!-- rendered --></div>
           </details>
 
+          <!-- How to pay. Collapsed by default: a parent reading prices wants
+               the number first, and the account only matters once they have
+               spoken to a registrar. The call-first rule is stated here as
+               prominently as in the email. -->
+          <details class="acc">
+            <summary>
+              <span>How to pay</span>
+              <span class="acc__meta">Call first</span>
+            </summary>
+            <div class="acc__body">
+              <div class="pay-note">
+                <p class="pay-note__t">Call the registrar before you pay</p>
+                <p class="pay-note__b" id="payWarning"></p>
+              </div>
+              <ol class="pay-steps" id="paySteps"><!-- rendered --></ol>
+              <dl class="pay-bank" id="payBank"><!-- rendered --></dl>
+              <p class="pay-note" id="paySend"></p>
+            </div>
+          </details>
+
           <div class="refund-card" id="refundCard">
             <p class="refund-card__k">Money-back guarantee</p>
             <p class="refund-card__t">50% refund before the 3rd session</p>

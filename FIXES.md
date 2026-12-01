@@ -278,13 +278,22 @@ total. A single merged table would look tidier and prove less.
 | Class link | `resources.classLink` — blank until we have it |
 | Software | `resources.software` — blank |
 | Drive folder | `resources.drive` — blank |
-| Discord | `resources.discord` — blank |
+| Discord | `resources.discord` — the class server invite, emailed as `/go/discord` |
 | **Hotline** | read from `school` — number, registrars, inbox, Messenger, address |
 
 A blank row would look broken and a placeholder URL would be worse than
 useless, so an unset resource degrades to *"Sent by your registrar before
 session 1"*. Set a value in `data/program.js` and the link appears; nothing
 else changes.
+
+The Discord invite is the one that is now filled, and it is not printed raw in
+the mail. The email links `https://saturdaycreators.vercel.app/go/discord` with
+the words *"Join the class server"*; `api/go-discord.js` answers with a `302` to
+the real invite, and `api/go-class.js` does the same for the class link when
+there is one. Two reasons: an invite can be revoked or replaced without editing
+mail that has already been sent, and a parent reading on a phone gets a label
+instead of a 40-character URL. A blank target answers `404` with a page that
+explains a registrar sends it before session 1 — it never redirects to nothing.
 
 **The absence slip** lives on the Help screen, above the FAQ, and in the email
 as a pre-filled `mailto:`. Three fields — name, date, reason — plus an optional
@@ -308,6 +317,68 @@ simply not showing up.
 2. **The discount read 13%** where the plan card says 12.5%, because
    `savingPercent` rounds. A price table has to agree with the thing it is
    pricing, so `pctOff()` keeps one decimal when the number is not whole.
+
+### The layout that was not consistent — it was a nested table
+
+The school sent back a screenshot of the confirmation with the *"what we
+computed"* panel spilling out of the card to the full width of the window.
+Nothing in the CSS could explain it, because it was not a CSS problem.
+
+`computedTable()` returns a complete `<table>`. It was being called inside
+another `<table role="presentation">` with no `<td>` between them. That is
+invalid HTML, and the browser's error recovery hoists the inner table out of
+the parent — so the panel rendered outside the 600px card that was supposed to
+constrain it.
+
+The fix is one deleted wrapper. The guard is `check.js` §15: every rendered
+email is searched for `<table>` immediately followed by `<table>`, and the
+assertion fails if one appears. It was confirmed by reintroducing the bug and
+watching the check turn red.
+
+**One table, one owner.** If a helper returns a whole table, call it and stop
+wrapping.
+
+## Paying: the call comes first, then the bank, then the screenshot
+
+Three things had to become true at once, and the order is the point.
+
+1. **Call the registrar before any money moves.** `0925 787 4791`, Noelle
+   Quitos or Jofel Valencia. Stated as an amber warning *above* the account
+   rows, and again as step 1 of the numbered list — because a parent who scans
+   will read the number off the card and deposit it, and that is exactly the
+   mistake the school wants to prevent.
+2. **The account details, from the school's own card.** Security Bank
+   Corporation · Cordillera School of Digital Arts, Inc. ·
+   `0000007820893`. Stored once in `data/program.js` under `payment`, rendered
+   by `paymentBlock()` in the email and by `renderPayment()` on the Fees
+   screen. Neither retypes a digit.
+3. **Screenshot the slip and send it back.** The email says *reply to this
+   email with it attached*. The site says *email it to us, quoting your
+   reference* — the same instruction written for a different medium, kept in
+   `steps` and `stepsSite`.
+
+The block sits **after** the instalment schedule and **before** the refund
+policy, so a parent reads what they owe, then how to pay it, then what happens
+if they change their mind.
+
+It is deliberately **not** styled like the bank's card. No coloured header
+band, no stock icons, no card mock-up: berry numerals, the same detail-row
+grid as every other table in the mail, and the school's own amber for the
+warning. The screenshot the school sent was a bank graphic pasted into an
+email; the point of this one is that it looks like it came from CSDA.
+
+### The web page got the same block
+
+Fees → *How to pay* is a `<details>` accordion above the refund card, built
+from the same `PROGRAM.payment`. A parent who never opens their email still
+gets the warning, the five steps and the three account rows. Step 5 differs,
+as above, and names the inbox as a link rather than saying "the address is on
+another screen".
+
+`check.js` §15 asserts the bank name, the exact account number, that the
+call appears before any deposit instruction, that the warning is present, that
+the confirmation carries all of it including the plain-text twin, and that the
+payment block comes after the sentence confirming the seat.
 
 ## The empty bar on Home
 

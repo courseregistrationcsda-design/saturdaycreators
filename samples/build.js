@@ -78,7 +78,7 @@ const slip = T.absenceSlip({
   reason: 'Fever',
   studentEmail: 'maria.bautista@example.com',
   reference: 'BCR-K4M2-9XQZ',
-  classOf: 'Term 1 · Creative Writing · January 16, 2027',
+  classOf: 'Term 1 · Creative Writing',
   submittedAt: 'Dec 1, 2026, 5:30 PM'
 });
 fs.writeFileSync(`${OUT}/3-absence-slip-school.html`, wrap({ ...slip.school, to: 'school inbox (horizonenrollments.csda@gmail.com)' }, 'school copy'));

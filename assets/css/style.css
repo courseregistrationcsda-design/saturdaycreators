@@ -414,8 +414,8 @@ p:last-child {
   display: block;
   width: 100%;
   height: auto; /* a <img height> attribute would otherwise squash the ribbon */
-  /* The shadow only hints at the paper's thickness; the artwork has its own. */
-  filter: drop-shadow(0 10px 14px rgba(43, 22, 34, 0.08));
+  /* No drop-shadow: the artwork is matted to the paper (not cut out), so a
+     filter would trace the image's rectangle instead of the ribbon. */
 }
 
 .hero__intro {

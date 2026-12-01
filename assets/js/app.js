@@ -192,9 +192,15 @@
     $('#stackKicker').textContent = `Term ${term.n} · ${term.status}`;
     $('#stackTitle').textContent = term.title;
 
+    /* A real <img> inside the band, so the drift is one promoted transform —
+       a background-image would repaint the photo every frame. */
     const art = $('#tdArt');
-    art.style.backgroundImage = `url("${term.image}")`;
-    art.innerHTML = `<span class="term-hero__tag">Term ${term.n}</span>`;
+    art.style.backgroundImage = 'none';
+    art.innerHTML =
+      `<img class="term-hero__zoom" src="${term.wide || term.image}" alt="" width="960" height="592" ` +
+      `fetchpriority="high" decoding="async" ` +
+      `style="object-position:${term.focus || 'center'}" />` +
+      `<span class="term-hero__tag">Term ${term.n}</span>`;
 
     $('#tdKick').textContent = term.kicker;
     $('#tdTitle').textContent = term.title;
@@ -432,7 +438,7 @@
                 type="button" data-term="${t.n}" style="--tone:${t.accent};--soft:${t.accent}14"
                 aria-label="Term ${t.n}, ${t.title}, ${t.dates}. Open.">
           <span class="term-row__art">
-            <img src="${t.thumb}" srcset="${t.thumb} 320w, ${t.image} 768w" sizes="58px"
+            <img src="${t.thumb}" srcset="${t.thumb} 320w, ${t.image} 480w" sizes="58px"
                  alt="" width="768" height="1376" loading="lazy" decoding="async" />
             <span class="term-row__n">T${t.n}</span>
           </span>
@@ -467,7 +473,7 @@
               data-term="${t.n}" style="--tone:${t.accent};--soft:${t.accent}14"
               aria-label="Term ${t.n}, ${t.title}, ${t.dates}. Open.">
         <span class="term-card__art">
-          <img src="${t.thumb}" srcset="${t.thumb} 320w, ${t.image} 768w"
+          <img src="${t.thumb}" srcset="${t.thumb} 320w, ${t.image} 480w"
                  sizes="(min-width: 520px) 440px, 92vw"
                  alt="" width="768" height="1376" loading="lazy" decoding="async" />
           <span class="term-card__tab">Term ${t.n}</span>

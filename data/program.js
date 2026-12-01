@@ -147,7 +147,14 @@
       dates: 'Jan 9 – Mar 6, 2027',
       first: '2027-01-09',
       breaks: ['2027-02-27'], // mid-term break — session 8 moves to Mar 6
-      open: true,
+      /* The day this term opened for enrollment. Every other term inherits
+         its publication date from the previous term's closing day, so only
+         Term 1 needs to say so. Flip this and the early bird, the notice and
+         the enroll button all follow. */
+      publishedOn: '2026-11-01',
+      /* Already advertised, so it keeps the date families saw. From Term 2
+         onward the early bird is 15 days from publication, computed. */
+      earlyBirdUntil: '2026-12-15',
       status: 'Now enrolling',
       color: 'berry',
       accent: '#990340',
@@ -202,7 +209,6 @@
       dates: 'Mar 13 – May 15, 2027',
       first: '2027-03-13',
       breaks: ['2027-04-03'],
-      open: false,
       status: 'Coming soon',
       color: 'ember',
       accent: '#b3400a',
@@ -257,7 +263,6 @@
       dates: 'May 22 – Jul 17, 2027',
       first: '2027-05-22',
       breaks: ['2027-06-12'],
-      open: false,
       status: 'Coming soon',
       color: 'amber',
       accent: '#ad6704',
@@ -312,7 +317,6 @@
       dates: 'Jul 24 – Sept 18, 2027',
       first: '2027-07-24',
       breaks: ['2027-08-21'],
-      open: false,
       status: 'Coming soon',
       color: 'teal',
       accent: '#0f93a6',

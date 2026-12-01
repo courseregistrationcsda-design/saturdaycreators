@@ -17,7 +17,7 @@ detail view that slides over the top. A parent only ever sees one part at a time
 | Screen | What a parent sees |
 |---|---|
 | **Home** | The paper-cut artwork, the program title, the four-word tagline, a live countdown to Term 1, four key facts and one clear button. |
-| **Terms** | The poster order — Creative Writing, Illustration, Bookreative!, Graphic Design — each in its own colour. Tapping a card pushes that term's own screen with all eight sessions; the last three offer a waitlist. |
+| **Terms** | The poster order — Creative Writing, Illustration, Bookreative!, Graphic Design — each in its own colour. Tapping a card pushes that term's own screen with all eight sessions; a term that has not opened yet offers the pool. |
 | **Fees** | Early bird, 2-Term Combo, Full-Year Journey, the five special discounts, walk-in and test-drive options, and the enrollment terms — folded into accordions. |
 | **Enroll** | A four-step wizard (student → plan → payment → parent & review) with one ticket pinned to the foot that always shows the live total. |
 | **Questions** | The seven things families actually ask, plus the contact card. |
@@ -51,8 +51,16 @@ const fees = {
 };
 ```
 
-Changing the early-bird deadline is a one-line edit: the promo switches itself off
-automatically on the day after `deadline`, so nobody can select an expired promo.
+Opening and closing terms needs no edit at all — `lib/phase.js` derives each
+term's state from the calendar. A term is enrollable from its `publishedOn`
+until session 3 begins, and its early bird runs 15 days from publication. The
+7-day late-enrollment notice appears on its own.
+
+```js
+// data/program.js — the only dates that need typing
+publishedOn: '2026-11-01',   // Term 1 only; later terms inherit the previous close
+earlyBirdUntil: '2026-12-15' // optional: pins an already-advertised deadline
+```
 
 After any edit, run:
 
@@ -110,6 +118,7 @@ assets/
   og.jpg                 1200×630 social share card (typographic, no artwork)
 data/program.js          ← every price, date and paragraph
 lib/quote.js             the fee engine (browser + server)
+lib/phase.js             the enrollment clock — open / late / closed, per term
 lib/email.js             mail plumbing (Resend or Gmail SMTP)
 lib/templates.js         the two emails
 api/enroll.js            POST /api/enroll

@@ -35,6 +35,28 @@
     }
   }
 
+  /* ══ The enrollment clock ══════════════════════════════════════════════
+     Whether a term is open, in its late window, or shut is worked out from
+     the calendar by lib/phase.js — not from a hand-flipped flag. Everything
+     below asks `PH` rather than reading a boolean.
+     ══════════════════════════════════════════════════════════════════════ */
+  const PH = window.Phase;
+
+  /** The phase record for a term, computed once per render. */
+  const phaseOf = (term) => PH.of(term);
+
+  /** The badge a term card wears. Reads the phase, never a boolean. */
+  function statusLabel(term) {
+    switch (phaseOf(term).phase) {
+      case 'planned':     return 'Coming soon';
+      case 'open':        return 'Now enrolling';
+      case 'late-window': return 'Closing soon';
+      case 'late':        return 'Late enrollment';
+      case 'closed':      return 'Enrollment closed';
+      default:            return 'Finished';
+    }
+  }
+
   /* ══ Toast ═════════════════════════════════════════════════════════════ */
   let toastTimer;
   function toast(message) {
@@ -227,9 +249,10 @@
       .join('');
 
     const cta = $('#tdCta');
-    if (term.open) {
+    const ph = phaseOf(term);
+    if (ph.enrollable) {
       cta.innerHTML = `
-        <button class="btn btn--berry" type="button" data-term-enroll>Reserve a seat in Term 1</button>
+        <button class="btn btn--berry" type="button" data-term-enroll>Reserve a seat in Term ${term.n}</button>
         <button class="btn btn--ghost" type="button" id="termFees">See the fees</button>`;
       cta.querySelector('[data-term-enroll]').addEventListener('click', () => {
         goFromStack('enroll');
@@ -237,6 +260,70 @@
       cta.querySelector('#termFees').addEventListener('click', () => {
         goFromStack('fees');
       });
+      $('#tdNote').textContent = `${Q.longDate(cal.first)} – ${Q.longDate(cal.last)} · 8 Saturdays · 9:00 am – 12:00 pm.`;
+
+      /* During the late sessions the early bird is gone and the seat is
+         still full price. State it before they tap, not after. */
+      if (ph.phase === 'late') {
+        const note = document.createElement('p');
+        note.className = 'td-late';
+        const ran = ph.sessionsRun;
+        note.innerHTML =
+          `<b>Late enrollment.</b> ${ran === 1 ? 'Session 1 has' : `Sessions 1–${ran} have`} already run. ` +
+          `The full term fee of ${money(P.fees.singleTerm)} applies — the early bird closed before classes began. ` +
+          `Enrollment shuts when session ${PH.RULES.closeAfterSession} begins on ${Q.longDate(ph.closesOn)}.`;
+        cta.insertBefore(note, cta.firstChild);
+      }
+    } else if (!ph.joinable) {
+      /* Closed or done. Neither an enroll button nor a pool form is honest
+         here — point at the term that IS taking enrollments (preferred), else
+         the next one that takes names at all. */
+      const next =
+        PH.enrollableTerm() ||
+        P.terms.find((t) => phaseOf(t).joinable && t.n > term.n) ||
+        P.terms.find((t) => phaseOf(t).joinable);
+      cta.innerHTML = `
+        <div class="td-closed">
+          <p class="td-closed__h">
+            <b>${
+              ph.phase === 'done'
+                ? `Term ${term.n} has finished.`
+                : `Enrollment for Term ${term.n} has closed.`
+            }</b>
+          </p>
+          <p class="td-closed__b">
+            ${
+              ph.phase === 'done'
+                ? 'The class ran its eight Saturdays and finished with a printed zine, a gallery hang, a bound storybook or a designed cover.'
+                : `Session ${PH.RULES.closeAfterSession} began on ${Q.longDate(ph.closesOn)}, so no new seats open for this round.`
+            }
+            ${
+              next && phaseOf(next).enrollable
+                ? `Seats are open now for Term ${next.n} · ${next.title}.`
+                : next
+                  ? `Term ${next.n} · ${next.title} is taking names for the next round.`
+                  : ''
+            }
+          </p>
+        </div>`;
+
+      if (next) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn btn--berry';
+        btn.textContent = phaseOf(next).enrollable
+          ? `Enroll in Term ${next.n}`
+          : `Join the pool for Term ${next.n}`;
+        btn.addEventListener('click', () => openTerm(next.n, true));
+        cta.appendChild(btn);
+      }
+
+      const call = document.createElement('a');
+      call.className = 'btn btn--ghost';
+      call.href = `tel:${P.school.phoneDial}`;
+      call.textContent = `Call ${P.school.phoneDisplay}`;
+      cta.appendChild(call);
+
       $('#tdNote').textContent = `${Q.longDate(cal.first)} – ${Q.longDate(cal.last)} · 8 Saturdays · 9:00 am – 12:00 pm.`;
     } else {
       const prev = P.terms.find((t) => t.n === term.n - 1);
@@ -492,7 +579,10 @@
      follows the early-bird clock and the venue follows program.js. */
   function renderFacts() {
     const g = P.atAGlance;
-    const open = Q.earlyBirdOpen();
+    /* Early bird counts only while the featured term is enrollable AND its
+       15-day window is live. A closed promo must not show a discounted price. */
+    const term = PH.activeTerm();
+    const open = term ? PH.earlyBird(term).open : false;
 
     $('#factPrice').textContent = open ? money(P.fees.earlyBird.price) : money(P.fees.singleTerm);
     $('#factWhen').textContent = g.when;
@@ -507,15 +597,46 @@
     $('#refundClaim').textContent = R.claim;
   }
 
+  /* The late-enrollment notice. Appears for exactly the 7 days before a
+     term's first session, and disappears by itself afterwards. */
+  function renderNotice() {
+    const box = $('#lateNotice');
+    if (!box) return;
+    const term = PH.noticeTerm();
+
+    if (!term) {
+      box.hidden = true;
+      return;
+    }
+
+    const ph = phaseOf(term);
+    box.hidden = false;
+    box.style.setProperty('--tone', term.accent);
+    /* One short clause. It must never wrap or overflow: the inquiry card sits
+       ~50px below this row and the fold is unforgiving on a 360px phone. The
+       start date is not repeated here — the countdown card below already
+       counts to it in 40px digits. */
+    $('#lateNoticeText').textContent =
+      `${ph.daysUntilOpen <= 0 ? 'Late enrollment' : 'Term ' + term.n + ' late enrollment'} · closes ${Q.dayMonth(ph.closesOn)}`;
+    box.setAttribute(
+      'aria-label',
+      `Late enrollment. Term ${term.n}, ${term.title}, starts ${Q.longDate(ph.opensOn)}. ` +
+        `Enrollment closes when session ${PH.RULES.closeAfterSession} begins on ${Q.longDate(ph.closesOn)}. Open the enrollment form.`
+    );
+    box.onclick = () => go('enroll');
+  }
+
   function renderHome() {
     renderFacts();
+    renderNotice();
     $('#homeTerms').innerHTML = P.terms
       .map((t) => {
-        const live = t.open ? '<span class="dot-live"><i></i>Open</span>' : '';
+        const ph = phaseOf(t);
+        const live = ph.enrollable ? '<span class="dot-live"><i></i>Open</span>' : '';
         return `
-        <button class="term-row term-row--${t.n} ${t.open ? '' : 'term-row--locked'}"
+        <button class="term-row term-row--${t.n} ${ph.enrollable ? '' : 'term-row--locked'}"
                 type="button" data-term="${t.n}" style="--tone:${t.accent};--soft:${t.accent}14"
-                aria-label="Term ${t.n}, ${t.title}, ${t.dates}. Open.">
+                aria-label="Term ${t.n}, ${t.title}, ${t.dates}. ${ph.enrollable ? 'Open.' : 'Not open yet.'}">
           <span class="term-row__art">
             <img src="${t.thumb}" srcset="${t.thumb} 320w, ${t.image} 480w" sizes="58px"
                  alt="" width="768" height="1376" loading="lazy" decoding="async" />
@@ -533,10 +654,12 @@
 
     // Promo teaser mirrors the live early-bird state.
     const eb = P.fees.earlyBird;
-    const open = Q.earlyBirdOpen();
-    $('#promoPrice').textContent = money(open ? eb.price : eb.regular);
-    $('#promoNote').textContent = open
-      ? `per term until ${eb.deadlineLabel} — save ${money(eb.save)}`
+    const promoTerm = PH.activeTerm();
+    const window = promoTerm ? PH.earlyBird(promoTerm) : { open: false };
+
+    $('#promoPrice').textContent = money(window.open ? eb.price : eb.regular);
+    $('#promoNote').textContent = window.open
+      ? `per term until ${Q.longDate(window.closesOn)} — save ${money(eb.save)}`
       : `per term · ${money(P.fees.basePerSession)} per session`;
   }
 
@@ -548,7 +671,7 @@
     $('#termGrid').innerHTML = P.terms
       .map(
         (t) => `
-      <button class="term-card term-card--${t.n} ${t.open ? '' : 'term-card--locked'}" type="button"
+      <button class="term-card term-card--${t.n} ${phaseOf(t).enrollable ? '' : 'term-card--locked'}" type="button"
               data-term="${t.n}" style="--tone:${t.accent};--soft:${t.accent}14"
               aria-label="Term ${t.n}, ${t.title}, ${t.dates}. Open.">
         <span class="term-card__art">
@@ -556,7 +679,7 @@
                  sizes="(min-width: 520px) 440px, 92vw"
                  alt="" width="768" height="1376" loading="lazy" decoding="async" />
           <span class="term-card__tab">Term ${t.n}</span>
-          <span class="term-card__status ${t.open ? '' : 'term-card__status--soon'}">${t.open ? 'Now enrolling' : 'Coming soon'}</span>
+          <span class="term-card__status ${phaseOf(t).enrollable ? '' : 'term-card__status--soon'}">${statusLabel(t)}</span>
         </span>
         <span class="term-card__body">
           <span class="term-card__title">${t.title} <small>${t.kicker}</small></span>
@@ -829,7 +952,16 @@
      COUNTDOWN
      ══════════════════════════════════════════════════════════════════════ */
   function startCountdown() {
-    const target = new Date(Q.calendar(1).first + 'T09:00:00+08:00');
+    /* The countdown follows the calendar, not Term 1 forever: once a term
+       starts, it rolls to the next one still ahead of us. */
+    const upcoming = P.terms.find((t) => phaseOf(t).daysUntilOpen > 0) || P.terms[0];
+    const upCal = Q.calendar(upcoming.n);
+    const target = new Date(upCal.first + 'T09:00:00+08:00');
+
+    const kEl = $('#countdownK');
+    const dEl = $('#countdownTerm');
+    if (kEl) kEl.textContent = `Term ${upcoming.n} ${phaseOf(upcoming).phase === 'late-window' ? 'starts' : 'opens'}`;
+    if (dEl) dEl.textContent = `${upcoming.title} · ${Q.shortDate(upCal.first)}`;
     const cells = { d: $('#cd-d'), h: $('#cd-h'), m: $('#cd-m'), s: $('#cd-s') };
     const box = $('#countdown');
     const pad = (n) => String(n).padStart(2, '0');
@@ -838,7 +970,7 @@
       const diff = target - Date.now();
       if (diff <= 0) {
         box.classList.add('is-done');
-        $('.countdown__k', box).textContent = 'Term 1 is running';
+        $('.countdown__k', box).textContent = `Term ${upcoming.n} is running`;
         cells.d.textContent = cells.h.textContent = cells.m.textContent = cells.s.textContent = '00';
         return;
       }

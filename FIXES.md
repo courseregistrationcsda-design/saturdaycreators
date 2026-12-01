@@ -238,6 +238,82 @@ previous build. Three rounds of fixes were invisible for the same reason.
 
 A change that is not merged is not shipped. Merge before asking anyone to look.
 
+## The enrollment clock
+
+A term used to be open because a boolean in `data/program.js` said `open: true`,
+and the early bird expired on one fixed date. Both are now worked out from the
+calendar, in one place: **`lib/phase.js`**.
+
+A term moves through six states by itself:
+
+| State | When | What the visitor sees |
+|---|---|---|
+| **planned** | before publication | Pool form only. No price, no countdown. |
+| **open** | published, session 1 not yet run | Enroll. Early bird live for its first 15 days. |
+| **late-window** | the last **7 days** before session 1 | Enroll, plus a notice on Home. |
+| **late** | session 1 has run, session 3 has not | Enroll at the **full fee**. No promo, no pro-rate. |
+| **closed** | session 3 has begun | No enrollment. Points at the next round. |
+| **done** | the term is over | Says so, and points at the next round. |
+
+### The 7-day notice
+
+A single row above the inquiry card on Home, for exactly the days between
+session 1 minus 7 and session 1:
+
+> 🕐 **Term 1 late enrollment · closes Jan 23** ›
+
+It taps through to the enrollment form, and it is styled from the term's own
+accent so it reads as news rather than a warning. It disappears by itself —
+there is no flag to turn off.
+
+The copy is deliberately one short clause. An earlier version said *"Term 1
+starts Jan 9, 2027 · seats close Jan 23, 2027"* and wrapped to four lines, which
+pushed the inquiry card from 736px to 839px — under the fold on a 390×844
+phone. The start date is not repeated anywhere in the notice because the
+countdown card directly below it already counts to that date in 40px digits.
+
+### Closing, then handing over
+
+When session 3 begins, the term closes and the **next** term is published on
+that same day:
+
+```
+Term 1 closes ──────────────► Term 2 is published
+(session 3 has begun)          (early bird starts, countdown starts)
+```
+
+The publication date is not typed anywhere except Term 1. Every later term
+inherits it: `publishedOn(T2) === closeDate(T1)`. That is the "close enrollments
+until the next round" rule, done by arithmetic instead of by hand.
+
+### The early bird is 15 days from publication
+
+It now runs for 15 days from the day the term is published, inclusive, and
+expires on its own. Nothing needs editing on the day the light changes.
+
+**Term 1 keeps the date it advertised** (`December 15, 2026`), carried as
+`earlyBirdUntil` on that term. A date already promised to families should not
+move underneath them; from Term 2 onward the window is computed.
+
+### A closed term no longer offers the pool
+
+Found while testing the closed state: a term that had *finished* fell through
+to the pool branch and offered to "pool" a student for a class that had already
+run. The branch is now explicit — closed and done terms get a plain statement of
+where things stand, a button to whichever term is actually taking enrollments,
+and the phone number. Never an enroll button, never a pool form.
+
+### Late entry is full price
+
+Sessions 1 and 2 can still be joined, and the seat costs the full ₱5,200. The
+early bird is gone and nothing is pro-rated — the term's fixed costs do not fall
+because one student missed the first two Saturdays. The term screen says this
+*before* the button:
+
+> **Late enrollment.** Sessions 1–2 have already run. The full term fee of
+> ₱5,200 applies — the early bird closed before classes began. Enrollment shuts
+> when session 3 begins on January 23, 2027.
+
 ## Add to the pool (Terms 2–4)
 
 A term that has not opened used to offer a one-field "email me" box. It now

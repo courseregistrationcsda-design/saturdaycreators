@@ -106,6 +106,10 @@
     <g id="i-plus" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
       <path d="M12 5.6v12.8M5.6 12h12.8" />
     </g>
+    <g id="i-clock" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="8.4" />
+      <path d="M12 7.4V12l3.2 2" />
+    </g>
     <g id="i-out" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M14 4.6h5.4V10M19.4 4.6l-7.4 7.4" />
       <path d="M17.2 14v4.4a1.8 1.8 0 0 1-1.8 1.8H5.6a1.8 1.8 0 0 1-1.8-1.8V8.6a1.8 1.8 0 0 1 1.8-1.8H10" />
@@ -223,6 +227,17 @@
 
           <!-- The way to a person, with the number and the names on screen —
                not hidden behind a tab, and not waiting for a scroll. -->
+          <!-- The late-enrollment window. Hidden by default; app.js reveals it
+               for the 7 days before a term's first session and fills the copy
+               from the phase engine — never hard-coded, so it cannot go stale. -->
+          <button class="notice" id="lateNotice" type="button" hidden>
+            <span class="notice__ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16"><use href="#i-clock" /></svg>
+            </span>
+            <span class="notice__text" id="lateNoticeText"><!-- rendered --></span>
+            <svg class="notice__chev" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><use href="#i-chev" /></svg>
+          </button>
+
           <a class="inquiry" href="tel:+639257874791" id="inquiryHome">
             <span class="inquiry__ico" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="18" height="18"><use href="#i-phone" /></svg>
@@ -239,7 +254,7 @@
 
           <div class="countdown" id="countdown">
             <div class="countdown__head">
-              <span class="countdown__k">Term 1 opens</span>
+              <span class="countdown__k" id="countdownK">Term 1 opens</span>
               <span class="countdown__d" id="countdownTerm">Creative Writing · Jan 9</span>
             </div>
             <div class="countdown__cells" aria-live="polite">
@@ -741,6 +756,7 @@
 
 <script src="/data/program.js"></script>
 <script src="/lib/quote.js"></script>
+<script src="/lib/phase.js"></script>
 <script src="/assets/js/app.js"></script>
 </body>
 </html>

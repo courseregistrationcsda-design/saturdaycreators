@@ -918,39 +918,43 @@
     }
   ];
 
-  /* The contact card and the logo link are data, not markup: one phone
-     number, one Facebook page, in program.js. */
-  /** "Noelle Quitos or Jofel Valencia" — the people who answer the number. */
-  function contactNames() {
-    const names = (P.school.contacts || []).map((c) => c.name);
-    if (!names.length) return 'our registrar';
-    if (names.length === 1) return names[0];
-    return `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}`;
-  }
-
+  /* The contact card and the logo link are data, not markup: two registrars
+     with their own numbers, one Facebook page, all in program.js. */
   function renderContact() {
     const S = P.school;
-    const tel = S.phoneDial || String(S.phoneDisplay || '').replace(/\s/g, '');
-    const who = `Look for ${contactNames()}`;
+    const tel = (c) => c.phoneDial || String(c.phone || '').replace(/\s/g, '');
+    const people = (S.contacts || []).filter((c) => c.name && c.phone);
 
-    /* Every inquiry card points at the same number and the same two names. */
-    [$('#inquiryHome'), $('#inquiryHelp'), $('#contactPhone')].forEach((el) => {
-      if (el) el.href = `tel:${tel}`;
+    /* Two registrars with two numbers. Each slot is its own tap target, so a
+       parent who wants Noelle is never dialled through to Jofel. Both cards
+       are filled from the same array — one source, two mirrors. */
+    const slots = [
+      { link: '#inquiryLine1', number: '#inquiryPhone', name: '#inquiryWho1', who: '#contactWho', phone: '#contactPhone' },
+      { link: '#inquiryLine2', number: '#inquiryPhone2', name: '#inquiryWho2', who: '#contactWho2', phone: '#contactPhone2' }
+    ];
+
+    slots.forEach((slot, i) => {
+      const person = people[i];
+      [$(slot.link), $(slot.phone)].forEach((el) => {
+        if (!el) return;
+        if (person) {
+          el.href = `tel:${tel(person)}`;
+          el.hidden = false;
+        } else {
+          el.hidden = true;
+        }
+      });
+      const num = $(slot.number);
+      if (num) num.textContent = person ? person.phone : '';
+      const name = $(slot.name);
+      if (name) name.textContent = person ? person.name : '';
+      const who = $(slot.who);
+      if (who) {
+        who.textContent = person ? `${person.name}${person.role ? ' · ' + person.role.toLowerCase() : ''}` : '';
+        who.hidden = !person;
+      }
     });
 
-    const phoneSlots = [$('#inquiryPhone'), $('#inquiryPhoneHelp'), $('#contactPhone')];
-    phoneSlots.forEach((el) => {
-      if (!el) return;
-      const target = el.tagName === 'A' ? $('span', el) || el : el;
-      target.textContent = S.phoneDisplay;
-    });
-
-    [$('.inquiry__who', $('#inquiryHome')), $('.inquiry__who', $('#inquiryHelp'))].forEach((el) => {
-      if (el) el.innerHTML = `<b>${who}</b>`;
-    });
-
-    const contactWho = $('#contactWho');
-    if (contactWho) contactWho.textContent = who;
 
     /* A mailto: with a subject and a prompt body opens a draft rather than an
        empty compose window, so the message is one line away from sending. */

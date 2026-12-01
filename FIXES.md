@@ -238,6 +238,22 @@ previous build. Three rounds of fixes were invisible for the same reason.
 
 A change that is not merged is not shipped. Merge before asking anyone to look.
 
+## The emails are now readable without sending one
+
+`samples/` holds every message the site can send, rendered with a fictional
+family: the enrollment confirmation, the registrar's copy, the pool sign-up and
+both absence copies. `node samples/build.js` regenerates them; `check.js` §14
+fails when a sample drifts from the template.
+
+Reading them turned up three things the assertions had missed:
+
+- **`((Create It!))`** — the term kicker already carries its own parentheses in
+  `data/program.js`, and the email wrapped it again. Now `kickerOf()` tolerates
+  both shapes.
+- **The registrar's notes box had no label**, so a line of parent notes sat in
+  a coloured box with nothing saying what it was.
+- **`13%` against a `12.5%` plan** — fixed in the same pass as the confirmation.
+
 ## The confirmation email became a working document
 
 The family's copy was a receipt: a reference number, a total and the eight

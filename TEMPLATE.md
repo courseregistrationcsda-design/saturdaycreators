@@ -374,6 +374,12 @@ change the check.
 - **E6** — If mail fails, the enrollment still succeeds. Show the reference and a
   pre-filled "send this yourself" mail link, and log the failure loudly.
 - **E7** — Escape every user value in the HTML body. This is the second XSS site.
+- **E8** — **Look at the email, don't just assert on it.** Four bugs in this
+  project survived passing checks and died on the first render: escaped markup
+  printed as raw tags, a discount that rounded away from its own plan card, a
+  button whose modifier came too late in the stylesheet, and a `<select>` left
+  as browser chrome. Keep `samples/` current (`node samples/build.js`) and read
+  them before shipping a template change.
 
 ---
 
@@ -632,7 +638,7 @@ the phrase that lost this project three rounds.
 
 ## 19. The check suite
 
-`npm run check` — 144 assertions in 12 sections. It is the project's immune system.
+`npm run check` — 154 assertions in 14 sections. It is the project's immune system.
 Add a section for every new invariant, and never weaken an assertion to make it
 pass.
 
@@ -650,6 +656,8 @@ pass.
 | 10 | The enrollment clock — the 7-day window is exactly 7 days, session 3 closes the term, the next term is published on the day the previous closes, the early bird lasts 15 days, and no closed term is enrollable or poolable |
 | 11 | Every element carrying `hidden` that also gets a `display` from a class rule has a matching `[hidden]` guard |
 | 12 | The confirmation carries what was selected and what was computed, agrees with the quote to the peso and the percentage, degrades every blank resource, and the absence slip only accepts a real class Saturday |
+| 13 | No term kicker is wrapped in parentheses twice |
+| 14 | The published email samples in `samples/` still match the live templates |
 
 **Write the check when you write the feature.** A rule that is only in a doc
 will be broken; a rule in `check.js` cannot be.

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Email templates · CSDA Bookreative Edition</title>
+<style>
+  :root {
+    --ink: #2b1622; --body: #3f3a38; --muted: #7b7270;
+    --berry: #990340; --green: #025e46; --paper: #fffaf4; --cream: #fbf5ec;
+    --line: #e9e0d4; --line2: #d9cdba;
+    --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 28px 18px 60px; background: var(--cream);
+    font: 400 15px/1.6 var(--sans); color: var(--body);
+  }
+  .wrap { max-width: 720px; margin: 0 auto; }
+  header { border-bottom: 1px solid var(--line2); padding-bottom: 18px; margin-bottom: 26px; }
+  .kicker {
+    font-size: 11px; letter-spacing: .18em; text-transform: uppercase;
+    color: var(--berry); font-weight: 800;
+  }
+  h1 { margin: 6px 0 8px; font-size: 27px; line-height: 1.2; color: var(--ink); }
+  .lede { margin: 0; font-size: 14px; color: var(--muted); max-width: 60ch; }
+  .note {
+    margin: 18px 0 26px; padding: 12px 15px; border-radius: 10px;
+    background: var(--paper); border: 1px solid var(--line);
+    border-left: 3px solid var(--green); font-size: 13.5px;
+  }
+  h2 {
+    margin: 30px 0 12px; font-size: 12px; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--muted);
+  }
+  a.card {
+    display: block; padding: 14px 16px; margin-bottom: 10px;
+    background: #fff; border: 1px solid var(--line); border-radius: 12px;
+    text-decoration: none; color: inherit; transition: border-color .15s, transform .15s;
+  }
+  a.card:hover { border-color: var(--green); transform: translateY(-1px); }
+  a.card b { display: block; color: var(--ink); font-size: 15.5px; margin-bottom: 3px; }
+  a.card span { font-size: 13px; color: var(--muted); }
+  .tag {
+    display: inline-block; margin-left: 7px; padding: 1px 7px; border-radius: 999px;
+    font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+    vertical-align: 2px;
+  }
+  .tag--family { background: #e7f0ec; color: var(--green); }
+  .tag--school { background: #f6e7ee; color: var(--berry); }
+  footer { margin-top: 34px; padding-top: 16px; border-top: 1px solid var(--line2); font-size: 12.5px; color: var(--muted); }
+  code { background: var(--paper); padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="kicker">CSDA · Creative Digital Arts Program</p>
+    <h1>Email templates</h1>
+    <p class="lede">
+      Every message the site can send, rendered with a fictional family so the wording,
+      the figures and the layout can be read without touching a real inbox.
+    </p>
+  </header>
+
+  <div class="note">
+    <strong>These are samples, not live mail.</strong> Nothing here was sent. Each page is
+    generated from <code>lib/templates.js</code> — change the template and re-run
+    <code>node samples/build.js</code> to refresh them. The fictional student is
+    <em>Mariel Bautista</em>, Grade 5, enrolling in Terms 1 and 2.
+  </div>
+
+  <h2>Enrollment</h2>
+
+  <a class="card" href="1-enrollment-confirmation.html">
+    <b>Enrollment received <span class="tag tag--family">family</span></b>
+    <span>The parent's copy: what they selected, what we computed, the payment schedule, the class resources and the hotline.</span>
+  </a>
+
+  <a class="card" href="5-registrar-notification.html">
+    <b>New enrollment <span class="tag tag--school">registrar</span></b>
+    <span>The school's copy: every field, the quoted total, and call/email buttons so one tap replies.</span>
+  </a>
+
+  <h2>Waiting for a term</h2>
+
+  <a class="card" href="2-pool-notification.html">
+    <b>Pool sign-up <span class="tag tag--school">school</span></b>
+    <span>A parent asking to be called when a term that has not opened does.</span>
+  </a>
+
+  <h2>Absence</h2>
+
+  <a class="card" href="3-absence-slip-school.html">
+    <b>Absence slip <span class="tag tag--school">school</span></b>
+    <span>Student, date, reason and the term the date belongs to, for the register.</span>
+  </a>
+
+  <a class="card" href="4-absence-slip-family.html">
+    <b>Absence recorded <span class="tag tag--family">family</span></b>
+    <span>The parent's proof the slip was received, with the promise that the recording goes up online.</span>
+  </a>
+
+  <footer>
+    Generated from <code>lib/templates.js</code> · figures come from <code>lib/quote.js</code> ·
+    the hotline comes from <code>data/program.js</code>.
+  </footer>
+</div>
+</body>
+</html>

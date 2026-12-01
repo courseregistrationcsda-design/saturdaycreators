@@ -131,6 +131,18 @@ scripts/check.js         npm run check
 
 ---
 
+## Email samples
+
+Every message the site can send, rendered with a fictional family so the wording
+and the figures can be read without touching a real inbox:
+
+```bash
+node samples/build.js     # regenerate after changing lib/templates.js
+```
+
+Open **[samples/index.html](samples/index.html)**. Nothing there is sent — it is
+documentation, and `check.js` §14 fails if a sample goes stale.
+
 ## Docs
 
 - **[TEMPLATE.md](TEMPLATE.md)** — the operating manual: rules, UX doctrine, SOPs,

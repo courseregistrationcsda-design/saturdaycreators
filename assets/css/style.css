@@ -1100,6 +1100,18 @@ p:last-child {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  /* A row thumbnail is 58px: the drift has to be almost subliminal. */
+  animation: thumbDrift 26s ease-in-out infinite alternate;
+  transform-origin: 50% 45%;
+}
+
+@keyframes thumbDrift {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.08);
+  }
 }
 
 .term-row--locked .term-row__art img {
@@ -1303,6 +1315,8 @@ p:last-child {
   height: 100%;
   object-fit: cover;
   object-position: center 40%;
+  animation: thumbDrift 26s ease-in-out infinite alternate;
+  transform-origin: center 40%;
 }
 
 .term-card__art::after {
@@ -3127,6 +3141,40 @@ fieldset.field {
   position: relative;
   height: 200px;
   background: var(--cream-2) center 40% / cover no-repeat;
+  overflow: hidden;
+}
+
+/* ── The slow drift ─────────────────────────────────────────────────────
+   The term artwork is a photograph of the class, and a still photo in a
+   full-bleed band reads as stock. A very slow scale gives it the small
+   movement of something alive without becoming a video.
+
+   It animates `transform` on an <img>, not `background-position` on the
+   painted background: the latter would force the 1.7MB originals through the
+   compositor every frame. Here the element is promoted once and the drift is
+   a pure transform.
+
+   Zoom is kept under 6% so the crop never exposes an edge, and the element is
+   oversized by the same amount so it never has to. */
+.term-hero__zoom {
+  position: absolute;
+  inset: -3%;
+  width: 106%;
+  height: 106%;
+  object-fit: cover;
+  object-position: center;
+  will-change: transform;
+  animation: termDrift 22s ease-in-out infinite alternate;
+  transform-origin: 50% 45%;
+}
+
+@keyframes termDrift {
+  from {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.055) translate3d(0, -1.5%, 0);
+  }
 }
 
 .term-hero::after {

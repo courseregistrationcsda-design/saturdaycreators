@@ -153,6 +153,8 @@
       accent: '#990340',
       image: '/assets/term-1.webp',
       thumb: '/assets/term-1-320.webp', // 320w for the 58px home row
+      wide: '/assets/term-1-wide.webp', // 960x592 for the pushed term band
+      focus: 'center 34%', // student at the desk, ring light above
       blurb:
         'Find your voice on paper: write real stories, keep an illustrated journal, and ' +
         'finish the term with a zine you made by hand.',
@@ -206,6 +208,8 @@
       accent: '#b3400a',
       image: '/assets/term-2.webp',
       thumb: '/assets/term-2-320.webp', // 320w for the 58px home row
+      wide: '/assets/term-2-wide.webp', // 960x592 for the pushed term band
+      focus: 'center 18%', // keep the painted portraits on the screen
       blurb:
         'Learn to paint: colour theory that actually helps, brush control, and a small body of ' +
         'work that hangs together — then show it in the class gallery.',
@@ -259,6 +263,8 @@
       accent: '#ad6704',
       image: '/assets/term-3.webp',
       thumb: '/assets/term-3-320.webp', // 320w for the 58px home row
+      wide: '/assets/term-3-wide.webp', // 960x592 for the pushed term band
+      focus: 'center 30%', // author and illustrator under the cover art
       blurb:
         'Build a world and the book that holds it: characters, environments, sequential art, ' +
         'and a story bible you can keep writing into.',
@@ -312,6 +318,8 @@
       accent: '#0f93a6',
       image: '/assets/term-4.webp',
       thumb: '/assets/term-4-320.webp', // 320w for the 58px home row
+      wide: '/assets/term-4-wide.webp', // 960x592 for the pushed term band
+      focus: 'center 42%', // presenter and the brand deck on screen
       blurb:
         'Design it for real: layouts, type and covers, then bring the whole year together in a ' +
         'graduation show your family is invited to.',

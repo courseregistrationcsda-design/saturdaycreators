@@ -238,6 +238,54 @@ previous build. Three rounds of fixes were invisible for the same reason.
 
 A change that is not merged is not shipped. Merge before asking anyone to look.
 
+## Term artwork: real photographs
+
+The four AI-generated term illustrations are replaced with photographs of the
+class, mapped one-to-one:
+
+| Term | Course | Photo |
+|---|---|---|
+| 1 | Creative Writing | `995A7807` — student at a laptop, wall of work behind |
+| 2 | Illustration | `995A6289` — painted portraits on the classroom screen |
+| 3 | Bookreative! | `995A5909` — author and illustrator under the cover art |
+| 4 | Graphic Design | `995A7756` — brand deck on screen, presenter |
+
+Each photo is cut into three sizes, because the sheet uses each in a different
+shape: **480×640** for the portrait card, **320×427** for the 58px Home row, and
+**960×592** for the full-bleed band on the pushed term. Crops are anchored by a
+per-term `focus` value in `program.js`, so no face is decapitated by the slot.
+
+`995A6289` carries EXIF orientation 8 and had to be rotated in code — read raw,
+it is a sideways image.
+
+### The drift
+
+Each photo has a slow looping scale so the layout reads as alive:
+
+```css
+.term-hero__zoom { animation: termDrift 22s ease-in-out infinite alternate; }
+@keyframes termDrift {
+  from { transform: scale(1)     translate3d(0, 0, 0); }
+  to   { transform: scale(1.055) translate3d(0, -1.5%, 0); }
+}
+```
+
+Three decisions behind that:
+
+- It animates `transform` on a real `<img>`, not `background-position` on the
+  painted background. The latter would push the photograph through the
+  compositor every frame; a promoted transform is free.
+- The element is oversized by 3% on every side so the 5.5% zoom never exposes an
+  edge.
+- Zoom stays under 6% and the cycle is 22s `alternate` — movement you notice,
+  not motion you watch.
+
+Thumbnails use the same idea at 8% over 26s, where it is almost subliminal.
+`prefers-reduced-motion` freezes all of it to 0.001ms, verified.
+
+First load went **480 KB → 463 KB** despite adding photographs, because the new
+artwork is encoded at the size it is actually displayed at.
+
 ## The logo lost its transparency
 
 Deriving a 260px logo from the 1200px original, I ran `.convert('RGB')` before

@@ -103,6 +103,10 @@
     <g id="i-fb" fill="currentColor" stroke="none">
       <path d="M13.6 21v-7.6h2.6l.4-3h-3V8.5c0-.87.24-1.46 1.49-1.46H16.7V4.36c-.28-.04-1.24-.12-2.35-.12-2.33 0-3.92 1.42-3.92 4.03v2.13H7.9v3h2.53V21z" />
     </g>
+    <g id="i-out" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14 4.6h5.4V10M19.4 4.6l-7.4 7.4" />
+      <path d="M17.2 14v4.4a1.8 1.8 0 0 1-1.8 1.8H5.6a1.8 1.8 0 0 1-1.8-1.8V8.6a1.8 1.8 0 0 1 1.8-1.8H10" />
+    </g>
     <g id="i-mail" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <rect x="3.2" y="5.4" width="17.6" height="13.2" rx="2.2" />
       <path d="M3.8 6.6 12 12.6l8.2-6" />
@@ -152,10 +156,13 @@
            phone, so a parent already inside Messenger lands back in it. -->
       <a class="app-bar__home" id="logoLink" href="https://www.facebook.com/CordilleraSchoolofDigitalArts"
          target="_blank" rel="noopener noreferrer"
-         aria-label="Cordillera School of Digital Arts on Facebook (opens in a new tab)"
+         aria-label="Cordillera School of Digital Arts on Facebook (opens Facebook in a new tab)"
          title="Cordillera School of Digital Arts on Facebook">
         <img class="app-bar__logo" src="/assets/csda-logo-260.webp" alt="Cordillera School of Digital Arts"
              width="260" height="76" fetchpriority="high" decoding="async" />
+        <svg class="app-bar__home-out" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true">
+          <use href="#i-out" />
+        </svg>
       </a>
       <div class="app-bar__title">
         <span id="appBarKicker">Bookreative Edition</span>
@@ -208,7 +215,7 @@
           <!-- Reassurance sits under the button, where the doubt arrives. -->
           <p class="cta-note">
             <b>No payment here</b> — a registrar calls you first.
-            <span class="cta-note__refund">Refundable before the 4th meeting.</span>
+            <span class="cta-note__refund">50% refund before the 3rd session.</span>
           </p>
 
           <!-- The way to a person, with the number and the names on screen —
@@ -287,8 +294,8 @@
                  price, not a footnote under it. -->
             <p class="price-hero__refund">
               <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><use href="#i-check" /></svg>
-              <span><b>Refundable before the 4th meeting.</b> Withdraw in the first three Saturdays and
-              we refund the sessions you have not used.</span>
+              <span><b>50% refund before the 3rd session.</b> Withdraw in the first two Saturdays and
+              half the tuition comes back; after that the term is non-refundable.</span>
             </p>
           </div>
 
@@ -298,7 +305,7 @@
           <button class="trial-card" type="button" data-screen-go="enroll" data-trial-go>
             <span class="trial-card__body">
               <span class="trial-card__t">Not sure yet? Try one Saturday</span>
-              <span class="trial-card__d">₱1,000 holds Session 1 — deducted in full if you continue. Refundable before the 4th meeting.</span>
+              <span class="trial-card__d">₱1,000 holds Session 1 — deducted in full if you continue. 50% refund before the 3rd session.</span>
             </span>
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><use href="#i-chev" /></svg>
           </button>
@@ -334,7 +341,7 @@
 
           <div class="refund-card" id="refundCard">
             <p class="refund-card__k">Money-back guarantee</p>
-            <p class="refund-card__t">Refundable before the fourth meeting</p>
+            <p class="refund-card__t">50% refund before the 3rd session</p>
             <p class="refund-card__b" id="refundBody"></p>
             <p class="refund-card__b" id="refundClaim"></p>
           </div>
@@ -506,7 +513,7 @@
 
               <label class="consent" for="f-consent">
                 <input type="checkbox" id="f-consent" required />
-                <span>I understand this records our intent to enroll, nothing is charged here, a registrar will call to confirm, and the term is refundable only before the fourth meeting. <span class="req">*</span></span>
+                <span>I understand this records our intent to enroll, nothing is charged here, a registrar will call to confirm, and a withdrawal before the 3rd session is refunded at 50%. <span class="req">*</span></span>
               </label>
 
               <div class="honeypot" aria-hidden="true">
@@ -538,7 +545,7 @@
       <section class="screen" id="screen-help" data-screen="help" aria-labelledby="helpTitle" hidden>
         <div class="pad pad--top">
           <h1 class="screen-title" id="helpTitle">Questions</h1>
-          <p class="screen-lede">The eight things families ask us most.</p>
+          <p class="screen-lede" id="faqLede">The questions families ask us most.</p>
 
           <!-- The phone comes first: for this audience the call is the
                conversion, and a tap-to-dial beats a form every time. -->
@@ -680,8 +687,9 @@
        Saturdays, 9:00 am – 12:00 pm, face to face in Baguio — 3rd Level, 237 Avenue by GAV Bldg.,
        Upper Bonifacio St., Holy Ghost Proper.</p>
     <p><b>₱4,420 per term</b> (early bird, pay by December 15, 2026) · regular ₱5,200.</p>
-    <p><b>Refundable before the fourth meeting.</b> Withdraw in the first three Saturdays and we
-       refund the sessions you have not used; from the fourth meeting on the term is non-refundable.</p>
+    <p><b>Refunds are only allowed before the 3rd session, and 50% of the tuition paid is returned.</b>
+       The other half covers the operational costs already committed for the term. On or after the
+       3rd session, the term is non-refundable.</p>
 
     <h2>The four terms</h2>
     <table>
@@ -706,10 +714,12 @@
     <p>One promo per student — discounts do not stack.</p>
 
     <h2>Refunds</h2>
-    <p>Refunds are applicable only before the fourth meeting. Withdraw in writing and we refund the
-       sessions not yet attended at the ₱650 per-session rate, waiving any promotional discount on
-       those sessions. From the fourth meeting on, no refund is due. The First-Session Test Drive
-       follows the same rule, less the non-refundable ₱350 administrative slot fee.</p>
+    <p>Refunds are only allowed before the 3rd session, and 50% of the tuition paid is returned.
+       Withdraw in writing and tuition is recomputed at the ₱650 per-session base rate with any
+       promotional discount waived, then half of that figure is refunded. The remaining half covers
+       the operational costs already incurred for the term. On or after the 3rd session, no refund
+       is due. The First-Session Test Drive follows the same rule, less the non-refundable ₱350
+       administrative slot fee.</p>
 
     <h2>For inquiries</h2>
     <p>Call <a href="tel:+639257874791">0925 787 4791</a> and look for Noelle Quitos or Jofel Valencia.

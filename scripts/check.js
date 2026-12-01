@@ -164,18 +164,26 @@ section('5. Refund policy, phone and registrar agree everywhere');
 
 const R = PROGRAM.refund;
 ok(
-  `Refund applies before the ${R.lastCoveredSession + 1}th meeting ("${R.headline}")`,
-  R.lastCoveredSession === 3
+  `Refund applies before the ${R.lastCoveredSession + 1}rd session ("${R.headline}")`,
+  R.lastCoveredSession === 2
 );
+ok(`Refund returns ${R.refundPercent}% of tuition`, R.refundPercent === 50);
 ok(
-  'Fees screen has a Money-Back Guarantee term carrying the refund body',
-  PROGRAM.promoTerms.some(
-    (t) => /Money-Back/i.test(t.title) && t.body === R.body
+  'Fees screen has a Refund Policy term carrying the refund body',
+  PROGRAM.promoTerms.some((t) => /Refund Policy/i.test(t.title) && t.body === R.body)
+);
+/* 50% is now the policy, so the contradiction check is the other way round:
+   nothing may promise a *full* refund, and no second withdrawal rule may
+   exist alongside this one. */
+ok(
+  'No clause promises a refund beyond the 50% policy',
+  !/full refund|100% refund|refund the sessions you have not used/i.test(
+    JSON.stringify(PROGRAM.promoTerms) + R.body + R.short + R.long
   )
 );
 ok(
-  'Only one withdrawal policy survives (no 50% / NON-refundable contradiction)',
-  !PROGRAM.promoTerms.some((t) => /50%|non-refundable 50|Dropout & Withdrawal/i.test(t.title + ' ' + t.body))
+  'Only one withdrawal policy exists',
+  PROGRAM.promoTerms.filter((t) => /refund|withdraw|dropout/i.test(t.title)).length === 1
 );
 
 /* A PH mobile is written 0925 787 4791 locally and +639257874791 for tel:.

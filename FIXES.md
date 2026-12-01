@@ -16,12 +16,14 @@ app, not estimated.
 | Price above the fold on Home | ❌ first `₱` at y=1155 | ✅ first cell of the facts strip |
 | Venue anywhere in the app UI | ❌ one grey footnote, ~1200px down | ✅ "Baguio · Holy Ghost" in the fold |
 | "No payment here" on Home | ❌ absent | ✅ under the button |
-| Refund policy | ❌ none | ✅ Home, Fees, FAQ, email, print |
+| Refund policy | ❌ none | ✅ 50% before the 3rd session, on 8 surfaces |
 | Phone number | ❌ `phone: ''` | ✅ tap-to-call, named registrars |
 | "See the fees" on a term | ❌ landed on Terms | ✅ lands on Fees |
 | Inquiries above the fold | ❌ none | ✅ number + both names under the CTA |
 | Email link | plain `mailto:` | ✅ prefilled subject + body |
 | Messenger | inside the Facebook page | ✅ own button, `m.me` |
+| Logo → Facebook | not a link | ✅ 44px target + outbound arrow |
+| FAQ refund entry | absent | ✅ first question in the list |
 | Test Drive reachable | ❌ inside a collapsed accordion | ✅ own card under the price |
 | Page weight (first load) | 823 KB | **~480 KB** (hero 131→49 KB) |
 | Tab label size | 9.5px | 10.5px |
@@ -75,28 +77,32 @@ places:
 
 ```js
 const refund = {
-  lastCoveredSession: 3,                       // sessions 1–3 = "before the 4th"
-  headline: 'Refundable before the fourth meeting',
-  short: 'Withdraw before the 4th meeting and we refund what you paid for the sessions you have not used.',
+  lastCoveredSession: 2,   // sessions 1 and 2 — "before the 3rd session"
+  refundPercent: 50,       // half the tuition comes back
+  headline: '50% refund before the 3rd session',
   …
 };
 ```
 
-**The rule:** refunds apply only before the fourth meeting. Withdraw in the first
-three Saturdays and the tuition for unattended sessions is refunded at the ₱650
-per-session rate, with any promotional discount on those sessions waived. From
-the fourth meeting on, the term is non-refundable. The ₱1,000 Test Drive follows
-the same rule, less the non-refundable ₱350 administrative slot fee.
+**The rule:** refunds are only allowed **before the 3rd session**, and **50% of
+the tuition paid** is returned. The other half is retained to cover the
+operational costs already committed for the term, which do not fall when a few
+seats empty. Any promotional discount is waived and tuition is recomputed at the
+₱650 per-session base rate before the 50% is applied — the same base-rate rule
+the printed terms used. On or after the 3rd session, no refund is due. The
+₱1,000 Test Drive follows the same rule, less the non-refundable ₱350
+administrative slot fee.
 
-Where it now appears: under the Home button · inside the Fees price card · a
-standalone card at the foot of Fees · the "Enrollment terms" accordion · the FAQ ·
-the family's confirmation email · the no-JS page · print.
+Where it appears: under the Home button · inside the Fees price card · a
+standalone card at the foot of Fees · the "Enrollment terms" accordion · **the
+first entry in the FAQ** · the family's confirmation email · the no-JS page ·
+print.
 
-**A contradiction was removed.** `promoTerms` previously carried a *Dropout &
-Withdrawal Policy* requiring a **non-refundable 50% (₱2,600)** on withdrawal
-before session 4 — which directly contradicts the new rule. It was replaced by a
-**Money-Back Guarantee** entry. `npm run check` now fails if a "50%" clause or a
-second withdrawal policy reappears.
+**Two contradictions were removed.** The printed terms previously carried a
+*Dropout & Withdrawal Policy* asking a non-refundable 50% (₱2,600) *in addition
+to* a refund, and an earlier draft of this document promised a full refund of
+unattended sessions. Neither survives. `npm run check` now fails if a clause
+promises more than the 50% policy, or if a second withdrawal rule appears.
 
 ## 4. The phone and the people
 
@@ -148,8 +154,13 @@ Body:    Hello CSDA, I'd like to ask about [topic].
 
 **Messenger is its own button** on the Help card, pointing at
 `https://m.me/CordilleraSchoolofDigitalArts` — Meta's short link, which hands
-off to the Messenger app when it is installed. The logo still opens the page,
-per the decision not to fire two tabs from one tap.
+off to the Messenger app when it is installed. The logo also opens the page
+directly; one tap cannot fire two tabs without the second being popup-blocked,
+so Messenger gets a real button instead of a silent second window.
+
+**The logo now looks like a link** — a small outbound arrow beside the mark,
+and a 44px hit area around it. Nothing about a logo normally says "tap me", so
+the affordance is explicit.
 
 ## 7. "See the fees" went to the wrong screen
 
@@ -215,6 +226,17 @@ First load went from **823 KB to ~480 KB**.
   countdown panels as bordered boxes rather than dark green washes.
 
 ---
+
+## Why the fixes were invisible
+
+Worth writing down: after the first pass the reviewer reported that the logo
+still did not open Facebook and the inquiries link was still missing — while
+both verified green locally. The cause was not the code. Everything from the
+first pass lived on a **branch with no pull request**, so `main` — and therefore
+the deployed site and the preview the reviewer was looking at — still ran the
+previous build. Three rounds of fixes were invisible for the same reason.
+
+A change that is not merged is not shipped. Merge before asking anyone to look.
 
 ## Verified
 

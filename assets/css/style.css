@@ -217,12 +217,26 @@ p:last-child {
   flex: none;
   display: flex;
   align-items: center;
+  gap: 4px;
   margin: -11px -6px -11px -8px;
   padding: 11px 6px 11px 8px;
   border-radius: 10px;
-  color: inherit;
+  color: var(--green);
   text-decoration: none;
   transition: background 0.15s;
+}
+
+/* A small outbound arrow: the logo is a link to Facebook, and nothing about
+   a logo normally says "tap me". */
+.app-bar__home-out {
+  flex: none;
+  opacity: 0.42;
+  transition: opacity 0.15s;
+}
+
+.app-bar__home:hover .app-bar__home-out,
+.app-bar__home:focus-visible .app-bar__home-out {
+  opacity: 0.9;
 }
 
 .app-bar__home:hover {
@@ -754,9 +768,9 @@ p:last-child {
 
 @media (max-height: 700px) and (max-width: 699px) {
   .inquiry {
-    padding: 9px 12px;
-    min-height: 50px;
-    margin-bottom: 14px;
+    padding: 7px 11px;
+    min-height: 46px;
+    margin-bottom: 10px;
   }
 
   .inquiry__ico {
@@ -3628,7 +3642,7 @@ details.session[open] .session__plus::after {
   .hero__art {
     /* Crop from the top rather than scaling: the ribbon's subject sits high,
        so a shorter box keeps the girl and the book, not the sky. */
-    height: 132px;
+    height: 96px;
     object-fit: cover;
     object-position: center 22%;
   }
@@ -3651,15 +3665,20 @@ details.session[open] .session__plus::after {
   }
 
   .hero__chips {
-    margin-top: 8px;
+    margin-top: 7px;
   }
 
   .stat-grid--facts {
-    margin: 10px 0 10px;
+    margin: 7px 0;
   }
 
   .stat-grid--facts .stat {
-    padding: 8px 10px;
+    padding: 6px 9px;
+  }
+
+  /* The strip's second line is the least load-bearing text on the screen. */
+  .stat-grid--facts .stat span {
+    margin-top: 1px;
   }
 
   .stat-grid--facts .stat b {

@@ -77,31 +77,39 @@
     who: 'Grades 4–10'
   };
 
-  /* ── Money-back guarantee ───────────────────────────────────────────────
-     One sentence, one number, in one place. `lastCoveredSession` is the last
-     meeting a refund still applies to: withdrawing before the 4th meeting
-     (i.e. sessions 1–3) is refundable; from the 4th meeting on it is not.
-     Change the number here and every screen, email and FAQ follows.
+  /* ── Refund policy ──────────────────────────────────────────────────────
+     Two numbers, one place. `lastCoveredSession` is the last meeting a
+     withdrawal can still be refunded from: withdrawing *before the 3rd
+     session* (i.e. after sessions 1 or 2) qualifies; on or after the 3rd
+     session it does not. `refundPercent` is what comes back — half the
+     tuition, because the missed seats still carry the term's fixed costs.
+     Change either number here and every screen, email and FAQ follows.
      ──────────────────────────────────────────────────────────────────── */
   const refund = {
-    title: 'Money-back guarantee',
-    lastCoveredSession: 3, // sessions 1, 2 and 3 — "before the fourth meeting"
-    headline: 'Refundable before the fourth meeting',
-    short: 'Withdraw before the 4th meeting and we refund what you paid for the sessions you have not used.',
+    title: 'Refund policy',
+    lastCoveredSession: 2, // sessions 1 and 2 — "before the 3rd session"
+    refundPercent: 50,
+    headline: '50% refund before the 3rd session',
+    short:
+      'Withdraw before the 3rd session and we refund 50% of the tuition paid. ' +
+      'From the 3rd session onward, the term is non-refundable.',
     body:
-      'If your child withdraws before the fourth meeting, CSDA refunds the tuition for every ' +
-      'session not yet attended. The refund is worked out at the ₱650 per-session rate, and any ' +
-      'promotional discount on the remaining sessions is waived. From the fourth meeting onward ' +
-      'the term is non-refundable. The ₱1,000 First-Session Test Drive is refundable in the same ' +
-      'way, less the ₱350 administrative slot fee.',
+      'Refunds are only allowed before the 3rd session, and cover 50% of the tuition paid. The ' +
+      'remaining 50% covers the costs already committed for the term — trainers, materials and ' +
+      'the classroom — which do not fall when a few seats empty. Any promotional discount is ' +
+      'waived and the tuition is recomputed at the ₱650 per-session base rate before the 50% is ' +
+      'applied. From the 3rd session onward, no refund is due. The ₱1,000 First-Session Test ' +
+      'Drive follows the same rule, less the non-refundable ₱350 administrative slot fee.',
     long:
-      'Refunds are applicable only before the fourth meeting. Withdraw in writing — by phone, ' +
-      'email or Messenger — and we compute the refund at the ₱650 per-session base rate for the ' +
-      'sessions not yet attended, waiving any promotional discount on those sessions. From the ' +
-      'fourth meeting on, no refund is due. Test Drive reservations follow the same rule, less ' +
-      'the non-refundable ₱350 administrative slot fee.',
+      'Refunds are only allowed before the 3rd session, and 50% of the tuition paid is returned. ' +
+      'Withdraw in writing — by phone, email or Messenger. Tuition is recomputed at the ₱650 ' +
+      'per-session base rate with any promotional discount waived, and half of that figure is ' +
+      'refunded. The other half is retained to cover the operational costs already incurred for ' +
+      'the term, which do not shrink with the class. On or after the 3rd session, no refund is ' +
+      'due. Test Drive reservations follow the same rule, less the non-refundable ₱350 ' +
+      'administrative slot fee.',
     claim:
-      'To begin a refund, message us on Facebook or call the registrar who confirmed your seat.',
+      'To request a refund, call 0925 787 4791 and look for Noelle Quitos or Jofel Valencia, or message us on Messenger.',
     processingDays: 14
   };
 
@@ -424,7 +432,7 @@
         '₱350 serves as a non-refundable administrative slot fee.'
     },
     {
-      title: 'Money-Back Guarantee',
+      title: 'Refund Policy',
       body: refund.body
     },
     {

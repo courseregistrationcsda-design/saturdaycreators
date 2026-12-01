@@ -319,7 +319,7 @@
     const text =
       `${title} (${term.dates}) — Creative Digital Arts Program, Cordillera School of ` +
       `Digital Arts. Saturdays 9–12nn in Baguio. ${money(P.fees.earlyBird.price)} per term ` +
-      `while the early bird is open, refundable before the fourth meeting.`;
+      `while the early bird is open — with a 50% refund before the 3rd session.`;
 
     try {
       if (navigator.share) {
@@ -635,6 +635,13 @@
      HELP
      ══════════════════════════════════════════════════════════════════════ */
   const FAQ = [
+    /* The refund is the question with money attached, so it opens the list
+       rather than sitting seventh. The answer is generated from
+       PROGRAM.refund, so the policy has one source. */
+    {
+      q: 'What is the refund policy?',
+      a: P.refund.long
+    },
     {
       q: 'Is my child too young — or too old?',
       a: 'Term 1 is open to Juniors (8–11) and Teens (12 and up). Both run at the same time on the same Saturday morning, so a family with one of each does a single drop-off. The classes are taught simultaneously, not combined.'
@@ -654,10 +661,6 @@
     {
       q: 'Can we change our mind after the first session?',
       a: 'Yes — that is what the ₱1,000 First-Session Test Drive is for. If you enroll in a bundle afterwards, the full ₱1,000 comes off your balance. If you do not continue, ₱650 covers the attended session and ₱350 is a non-refundable administrative slot fee.'
-    },
-    {
-      q: 'What is your refund policy?',
-      a: P.refund.long
     },
     {
       q: 'We are not a homeschool family. Can we join?',
@@ -725,6 +728,9 @@
   }
 
   function renderFaq() {
+    const lede = $('#faqLede');
+    if (lede) lede.textContent = `The ${FAQ.length} questions families ask us most.`;
+
     $('#faqList').innerHTML = FAQ.map(
       (f, i) => `
       <details${i === 0 ? ' open' : ''}>

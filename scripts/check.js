@@ -497,6 +497,122 @@ ok('The late notice has its guard', guarded.has('notice'));
 ok('The term stack has its guard', guarded.has('stack'));
 ok('The screens have their guard', guarded.has('screen'));
 
+/* ── 12. The confirmation email and the absence slip ─────────────────── */
+section('12. The confirmation email carries what was chosen and what was computed');
+
+const { absenceSlip } = require('../lib/templates.js'); // studentConfirmation is required above
+
+const reg = {
+  reference: 'BCR-K4M2-9XQZ',
+  studentName: 'Mariel Bautista',
+  ageBracket: 'Juniors (8–11)',
+  age: '10',
+  grade: '5',
+  parentName: 'Maria Bautista',
+  parentPhone: '0917 123 4567',
+  parentEmail: 'maria.bautista@example.com',
+  studentEmail: 'mariel@example.com',
+  notes: 'Mild allergy to chalk dust.',
+  siblingName: '',
+  siblingGrade: '',
+  legacy: false,
+  quote: Quote.buildQuote({ planId: 'combo2', paymentPlanId: 'two', siblings: 0, testDrive: false }),
+  planId: 'combo2',
+  paymentPlanId: 'two',
+  submittedAt: 'Dec 1, 2026'
+};
+const mail = studentConfirmation(reg);
+const mailHtml = mail.html;
+const mailText = mail.text;
+
+ok('The confirmation renders', mailHtml.length > 5000);
+ok('It echoes what the parent selected', mailHtml.includes('WHAT YOU SELECTED') || mailHtml.includes('What you selected'));
+ok('It shows what was computed', /what we computed/i.test(mailHtml));
+ok('The name on the record appears', mailHtml.includes('Mariel Bautista'));
+ok('The mobile on the record appears', mailHtml.includes('0917 123 4567'));
+ok('The notes are carried through', mailHtml.includes('Mild allergy to chalk dust'));
+
+/* No raw markup anywhere — detailRow escaped a coloured figure in the first draft. */
+ok(
+  'No escaped markup leaks into the rendered email',
+  !/&lt;span|&lt;strong/.test(mailHtml) && !/<span style="color:#025e46[^>]*>&lt;/.test(mailHtml),
+  'found an escaped tag'
+);
+
+/* The arithmetic is the quote's, not a retyped figure. */
+ok('The total matches the quote', mailHtml.includes(Quote.peso(reg.quote.total)));
+ok('The list price matches', mailHtml.includes('10,400'));
+ok('The discount figure matches', mailHtml.includes('1,300'));
+ok(
+  'A 12.5% plan is not rounded to 13%',
+  mailHtml.includes('12.5%') && !mailHtml.includes('13% off'),
+  'percent shown: ' + (mailHtml.match(/\d+(\.\d)?% off/g) || ['none']).join(', ')
+);
+ok(
+  'The instalments match the quote',
+  reg.quote.parts.every((part) => mailHtml.includes(Quote.peso(part.amount)))
+);
+
+/* The four resources, blank in data, must degrade to a sentence. */
+['Class link', 'Software', 'Drive folder', 'Discord'].forEach((label) => {
+  ok(
+    `The ${label} row is present and never blank`,
+    mailHtml.includes(label) && /sent by your registrar/i.test(mailHtml)
+  );
+});
+ok(
+  'No placeholder URL is printed for an unset resource',
+  !/href="(?!https?:\/\/|mailto:|tel:)[^"]*"/.test(mailHtml)
+);
+
+/* The hotline must come from data, not be retyped. */
+ok('The hotline number is the one in data', mailHtml.includes(PROGRAM.school.phoneDisplay));
+ok('The hotline names the registrars', mailHtml.includes('Noelle Quitos') && mailHtml.includes('Jofel Valencia'));
+ok('The hotline carries a dialable link', mailHtml.includes('tel:+639257874791'));
+ok('The hotline carries the inbox', mailHtml.includes(PROGRAM.school.email));
+ok('The hotline carries Messenger', mailHtml.includes(PROGRAM.school.messenger));
+
+/* The plain-text twin must agree with the HTML. */
+ok('The plain-text twin carries the total', mailText.includes(Quote.peso(reg.quote.total)));
+ok('The plain-text twin carries the hotline', mailText.includes(PROGRAM.school.phoneDisplay));
+ok('The plain-text twin carries the resources', /Class link:/.test(mailText));
+ok('The plain-text twin carries the absence route', /ABSENCE/.test(mailText));
+
+/* ── The absence slip ── */
+const slip = absenceSlip({
+  studentName: 'Mariel Bautista',
+  absenceDate: '2027-01-16',
+  reason: 'Fever',
+  studentEmail: 'maria.bautista@example.com',
+  reference: 'BCR-K4M2-9XQZ',
+  classOf: 'Term 1 · Creative Writing · January 16, 2027',
+  submittedAt: 'Dec 1, 2026'
+});
+
+ok('The absence slip renders both copies', !!slip.school.html && !!slip.family.html);
+ok('The slip has its own reference prefix', /^BCA-/.test(slip.reference), slip.reference);
+ok('The slip names the student and the date', slip.school.html.includes('Mariel Bautista') && slip.school.html.includes('January 16, 2027'));
+ok('The slip carries the reason', slip.school.html.includes('Fever'));
+ok(
+  'The family copy promises recorded sessions',
+  /recorded/i.test(slip.family.html) && /posted online/i.test(slip.family.html)
+);
+ok(
+  'The slip links the date back to its term',
+  slip.school.html.includes('Creative Writing')
+);
+
+/* The date rule: only a real class Saturday. */
+function isClassDay(dateISO) {
+  const d = new Date(dateISO + 'T00:00:00Z');
+  if (d.getUTCDay() !== 6) return false;
+  return PROGRAM.terms.some((t) => Quote.calendar(t.n).dates.includes(dateISO));
+}
+ok('A real class Saturday is accepted', isClassDay('2027-01-16'));
+ok('A Wednesday is rejected', !isClassDay('2027-01-13'));
+ok('A skipped week is rejected', !isClassDay('2027-04-03'));
+ok('A mid-term break is rejected', !isClassDay('2027-02-27'));
+
 /* ── Result ──────────────────────────────────────────────────────────── */
 console.log('');
 if (failures) {

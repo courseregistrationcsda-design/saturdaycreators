@@ -679,6 +679,90 @@ p:last-child {
 /* ── "For inquiries, call …" ────────────────────────────────────────────
    The one block that must never be hunted for. It states the number and the
    two people to ask for, and the whole card is the tap target. */
+/* A select must match the text inputs around it. Left unstyled it keeps the
+   browser chrome and looks like a different form. */
+.slip__form select {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 34px 10px 13px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: var(--white)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%234a3b41' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat right 12px center;
+  font: 500 14px/1.4 var(--sans);
+  color: var(--ink);
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.slip__form select:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 1px;
+}
+
+/* ── The absence slip ──────────────────────────────────────────────────────
+   On Help, above the FAQ. Three required fields and an optional email, plus
+   one line of assurance about recorded sessions. Uses the pool form's field
+   shell so the two forms behave identically.
+   ───────────────────────────────────────────────────────────────────────── */
+.slip {
+  margin: 0 0 18px;
+  padding: 16px;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--line-strong);
+  background: var(--cream);
+}
+
+.slip__head {
+  margin: 0 0 14px;
+}
+
+.slip__title {
+  margin: 0 0 5px;
+  font: 800 18px/1.2 var(--display);
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.slip__lede {
+  margin: 0;
+  font: 500 12.5px/1.55 var(--sans);
+  color: var(--body);
+}
+
+.slip__form {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.slip__opt {
+  font: 500 11px/1 var(--sans);
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--muted);
+}
+
+.slip__assure {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 2px 0 0;
+  padding: 9px 11px;
+  border-radius: var(--r-sm);
+  background: var(--green-soft);
+  font: 500 12px/1.5 var(--sans);
+  color: var(--green-deep);
+}
+
+.slip__assure svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--green);
+}
+
+
 /* ── The late-enrollment notice ────────────────────────────────────────────
    Shown for the 7 days before a term's first session, then gone. One line,
    the whole row is the button, and the copy is deliberately terse: the
@@ -3588,6 +3672,18 @@ details.session[open] .session__plus::after {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   font-size: 12.5px;
+}
+
+/* The amber button — used only for an absence slip, so it reads as a
+   different task from the berry enrollment action. It must come after .btn,
+   which sets --bg, or the green default wins. */
+.btn--amber {
+  --bg: var(--amber);
+  --fg: #fff;
+}
+
+.btn--amber:hover {
+  --bg: #8f5303;
 }
 
 .pool__ok {

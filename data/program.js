@@ -461,6 +461,28 @@
     }
   ];
 
+  /* ── Where the student goes ─────────────────────────────────────────────
+     The standing resources that go out with every enrollment confirmation:
+     the class link, the software to install, the class Drive folder, the
+     Discord invite.
+
+     FIVE OF THESE ARE DELIBERATELY EMPTY. Set a value and it appears in the
+     email automatically; leave it `''` and the email says "sent by your
+     registrar" instead of printing a dead link. Never ship a placeholder URL.
+     ──────────────────────────────────────────────────────────────────── */
+  const resources = {
+    /* Video-call link for the live Saturday session. */
+    classLink: '',
+    /* Software the student needs installed before session 1. */
+    software: '',
+    /* The shared Drive folder for handouts and finished work. */
+    drive: '',
+    /* Discord server invite. */
+    discord: '',
+    /* Absence slips come back to the same inbox as enrollments. */
+    absenceEmail: ''
+  };
+
   /* ── Contact & promises ──────────────────────────────────────────────── */
   const facts = [
     'Nothing is charged on this page — enrollment is confirmed by email and by a phone call.',
@@ -479,6 +501,7 @@
     terms,
     fees,
     promoTerms,
+    resources,
     facts,
     /* Convenience: the term that is currently open (falls back to Term 1). */
     get activeTerm() {

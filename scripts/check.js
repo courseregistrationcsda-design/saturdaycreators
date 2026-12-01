@@ -257,8 +257,26 @@ const webpAlpha = (file) => {
   ok(`${file} keeps its alpha channel`, info.riff && info.webp && info.alpha === true, JSON.stringify(info));
 });
 
-/* ── 7. Promo clock ──────────────────────────────────────────────────── */
-section('7. The early-bird clock switches itself off');
+/* ── 7. Term artwork exists at every size the markup asks for ────────── */
+section('7. Term artwork is present at every size');
+
+const fs = require('fs');
+const root = require('path').join(__dirname, '..');
+
+PROGRAM.terms.forEach((t) => {
+  ['image', 'thumb', 'wide'].forEach((key) => {
+    const file = require('path').join(root, t[key]);
+    ok(
+      `Term ${t.n} ${key}: ${t[key].split('/').pop()}`,
+      fs.existsSync(file) && fs.statSync(file).size > 4000,
+      `${t[key]} missing or suspiciously small`
+    );
+  });
+  ok(`Term ${t.n} has a focal point for the crop`, /^center \d{1,3}%$/.test(t.focus || ''));
+});
+
+/* ── 8. Promo clock ──────────────────────────────────────────────────── */
+section('8. The early-bird clock switches itself off');
 
 ok('Open before December 15, 2026', Quote.earlyBirdOpen(new Date('2026-12-14T10:00:00+08:00')));
 ok('Closed on December 16, 2026', !Quote.earlyBirdOpen(new Date('2026-12-16T10:00:00+08:00')));

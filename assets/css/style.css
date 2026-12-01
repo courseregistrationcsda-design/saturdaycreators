@@ -706,6 +706,13 @@ p:last-child {
   border-color: rgba(179, 64, 10, 0.4);
 }
 
+/* `display: flex` above beats the browser's `[hidden] { display: none }`, so
+   an empty notice bar stayed on screen every day outside the 7-day window.
+   Restate it — this is trap #5 in UI-UX-SPEC.md and it bit again here. */
+.notice[hidden] {
+  display: none;
+}
+
 .notice__ico {
   display: grid;
   place-items: center;

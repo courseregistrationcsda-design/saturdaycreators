@@ -238,6 +238,29 @@ previous build. Three rounds of fixes were invisible for the same reason.
 
 A change that is not merged is not shipped. Merge before asking anyone to look.
 
+## The empty bar on Home
+
+A pale empty strip sat under *"50% refund before the 3rd session"* every day
+outside the 7-day late-enrollment window. The markup had `hidden`; the CSS did
+not honour it.
+
+```css
+.notice { display: flex; }   /* beats the browser's [hidden] { display: none } */
+```
+
+The browser's `[hidden] { display: none }` is a *default*, not a `!important`,
+so any class rule that sets `display` overrides it. The element stayed in the
+layout with no text in it — an empty rounded box, on the live site, for the 355
+days a year the notice has nothing to say.
+
+The fix is one rule, `.notice[hidden] { display: none }`. The real fix is
+`check.js` §11, which now scans `index.html` for every element carrying `hidden`,
+finds the class rules that set `display` on it, and fails when one lacks a guard.
+Verified by deleting the guard and watching the check fail.
+
+This is trap #5 in `UI-UX-SPEC.md`, written down after it bit the progress bars.
+It bit again. A rule in a document is advice; a rule in `check.js` is a gate.
+
 ## The enrollment clock
 
 A term used to be open because a boolean in `data/program.js` said `open: true`,

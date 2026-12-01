@@ -624,7 +624,7 @@ the phrase that lost this project three rounds.
 
 ## 19. The check suite
 
-`npm run check` — 104 assertions in 10 sections. It is the project's immune system.
+`npm run check` — 108 assertions in 11 sections. It is the project's immune system.
 Add a section for every new invariant, and never weaken an assertion to make it
 pass.
 
@@ -640,6 +640,7 @@ pass.
 | 8 | The pool email carries every field and a `+63` dial link |
 | 9 | The early-bird clock switches itself off after the deadline |
 | 10 | The enrollment clock — the 7-day window is exactly 7 days, session 3 closes the term, the next term is published on the day the previous closes, the early bird lasts 15 days, and no closed term is enrollable or poolable |
+| 11 | Every element carrying `hidden` that also gets a `display` from a class rule has a matching `[hidden]` guard |
 
 **Write the check when you write the feature.** A rule that is only in a doc
 will be broken; a rule in `check.js` cannot be.
@@ -657,9 +658,13 @@ full annotated list; these are the ones that recur.
   `min-width: 0` on the child and `flex: 0 0 auto; width: max-content` on the
   button.
 - `[hidden]` loses to `display: flex`. The browser default is overridden by any
-  `display` rule, so **restate it per component** — this repo uses
-  `.screen[hidden] { display: none }` and `.stack[hidden] { display: none }`.
-  A bare `[hidden]` rule is not enough once a block sets `display: flex`.
+  `display` rule, so **restate it per component** — `.screen[hidden]`,
+  `.stack[hidden]`, `.notice[hidden]`. A bare `[hidden]` rule is not enough.
+  **This bit twice.** The second time, a notice bar that only belongs on screen
+  for 7 days a year was visible all year, empty, on the live site — the first
+  thing the client noticed. `check.js` §11 now scans `index.html` for every
+  element carrying `hidden`, finds the class rules that set `display` on it, and
+  fails if any lacks a guard. Write that check the moment you write the element.
 - `height: 100%` needs a chain of real heights. Use `100dvh` and put
   `min-height: 0` on every flex ancestor of a scrolling pane.
 - A generic class (`.done`) collides with a progress bar. Namespace blocks.

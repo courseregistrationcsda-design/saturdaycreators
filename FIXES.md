@@ -254,6 +254,13 @@ Reading them turned up three things the assertions had missed:
   a coloured box with nothing saying what it was.
 - **`13%` against a `12.5%` plan** — fixed in the same pass as the confirmation.
 
+**They rebuild byte-identically.** Each sample used to get a freshly generated
+`BCP-`/`BCA-` reference, so running `node samples/build.js` changed the files
+even when no template had. A diff is only useful if it means something, so
+`poolNotification` and `absenceSlip` now accept a pinned code
+(`entry.reference`, `entry.referenceCode`) that only the sample builder passes.
+`check.js` §16 rebuilds them and compares checksums.
+
 ## The confirmation email became a working document
 
 The family's copy was a receipt: a reference number, a total and the eight

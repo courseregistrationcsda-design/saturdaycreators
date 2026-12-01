@@ -67,6 +67,7 @@ const pool = T.poolNotification({
   parentPhone: '0917 123 4567',
   parentEmail: 'maria.bautista@example.com',
   studentEmail: 'mariel@example.com',
+  reference: 'BCP-K4M2-9XQZ',
   submittedAt: 'Dec 1, 2026, 5:22 PM'
 });
 fs.writeFileSync(`${OUT}/2-pool-notification.html`, wrap({ ...pool, to: 'school inbox (horizonenrollments.csda@gmail.com)' }, 'school copy'));
@@ -78,6 +79,7 @@ const slip = T.absenceSlip({
   reason: 'Fever',
   studentEmail: 'maria.bautista@example.com',
   reference: 'BCR-K4M2-9XQZ',
+  referenceCode: 'BCA-K4M2-9XQZ',
   classOf: 'Term 1 · Creative Writing',
   submittedAt: 'Dec 1, 2026, 5:30 PM'
 });

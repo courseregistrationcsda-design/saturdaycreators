@@ -46,15 +46,21 @@ Until it is merged, the changes are on a side branch and Vercel will not publish
 
    | Name | Value |
    |---|---|
-   | `SMTP_USER` | `courseregistration.csda@gmail.com` |
+   | `SMTP_USER` | `horizonenrollments.csda@gmail.com` |
    | `SMTP_PASS` | the 16-character Google **app password** (see [EMAIL-SETUP.md](EMAIL-SETUP.md)) |
 
    Optional but recommended:
 
    | Name | Value |
    |---|---|
-   | `SCHOOL_EMAIL` | `courseregistration.csda@gmail.com` |
+   | `SCHOOL_EMAIL` | `horizonenrollments.csda@gmail.com` |
    | `ALLOWED_ORIGIN` | `https://saturdaycreators.vercel.app` |
+
+   > **`SMTP_USER` and `SCHOOL_EMAIL` are not the same setting.** `SMTP_USER` is the
+   > Gmail account that *sends* — it must be the account you made the app password
+   > for. `SCHOOL_EMAIL` is where the enrollment forms *arrive*; leave it out and
+   > they go to the same place. Keeping both on
+   > `horizonenrollments.csda@gmail.com` is the simple choice.
 
 5. Click **Deploy**. It takes about 30 seconds.
 

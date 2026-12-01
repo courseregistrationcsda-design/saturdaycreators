@@ -143,6 +143,19 @@
     e.preventDefault();
     const to = target.dataset.screenGo;
     go(to);
+
+    /* "Try one Saturday" on the Fees screen opens the wizard with the Test
+       Drive already switched on, so the choice is remembered rather than
+       asked for twice. It does not skip step 1: the student still has to be
+       named before anything else can be validated. */
+    if (target.hasAttribute('data-trial-go')) {
+      const box = $('#testDrive');
+      if (box && !box.checked) {
+        box.checked = true;
+        box.dispatchEvent(new Event('change', { bubbles: true }));
+        toast(`Test Drive selected — ${money(P.fees.firstSessionTestDrive)} for Session 1`);
+      }
+    }
   });
 
   $('#appBack').addEventListener('click', () => go('home'));
@@ -161,7 +174,12 @@
      ══════════════════════════════════════════════════════════════════════ */
   let lastFocus = null;
 
-  function openTerm(n) {
+  /* `moveFocus` is only true when the term was opened by a deliberate
+     interaction. On a cold deep link (#term-2 pasted or shared) there has been
+     no interaction, and focusing Back paints a focus ring on first load that
+     looks like a bug. The ring is still drawn for keyboard users, because that
+     path goes through a real click. */
+  function openTerm(n, moveFocus) {
     const term = P.terms.find((t) => t.n === n);
     if (!term) return;
 
@@ -208,12 +226,10 @@
         <button class="btn btn--berry" type="button" data-term-enroll>Reserve a seat in Term 1</button>
         <button class="btn btn--ghost" type="button" id="termFees">See the fees</button>`;
       cta.querySelector('[data-term-enroll]').addEventListener('click', () => {
-        closeStack();
-        go('enroll');
+        goFromStack('enroll');
       });
       cta.querySelector('#termFees').addEventListener('click', () => {
-        closeStack();
-        go('fees');
+        goFromStack('fees');
       });
       $('#tdNote').textContent = `${Q.longDate(cal.first)} – ${Q.longDate(cal.last)} · 8 Saturdays · 9:00 am – 12:00 pm.`;
     } else {
@@ -229,19 +245,20 @@
         </form>
         <button class="btn btn--ghost" type="button" data-term-enroll>Enroll in Term 1 instead</button>`;
       cta.querySelector('[data-term-enroll]').addEventListener('click', () => {
-        closeStack();
-        go('enroll');
+        goFromStack('enroll');
       });
       bindWaitlist(term);
       $('#tdNote').textContent = `Opens after Term ${term.n - 1}. ${Q.longDate(cal.first)} – ${Q.longDate(cal.last)}.`;
     }
+
+    sharingTerm = term.n;
 
     stack.hidden = false;
     stack.setAttribute('aria-hidden', 'false');
     stack.classList.remove('is-closing');
     $('#stackScroll').scrollTop = 0;
     state.stackOpen = true;
-    $('#stackBack').focus({ preventScroll: true });
+    if (moveFocus) $('#stackBack').focus({ preventScroll: true });
 
     try {
       history.pushState({ stack: n, screen: state.screen }, '', '#term-' + n);
@@ -267,7 +284,78 @@
     }
   }
 
+  /* "See the fees" and "Reserve a seat" sit inside the pushed term. Closing it
+     with `history.back()` queues a popstate that lands *after* the next screen
+     has been shown, and re-shows the screen we came from — which is why "See
+     the fees" used to land on Terms. Replace the term's history entry with the
+     destination instead: one entry, nothing left in flight. */
+  function goFromStack(screen) {
+    const stack = $('#stack');
+    stack.hidden = true;
+    stack.setAttribute('aria-hidden', 'true');
+    state.stackOpen = false;
+
+    show(screen, true); // fromPop: show() must not write its own entry
+    try {
+      history.replaceState({ screen }, '', '#' + screen);
+    } catch (error) {
+      /* file:// and some embedded webviews block history — never fatal. */
+    }
+  }
+
   $('#stackBack').addEventListener('click', () => closeStack());
+
+  /* ── Share one term ─────────────────────────────────────────────────────
+     A parent deciding with a partner sends the term they are looking at. The
+     native sheet is offered first, because on a phone that is the shortest
+     path to Messenger; the clipboard is the fallback, and reading the link
+     aloud is the last resort. */
+  let sharingTerm = null;
+  $('#shareTerm').addEventListener('click', async () => {
+    const n = sharingTerm;
+    const term = P.terms.find((t) => t.n === n) || P.activeTerm;
+    const url = `${location.origin}${location.pathname}#term-${term.n}`;
+    const title = `Term ${term.n} · ${term.title}`;
+    const text =
+      `${title} (${term.dates}) — Creative Digital Arts Program, Cordillera School of ` +
+      `Digital Arts. Saturdays 9–12nn in Baguio. ${money(P.fees.earlyBird.price)} per term ` +
+      `while the early bird is open — with a 50% refund before the 3rd session.`;
+
+    try {
+      if (navigator.share) {
+        await navigator.share({ title, text, url });
+        return;
+      }
+      throw new Error('no-share');
+    } catch (error) {
+      // A dismissed share sheet is not a failure worth reporting.
+      if (error && error.name === 'AbortError') return;
+      try {
+        await writeClipboard(url);
+        toast('Link copied — paste it in Messenger');
+      } catch (copyError) {
+        toast(url);
+      }
+    }
+  });
+
+  /** Clipboard with the old execCommand path for webviews that lack the API. */
+  async function writeClipboard(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      return;
+    }
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(area);
+    if (!ok) throw new Error('copy-failed');
+  }
 
   function bindWaitlist(term) {
     const form = $('#waitlistForm');
@@ -314,7 +402,28 @@
   /* ══════════════════════════════════════════════════════════════════════
      HOME + TERMS RENDERING
      ══════════════════════════════════════════════════════════════════════ */
+  /* ── At a glance ────────────────────────────────────────────────────────
+     The strip under the hero. Rendered rather than hard-coded so the price
+     follows the early-bird clock and the venue follows program.js. */
+  function renderFacts() {
+    const g = P.atAGlance;
+    const open = Q.earlyBirdOpen();
+
+    $('#factPrice').textContent = open ? money(P.fees.earlyBird.price) : money(P.fees.singleTerm);
+    $('#factWhen').textContent = g.when;
+    $('#factVenue').textContent = g.venue;
+    $('#factWho').textContent = g.who;
+  }
+
+  /* ── The refund, stated once in full on the Fees screen ───────────────── */
+  function renderRefund() {
+    const R = P.refund;
+    $('#refundBody').textContent = R.body;
+    $('#refundClaim').textContent = R.claim;
+  }
+
   function renderHome() {
+    renderFacts();
     $('#homeTerms').innerHTML = P.terms
       .map((t) => {
         const live = t.open ? '<span class="dot-live"><i></i>Open</span>' : '';
@@ -323,7 +432,8 @@
                 type="button" data-term="${t.n}" style="--tone:${t.accent};--soft:${t.accent}14"
                 aria-label="Term ${t.n}, ${t.title}, ${t.dates}. Open.">
           <span class="term-row__art">
-            <img src="${t.image}" alt="" width="768" height="1376" loading="lazy" decoding="async" />
+            <img src="${t.thumb}" srcset="${t.thumb} 320w, ${t.image} 768w" sizes="58px"
+                 alt="" width="768" height="1376" loading="lazy" decoding="async" />
             <span class="term-row__n">T${t.n}</span>
           </span>
           <span class="term-row__body">
@@ -357,7 +467,9 @@
               data-term="${t.n}" style="--tone:${t.accent};--soft:${t.accent}14"
               aria-label="Term ${t.n}, ${t.title}, ${t.dates}. Open.">
         <span class="term-card__art">
-          <img src="${t.image}" alt="" width="768" height="1376" loading="lazy" decoding="async" />
+          <img src="${t.thumb}" srcset="${t.thumb} 320w, ${t.image} 768w"
+                 sizes="(min-width: 520px) 440px, 92vw"
+                 alt="" width="768" height="1376" loading="lazy" decoding="async" />
           <span class="term-card__tab">Term ${t.n}</span>
           <span class="term-card__status ${t.open ? '' : 'term-card__status--soon'}">${t.open ? 'Now enrolling' : 'Coming soon'}</span>
         </span>
@@ -373,7 +485,7 @@
 
   document.addEventListener('click', (e) => {
     const trigger = e.target.closest('[data-term]');
-    if (trigger) openTerm(Number(trigger.dataset.term));
+    if (trigger) openTerm(Number(trigger.dataset.term), true);
   });
 
   /* ══════════════════════════════════════════════════════════════════════
@@ -391,6 +503,8 @@
     const F = P.fees;
     const eb = F.earlyBird;
     const open = Q.earlyBirdOpen();
+
+    renderRefund();
 
     $('#phTag').textContent = open ? `Early bird · 15% off` : `Regular rate`;
     $('#phNow').textContent = money(open ? eb.price : eb.regular);
@@ -493,12 +607,7 @@
       {
         t: 'Bring-a-friend',
         p: `${money(F.friendWalkIn.homeschooler)} + ${money(F.friendWalkIn.friend)}`,
-        b: `For the homeschooler, plus a non-homeschooler friend on the same day.`
-      },
-      {
-        t: 'First-session test drive',
-        p: money(F.firstSessionTestDrive),
-        b: 'Covers Session 1 and is deducted in full if you continue in a bundle.'
+        b: 'One Saturday, together: the homeschooler and a non-homeschooler friend.'
       }
     ]
       .map(
@@ -526,6 +635,13 @@
      HELP
      ══════════════════════════════════════════════════════════════════════ */
   const FAQ = [
+    /* The refund is the question with money attached, so it opens the list
+       rather than sitting seventh. The answer is generated from
+       PROGRAM.refund, so the policy has one source. */
+    {
+      q: 'What is the refund policy?',
+      a: P.refund.long
+    },
     {
       q: 'Is my child too young — or too old?',
       a: 'Term 1 is open to Juniors (8–11) and Teens (12 and up). Both run at the same time on the same Saturday morning, so a family with one of each does a single drop-off. The classes are taught simultaneously, not combined.'
@@ -556,7 +672,65 @@
     }
   ];
 
+  /* The contact card and the logo link are data, not markup: one phone
+     number, one Facebook page, in program.js. */
+  /** "Noelle Quitos or Jofel Valencia" — the people who answer the number. */
+  function contactNames() {
+    const names = (P.school.contacts || []).map((c) => c.name);
+    if (!names.length) return 'our registrar';
+    if (names.length === 1) return names[0];
+    return `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}`;
+  }
+
+  function renderContact() {
+    const S = P.school;
+    const tel = S.phoneDial || String(S.phoneDisplay || '').replace(/\s/g, '');
+    const who = `Look for ${contactNames()}`;
+
+    /* Every inquiry card points at the same number and the same two names. */
+    [$('#inquiryHome'), $('#inquiryHelp'), $('#contactPhone')].forEach((el) => {
+      if (el) el.href = `tel:${tel}`;
+    });
+
+    const phoneSlots = [$('#inquiryPhone'), $('#inquiryPhoneHelp'), $('#contactPhone')];
+    phoneSlots.forEach((el) => {
+      if (!el) return;
+      const target = el.tagName === 'A' ? $('span', el) || el : el;
+      target.textContent = S.phoneDisplay;
+    });
+
+    [$('.inquiry__who', $('#inquiryHome')), $('.inquiry__who', $('#inquiryHelp'))].forEach((el) => {
+      if (el) el.innerHTML = `<b>${who}</b>`;
+    });
+
+    const contactWho = $('#contactWho');
+    if (contactWho) contactWho.textContent = who;
+
+    /* A mailto: with a subject and a prompt body opens a draft rather than an
+       empty compose window, so the message is one line away from sending. */
+    const mail = $('#contactMail');
+    if (mail && S.email) {
+      const subject = 'Inquiry · Creative Digital Arts Program';
+      const body =
+        'Hello CSDA,\n\n' +
+        "I'd like to ask about [topic].\n\n" +
+        "Student's grade: \n" +
+        'Mobile: \n\n' +
+        'Thank you!';
+      mail.href = `mailto:${S.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      const text = $('#contactMailText');
+      if (text) text.textContent = S.email;
+    }
+
+    if (S.facebook) $('#logoLink').href = S.facebook;
+    const messenger = $('#contactMessenger');
+    if (messenger && S.messenger) messenger.href = S.messenger;
+  }
+
   function renderFaq() {
+    const lede = $('#faqLede');
+    if (lede) lede.textContent = `The ${FAQ.length} questions families ask us most.`;
+
     $('#faqList').innerHTML = FAQ.map(
       (f, i) => `
       <details${i === 0 ? ' open' : ''}>
@@ -723,6 +897,25 @@
     } else {
       save.hidden = true;
     }
+
+    /* Two children means the total roughly doubles. Show the arithmetic in
+       the bar itself, so the jump is explained at the moment it happens. */
+    const why = $('#totalBarWhy');
+    if (q.siblings > 0 && q.lines.length > 1) {
+      const first = q.lines[0];
+      const sib = q.lines[1];
+      why.hidden = false;
+      const each = sib.price !== undefined ? sib.price : sib.amount;
+      const base = first.price !== undefined ? first.price : first.amount;
+      why.innerHTML =
+        `<b>${money(base)}</b> for the first child + ` +
+        `<b>${money(each)}</b> × ${q.siblings} sibling${q.siblings > 1 ? 's' : ''}` +
+        (q.saving ? ' · one promo per student' : '');
+    } else {
+      why.hidden = true;
+      why.textContent = '';
+    }
+
     $('#legacyRow').hidden = !String(wizard.planId).startsWith('legacy');
   }
 
@@ -1050,6 +1243,7 @@
      BOOT
      ══════════════════════════════════════════════════════════════════════ */
   renderHome();
+  renderContact();
   renderPlans();
   renderPayments();
   renderFaq();
@@ -1058,17 +1252,37 @@
   refresh();
   setStep(1);
 
-  // Deep link: #fees, #terms, #term-3 …
-  const hash = location.hash.replace('#', '');
-  if (/^term-[1-4]$/.test(hash)) {
-    const n = Number(hash.split('-')[1]);
-    renderTermGridIfNeeded();
-    show('terms', true);
-    openTerm(n);
-  } else if (SCREENS[hash] && hash !== 'done') {
-    if (hash === 'fees') renderFeesIfNeeded();
-    show(hash, true);
+  /* ── Deep links: #fees, #terms, #term-3 ────────────────────────────────
+     Handled once at boot for a cold load, and again on every `hashchange`
+     so that a link shared into an already-open tab still lands. The share
+     button makes that the common case, not an edge case. */
+  function routeHash(hash) {
+    if (/^term-[1-4]$/.test(hash)) {
+      const n = Number(hash.split('-')[1]);
+      renderTermGridIfNeeded();
+      if (state.stackOpen) {
+        // Already on a term: swap it rather than stacking a second one.
+        closeStack(true);
+      }
+      show('terms', true);
+      openTerm(n);
+      return;
+    }
+    if (SCREENS[hash] && hash !== 'done') {
+      if (state.stackOpen) closeStack(true);
+      if (hash === 'fees') renderFeesIfNeeded();
+      show(hash, true);
+    }
   }
+
+  const bootHash = location.hash.replace('#', '');
+  if (bootHash) routeHash(bootHash);
+
+  window.addEventListener('hashchange', () => {
+    const hash = location.hash.replace('#', '');
+    if (!hash) return;
+    routeHash(hash);
+  });
 
   // Keep the shell honest when the on-screen keyboard opens on a phone.
   if (window.visualViewport) {

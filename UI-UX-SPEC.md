@@ -881,6 +881,104 @@ you were trying to avoid. List every scrolling container when you write this;
 If the site is shown inside an iframe (Vercel previews, dashboards, docs), `DENY`
 blanks it. Use `SAMEORIGIN` at most, or omit it.
 
+### 14. A short phone is shorter than your design
+
+The hero was 211px tall and looked right on a 390×844 phone. On a 375×667 the
+same hero is **37% of the visible band** and pushes the primary button 85px below
+the fold; on a 320×568 it is 139px below. The button a visitor came to press was
+not on the screen.
+
+Measure the fold, not the viewport. Fold height = viewport − app bar − tab bar:
+
+```js
+const fold = document.querySelector('.tabbar').getBoundingClientRect().top;
+const btn  = document.querySelector('.hero-cta').getBoundingClientRect();
+const visible = btn.bottom <= fold;   // this is the only number that matters
+```
+
+Then compress by *height*, not width — the width-based breakpoint never fires
+because the phone is not narrow, it is short:
+
+```css
+@media (max-height: 700px) and (max-width: 699px) { /* crop the art to shape */ }
+@media (max-height: 600px) and (max-width: 699px) { /* last 60px */ }
+```
+
+Two traps inside this trap. First, **a later `max-width` rule wins** — the
+generic `@media (max-width: 359px) { .hero__title { font-size: 23px } }` beat the
+short-phone rule and silently undid it. Put height queries *last*. Second, scope
+them to `max-width: 699px` as well, or a short desktop window crops the hero for
+no reason.
+
+Crop the artwork with `object-fit: cover` and an `object-position` that keeps the
+subject; do not scale it down, or the art becomes a stamp.
+
+### 15. A link that only works on a cold load
+
+The router read `location.hash` once, at boot, and then relied on `popstate`.
+That is correct for Back and for strangers arriving by URL — and wrong for
+anyone who pastes a link into a tab that already has the app open, which is
+exactly what happens when a share button exists. Add a `hashchange` listener
+that runs the same route function:
+
+```js
+function routeHash(hash) { /* #term-3 → push a term, else show a tab */ }
+if (location.hash) routeHash(location.hash.slice(1));
+window.addEventListener('hashchange', () => routeHash(location.hash.slice(1)));
+```
+
+Guard the `popstate` path so the two do not both fire and open the same term
+twice — `closeStack(true)` before `openTerm(n)` keeps it idempotent.
+
+### 16. `history.back()` then navigate = wrong screen
+
+A CTA inside the pushed overlay did the obvious thing:
+
+```js
+closeStack();   // calls history.back()
+go('fees');     // shows the destination
+```
+
+The screen flickered to Fees and then landed on **Terms** — the screen the user
+started from. `history.back()` is asynchronous: it queues a `popstate` that fires
+*after* `go()` has run, and the handler re-shows the entry it restored.
+
+Never pair a history pop with an immediate navigation. Replace the entry instead:
+
+```js
+function goFromStack(screen) {
+  stack.hidden = true;
+  state.stackOpen = false;
+  show(screen, true);              // fromPop: don't write a second entry
+  history.replaceState({ screen }, '', '#' + screen);
+}
+```
+
+This is the same family of bug as trap #10. If a navigation depends on a history
+event, assume the event arrives late.
+
+### 17. A focus ring on a page nobody has touched
+
+The pushed term view moved focus to the Back button so a keyboard user lands
+somewhere sensible. On a deliberate tap this is right and the ring is suppressed
+by `:focus-visible`.
+
+On a **cold deep link** — `#term-2` opened from a shared URL — there has been no
+interaction, so Chromium treats the programmatic focus as keyboard-ish and paints
+a 3px ring on Back the moment the page appears. It reads as a rendering bug.
+
+Focus management should follow intent, not just correctness:
+
+```js
+function openTerm(n, moveFocus) { … if (moveFocus) $('#stackBack').focus(…) }
+
+openTerm(n, true);        // from a click — move focus, keyboard users need it
+openTerm(n, false);       // from a deep link — leave focus alone
+```
+
+Do not "fix" this by removing the focus call; that breaks keyboard navigation
+into the pushed view. Pass the intent down.
+
 ---
 
 ## 13. Porting checklist

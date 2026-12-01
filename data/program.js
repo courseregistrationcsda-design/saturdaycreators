@@ -24,11 +24,26 @@
     short: 'CSDA',
     tagline: 'Skill Builder?',
     email: 'horizonenrollments.csda@gmail.com',
-    phone: '', // add e.g. '+63 917 000 0000' and it appears in the footer
+    /* Shown as `phoneDisplay`, dialled as `phoneDial` — the display string has
+       spaces the tel: URI cannot carry. */
+    phone: '0925 787 4791',
+    phoneDisplay: '0925 787 4791',
+    phoneDial: '+639257874791',
+    /* The people who answer that number. */
+    contacts: [
+      { name: 'Noelle Quitos', role: 'Registrar' },
+      { name: 'Jofel Valencia', role: 'Registrar' }
+    ],
     address:
       '3rd Level, 237 Avenue by GAV Bldg., Upper Bonifacio St., Holy Ghost Proper, Baguio 2600',
+    /* The logo opens the Facebook page; the Messenger button opens a chat
+       directly. `m.me/<page>` is Meta's documented Messenger short link and
+       hands off to the Messenger app when it is installed. */
+    facebook: 'https://www.facebook.com/CordilleraSchoolofDigitalArts',
+    messenger: 'https://m.me/CordilleraSchoolofDigitalArts',
     partners: ['DTI', 'SSF'], // shown quietly in the footer
-    logo: '/assets/csda-logo.webp'
+    logo: '/assets/csda-logo-260.webp',
+    logoWide: '/assets/csda-logo.webp'
   };
 
   const program = {
@@ -47,6 +62,55 @@
     time: '9:00 am – 12:00 pm',
     weekday: 'Saturdays',
     academyHours: '3 hours, one Saturday morning a week'
+  };
+
+  /* ── At a glance ────────────────────────────────────────────────────────
+     The four answers an impatient visitor needs before they scroll: how much,
+     when, where, and for whom. Home renders this as one strip directly under
+     the hero, so nothing here may be more than a dozen words.
+     `venue` is the short form; `school.address` is the full postal address.
+     ──────────────────────────────────────────────────────────────────── */
+  const atAGlance = {
+    price: '₱4,420 / term', // overwritten at runtime when the early bird closes
+    when: 'Sat · 9–12nn',
+    venue: 'Baguio · Holy Ghost',
+    who: 'Grades 4–10'
+  };
+
+  /* ── Refund policy ──────────────────────────────────────────────────────
+     Two numbers, one place. `lastCoveredSession` is the last meeting a
+     withdrawal can still be refunded from: withdrawing *before the 3rd
+     session* (i.e. after sessions 1 or 2) qualifies; on or after the 3rd
+     session it does not. `refundPercent` is what comes back — half the
+     tuition, because the missed seats still carry the term's fixed costs.
+     Change either number here and every screen, email and FAQ follows.
+     ──────────────────────────────────────────────────────────────────── */
+  const refund = {
+    title: 'Refund policy',
+    lastCoveredSession: 2, // sessions 1 and 2 — "before the 3rd session"
+    refundPercent: 50,
+    headline: '50% refund before the 3rd session',
+    short:
+      'Withdraw before the 3rd session and we refund 50% of the tuition paid. ' +
+      'From the 3rd session onward, the term is non-refundable.',
+    body:
+      'Refunds are only allowed before the 3rd session, and cover 50% of the tuition paid. The ' +
+      'remaining 50% covers the costs already committed for the term — trainers, materials and ' +
+      'the classroom — which do not fall when a few seats empty. Any promotional discount is ' +
+      'waived and the tuition is recomputed at the ₱650 per-session base rate before the 50% is ' +
+      'applied. From the 3rd session onward, no refund is due. The ₱1,000 First-Session Test ' +
+      'Drive follows the same rule, less the non-refundable ₱350 administrative slot fee.',
+    long:
+      'Refunds are only allowed before the 3rd session, and 50% of the tuition paid is returned. ' +
+      'Withdraw in writing — by phone, email or Messenger. Tuition is recomputed at the ₱650 ' +
+      'per-session base rate with any promotional discount waived, and half of that figure is ' +
+      'refunded. The other half is retained to cover the operational costs already incurred for ' +
+      'the term, which do not shrink with the class. On or after the 3rd session, no refund is ' +
+      'due. Test Drive reservations follow the same rule, less the non-refundable ₱350 ' +
+      'administrative slot fee.',
+    claim:
+      'To request a refund, call 0925 787 4791 and look for Noelle Quitos or Jofel Valencia, or message us on Messenger.',
+    processingDays: 14
   };
 
   /* ── Sessions, per term ─────────────────────────────────────────────── */
@@ -88,6 +152,7 @@
       color: 'berry',
       accent: '#990340',
       image: '/assets/term-1.webp',
+      thumb: '/assets/term-1-320.webp', // 320w for the 58px home row
       blurb:
         'Find your voice on paper: write real stories, keep an illustrated journal, and ' +
         'finish the term with a zine you made by hand.',
@@ -140,6 +205,7 @@
       color: 'ember',
       accent: '#b3400a',
       image: '/assets/term-2.webp',
+      thumb: '/assets/term-2-320.webp', // 320w for the 58px home row
       blurb:
         'Learn to paint: colour theory that actually helps, brush control, and a small body of ' +
         'work that hangs together — then show it in the class gallery.',
@@ -192,6 +258,7 @@
       color: 'amber',
       accent: '#ad6704',
       image: '/assets/term-3.webp',
+      thumb: '/assets/term-3-320.webp', // 320w for the 58px home row
       blurb:
         'Build a world and the book that holds it: characters, environments, sequential art, ' +
         'and a story bible you can keep writing into.',
@@ -244,6 +311,7 @@
       color: 'teal',
       accent: '#0f93a6',
       image: '/assets/term-4.webp',
+      thumb: '/assets/term-4-320.webp', // 320w for the 58px home row
       blurb:
         'Design it for real: layouts, type and covers, then bring the whole year together in a ' +
         'graduation show your family is invited to.',
@@ -364,12 +432,8 @@
         '₱350 serves as a non-refundable administrative slot fee.'
     },
     {
-      title: 'Dropout & Withdrawal Policy',
-      body:
-        'If a student drops out before the 4th session, they are required to pay a non-refundable ' +
-        '50% of the total regular term fee (₱2,600) — with all promotional discounts waived and ' +
-        'tuition recomputed at the ₱650 per session base rate. Dropouts on or after the 4th ' +
-        'session forfeit any refund or balance adjustment.'
+      title: 'Refund Policy',
+      body: refund.body
     },
     {
       title: 'Attendance & Missed Sessions',
@@ -396,6 +460,8 @@
   return {
     school,
     program,
+    atAGlance,
+    refund,
     sessionsPerTerm,
     holidays,
     terms,

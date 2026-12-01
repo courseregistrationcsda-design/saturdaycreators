@@ -162,6 +162,9 @@ Editing the account number in `data/program.js` updates every surface and
   the porting checklist.
 - **[UX-REVIEW.md](UX-REVIEW.md)** — ten impatient personas and what they found.
 - **[FIXES.md](FIXES.md)** — every change and the complaint that caused it.
+- **[CONTACTS-AND-PAYMENT.md](CONTACTS-AND-PAYMENT.md)** — the two registrars and
+  their numbers, the reply-to address, and what to do when a payment
+  screenshot arrives.
 - **[DEPLOY.md](DEPLOY.md)** — put it online in about ten minutes, entirely in the browser.
 - **[GITHUB-GUIDE.md](GITHUB-GUIDE.md)** — what a repo, a branch and a commit are, in plain language.
 - **[EMAIL-SETUP.md](EMAIL-SETUP.md)** — the Gmail app password, step by step.

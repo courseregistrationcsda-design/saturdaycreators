@@ -237,8 +237,28 @@ ok(
 );
 ok('Family email has a tap-to-call link', familyMail.html.includes(`tel:${PROGRAM.school.phoneDial}`));
 
-/* ── 6. Promo clock ──────────────────────────────────────────────────── */
-section('6. The early-bird clock switches itself off');
+/* ── 6. Brand assets keep their transparency ─────────────────────────── */
+section('6. The logo keeps its alpha channel');
+
+/* The mark is cut out of the paper. Re-saving it with .convert('RGB') flattens
+   the transparent surround to black and puts a dark box in the app bar — which
+   is what happened once already. */
+const webpAlpha = (file) => {
+  const buf = require('fs').readFileSync(require('path').join(__dirname, '..', file));
+  const riff = buf.toString('ascii', 0, 4) === 'RIFF';
+  const webp = buf.toString('ascii', 8, 12) === 'WEBP';
+  const at = buf.indexOf('VP8X');
+  if (at === -1) return { riff, webp, alpha: null };
+  return { riff, webp, alpha: Boolean(buf[at + 8] & 0x10) };
+};
+
+['/assets/csda-logo-260.webp', '/assets/csda-logo.webp'].forEach((file) => {
+  const info = webpAlpha(file);
+  ok(`${file} keeps its alpha channel`, info.riff && info.webp && info.alpha === true, JSON.stringify(info));
+});
+
+/* ── 7. Promo clock ──────────────────────────────────────────────────── */
+section('7. The early-bird clock switches itself off');
 
 ok('Open before December 15, 2026', Quote.earlyBirdOpen(new Date('2026-12-14T10:00:00+08:00')));
 ok('Closed on December 16, 2026', !Quote.earlyBirdOpen(new Date('2026-12-16T10:00:00+08:00')));

@@ -957,7 +957,33 @@ function goFromStack(screen) {
 This is the same family of bug as trap #10. If a navigation depends on a history
 event, assume the event arrives late.
 
-### 17. A focus ring on a page nobody has touched
+### 17. `convert('RGB')` silently deletes transparency
+
+Scaling the logo down with PIL threw away its alpha channel:
+
+```python
+im = Image.open('csda-logo.webp').convert('RGB')   # ← the bug
+im.resize((260, 70)).save('csda-logo-260.webp')
+```
+
+The mark is cut out of the paper, so "transparent" was flattened to **black**,
+and the app bar showed the logo inside a dark box. Nothing in the CSS was
+wrong, and the original file was fine — only the derived size was damaged.
+
+Resize in the mode that carries alpha, and trim the transparent padding first so
+the mark actually fills its slot:
+
+```python
+src = Image.open(path).convert('RGBA')
+trimmed = src.crop(src.getchannel('A').getbbox())
+trimmed.resize((260, 70), Image.LANCZOS).save(out, 'WEBP', quality=92, method=6)
+```
+
+Verify the alpha flag survives the WebP encode — `VP8X` byte 8, bit `0x10` —
+because that is the thing that actually broke, and it is invisible in code
+review. `npm run check` now asserts it for both logo sizes.
+
+### 18. A focus ring on a page nobody has touched
 
 The pushed term view moved focus to the Back button so a keyboard user lands
 somewhere sensible. On a deliberate tap this is right and the ring is suppressed

@@ -238,6 +238,19 @@ previous build. Three rounds of fixes were invisible for the same reason.
 
 A change that is not merged is not shipped. Merge before asking anyone to look.
 
+## The logo lost its transparency
+
+Deriving a 260px logo from the 1200px original, I ran `.convert('RGB')` before
+resizing. The mark is cut out of the paper, so that flattened the transparent
+surround to **black** — the app bar showed the logo sitting in a dark box, with
+its colour reading as "changed".
+
+The original asset was never touched. The derived `csda-logo-260.webp` is
+regenerated as `RGBA`, trimmed of its transparent padding first so the mark
+fills the 74×22 slot, and re-encoded as WebP with its alpha flag intact (11 KB).
+The link behaviour, the 44px hit area and the outbound arrow are unchanged.
+`npm run check` now reads the WebP header and fails if either logo loses alpha.
+
 ## Verified
 
 - `npm run check` — green, and now **also** asserts the refund wording, the

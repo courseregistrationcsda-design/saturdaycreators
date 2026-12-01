@@ -203,6 +203,38 @@ ok(
   PROGRAM.school.contacts.length >= 2 &&
     PROGRAM.school.contacts.every((c) => c.name && c.name.split(' ').length >= 2)
 );
+
+/* Each caller reaches the person they asked for. The school used to publish
+   one number for both registrars; a parent who asked for Noelle got "she is
+   not here" and rang off. */
+const byName = (n) => PROGRAM.school.contacts.find((c) => c.name.startsWith(n));
+ok(
+  'Noelle has her own number',
+  byName('Noelle') && byName('Noelle').phone === '0956 5977 279',
+  byName('Noelle') && byName('Noelle').phone
+);
+ok(
+  'Jofel keeps the main line',
+  byName('Jofel') && byName('Jofel').phone === PROGRAM.school.phoneDisplay,
+  byName('Jofel') && byName('Jofel').phone
+);
+ok(
+  'The two registrars have different numbers',
+  byName('Noelle').phone !== byName('Jofel').phone
+);
+ok(
+  'Every registrar number dials itself',
+  PROGRAM.school.contacts.every((c) => {
+    const l = String(c.phone || '').replace(/\D/g, '').replace(/^0/, '');
+    const d = String(c.phoneDial || '').replace(/\D/g, '').replace(/^63/, '');
+    return l === d && l.length === 10 && String(c.phoneDial).startsWith('+63');
+  }),
+  'a phone/phoneDial pair disagrees'
+);
+ok(
+  'The main line is one of the registrars, not a stray third number',
+  PROGRAM.school.contacts.some((c) => c.phone === PROGRAM.school.phoneDisplay)
+);
 ok(
   'Facebook page link is the school page',
   /^https:\/\/www\.facebook\.com\/CordilleraSchoolofDigitalArts/.test(PROGRAM.school.facebook)
@@ -569,6 +601,22 @@ ok(
 ok('The hotline number is the one in data', mailHtml.includes(PROGRAM.school.phoneDisplay));
 ok('The hotline names the registrars', mailHtml.includes('Noelle Quitos') && mailHtml.includes('Jofel Valencia'));
 ok('The hotline carries a dialable link', mailHtml.includes('tel:+639257874791'));
+
+/* Both registrars, both dialable. A name without its own number sends the
+   parent back to the person they did not ask for. */
+PROGRAM.school.contacts.forEach((c) => {
+  ok(
+    `The hotline carries a dial link for ${c.name}`,
+    mailHtml.includes(`tel:${c.phoneDial}`) && mailHtml.includes(c.phone),
+    `${c.phoneDial} missing`
+  );
+});
+ok(
+  'The plain-text hotline pairs each name with its number',
+  mailText.includes(`Noelle Quitos on 0956 5977 279`) &&
+    mailText.includes(`Jofel Valencia on ${PROGRAM.school.phoneDisplay}`),
+  'a name is printed without its number'
+);
 ok('The hotline carries the inbox', mailHtml.includes(PROGRAM.school.email));
 ok('The hotline carries Messenger', mailHtml.includes(PROGRAM.school.messenger));
 
@@ -791,10 +839,16 @@ const digest = () =>
     .map((f) => crypto.createHash('sha1').update(fs.readFileSync(path.join(ROOT, 'samples', f))).digest('hex'))
     .join('|');
 
+/* Build twice here rather than comparing against whatever is on disk: this
+   assertion is about reproducibility, not staleness. §14 owns staleness. */
+const buildSamples = () =>
+  require('child_process').execFileSync(process.execPath, [path.join(ROOT, 'samples', 'build.js')], {
+    stdio: 'ignore'
+  });
+
+buildSamples();
 const before = digest();
-require('child_process').execFileSync(process.execPath, [path.join(ROOT, 'samples', 'build.js')], {
-  stdio: 'ignore'
-});
+buildSamples();
 const after = digest();
 
 ok('A rebuild is byte-identical', before === after, 'build.js still emits random values');

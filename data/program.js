@@ -24,15 +24,29 @@
     short: 'CSDA',
     tagline: 'Skill Builder?',
     email: 'horizonenrollments.csda@gmail.com',
-    /* Shown as `phoneDisplay`, dialled as `phoneDial` — the display string has
-       spaces the tel: URI cannot carry. */
+    /* The main line. Shown as `phoneDisplay`, dialled as `phoneDial` — the
+       display string has spaces the tel: URI cannot carry. This is Jofel's
+       number; Noelle has her own, listed per contact below. */
     phone: '0925 787 4791',
     phoneDisplay: '0925 787 4791',
     phoneDial: '+639257874791',
-    /* The people who answer that number. */
+    /* The registrars, each with the number that actually reaches them. The
+       school used to publish one number for both, which meant a parent who
+       asked for Noelle was told "she's not here" and rang off. A name without
+       its own number is worse than no name at all. */
     contacts: [
-      { name: 'Noelle Quitos', role: 'Registrar' },
-      { name: 'Jofel Valencia', role: 'Registrar' }
+      {
+        name: 'Noelle Quitos',
+        role: 'Registrar',
+        phone: '0956 5977 279',
+        phoneDial: '+639565977279'
+      },
+      {
+        name: 'Jofel Valencia',
+        role: 'Registrar',
+        phone: '0925 787 4791',
+        phoneDial: '+639257874791'
+      }
     ],
     address:
       '3rd Level, 237 Avenue by GAV Bldg., Upper Bonifacio St., Holy Ghost Proper, Baguio 2600',
@@ -118,7 +132,7 @@
       'due. Test Drive reservations follow the same rule, less the non-refundable ₱350 ' +
       'administrative slot fee.',
     claim:
-      'To request a refund, call 0925 787 4791 and look for Noelle Quitos or Jofel Valencia, or message us on Messenger.',
+      'To request a refund, call 0956 5977 279 (Noelle Quitos) or 0925 787 4791 (Jofel Valencia), or message us on Messenger.',
     processingDays: 14
   };
 
@@ -486,14 +500,14 @@
        email", the other "email it to us" — the same instruction cannot be
        written for both places. */
     steps: [
-      'Call the registrar on 0925 787 4791 and look for Noelle Quitos or Jofel Valencia.',
+      'Call the registrar — Noelle Quitos on 0956 5977 279, or Jofel Valencia on 0925 787 4791.',
       'Confirm the student, the term and the exact amount with them.',
       'Only then deposit or transfer to the CSDA account below.',
       'Screenshot the deposit slip or the bank transfer receipt.',
       'Reply to this email with that screenshot attached, so the payment can be matched to the seat.'
     ],
     stepsSite: [
-      'Call the registrar on 0925 787 4791 and look for Noelle Quitos or Jofel Valencia.',
+      'Call the registrar — Noelle Quitos on 0956 5977 279, or Jofel Valencia on 0925 787 4791.',
       'Confirm the student, the term and the exact amount with them.',
       'Only then deposit or transfer to the CSDA account below.',
       'Screenshot the deposit slip or the bank transfer receipt.',

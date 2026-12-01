@@ -30,7 +30,10 @@ font:400 16px/1.6 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-
 a{color:#025e46;font-weight:700;text-decoration:none}</style></head><body>
 <div class="box"><h1>The class server is not open yet</h1>
 <p>Your registrar will send the invite before session 1. If you need it sooner, call
-<a href="tel:${PROGRAM.school.phoneDial}">${PROGRAM.school.phoneDisplay}</a>.</p></div>
+<a href="tel:${PROGRAM.school.contacts[0].phoneDial}">${PROGRAM.school.contacts[0].phone}</a>
+(${PROGRAM.school.contacts[0].name}) or
+<a href="tel:${PROGRAM.school.contacts[1].phoneDial}">${PROGRAM.school.contacts[1].phone}</a>
+(${PROGRAM.school.contacts[1].name}).</p></div>
 </body></html>`);
     return;
   }

@@ -26,8 +26,10 @@ font:400 16px/1.6 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-
 a{color:#025e46;font-weight:700;text-decoration:none}</style></head><body>
 <div class="box"><h1>The class link is not published yet</h1>
 <p>Your registrar sends it before session 1. If you need it now, call
-<a href="tel:${PROGRAM.school.phoneDial}">${PROGRAM.school.phoneDisplay}</a>
-and look for ${PROGRAM.school.contacts.map((c) => c.name).join(' or ')}.</p></div>
+<a href="tel:${PROGRAM.school.contacts[0].phoneDial}">${PROGRAM.school.contacts[0].phone}</a>
+(${PROGRAM.school.contacts[0].name}) or
+<a href="tel:${PROGRAM.school.contacts[1].phoneDial}">${PROGRAM.school.contacts[1].phone}</a>
+(${PROGRAM.school.contacts[1].name}).</p></div>
 </body></html>`);
     return;
   }

@@ -106,15 +106,34 @@ promises more than the 50% policy, or if a second withdrawal rule appears.
 
 ## 4. The phone and the people
 
-`0925 787 4791`, dialled as `+639257874791`, answered by **Noelle Quitos** or
-**Jofel Valencia**.
+Two registrars, two numbers:
 
-- Help screen: the contact card now sits **above** the FAQs, with the phone as a
-  full-width tap-to-call button, the names underneath, then email and Facebook.
-- Family email: "Call 0925 787 4791 and look for Noelle Quitos or Jofel Valencia."
-- Print: in the branded header.
-- `npm run check` proves the display string and the `tel:` URI are the same
-  number, including the PH leading-zero rule.
+| Registrar | Number | Dials as |
+|---|---|---|
+| Noelle Quitos | 0956 5977 279 | `+639565977279` |
+| Jofel Valencia | 0925 787 4791 | `+639257874791` |
+
+They were briefly published as one number with two names against it. That
+reads well on a business card and fails on the phone: a parent who asks for
+Noelle on Jofel's line hears "she is not here" and rings off, having done
+exactly what the page told them to. A contact is now
+`{ name, role, phone, phoneDial }` in `data/program.js`, and every surface
+renders the number beside the name as its own `tel:` link.
+
+- Home inquiry card: one card, two rows. Each number is its own tap target, so
+  the card does not double in height and both fit above the fold.
+- Help screen: one full-width tap-to-call button per registrar, name
+  underneath.
+- Family email and the plain-text twin: `0956 5977 279 · Noelle Quitos`.
+- Print header, the two `/go/` 404 pages and the refund clause: both numbers,
+  each labelled with whose it is.
+- `npm run check` proves each registrar's display string and their `tel:` URI
+  carry the same digits under the PH leading-zero rule, that the two numbers
+  differ, and that the main line is one of the registrars rather than a third
+  stray number.
+
+Under 360px the Home card drops the *names* and keeps both numbers intact —
+measured: 122px of text in 122px of space at 320, 360 and 390.
 
 ## 5. The logo goes to Facebook
 
@@ -133,11 +152,11 @@ have meant shipping a URL we could not verify.
 **A clear link to a person.** A card sits directly under the primary button on
 Home and heads the contact panel on Help:
 
-> For inquiries, call **0925 787 4791**
-> **Look for Noelle Quitos or Jofel Valencia**
+> For inquiries, call
+> **0956 5977 279** Noelle Quitos
+> **0925 787 4791** Jofel Valencia
 
-The whole card is the tap target (`tel:+639257874791`), so the number is one tap
-away from a ringing phone. Measured: the card's bottom edge is at y=736 against
+Each number is its own tap target, so the right person answers. Measured: the card's bottom edge is at y=736 against
 a 778px fold on a 390×844 phone — **above the fold, no scroll**. On 360×640 and
 320×568 it falls just below, because the reassurance line and the storey of
 facts above it take priority; the tab bar still carries Help from every screen.

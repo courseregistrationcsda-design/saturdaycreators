@@ -264,8 +264,28 @@ should not have to hunt. Fees are one tab away from *every* screen, the early
 bird is in the first block, and the refund line sits under the price card.
 
 ### Name the human
-"0925 787 4791 — look for Noelle Quitos or Jofel Valencia" beats "contact us".
-A named person is the difference between a call and a bounce.
+"0956 5977 279 — Noelle Quitos" beats "contact us". A named person is the
+difference between a call and a bounce.
+
+### Give each name its own number
+Noelle Quitos and Jofel Valencia are two registrars with two numbers, not two
+names behind one switchboard. When a page says *"look for Noelle"* and gives a
+number that only reaches Jofel, the parent is told "she is not here" and rings
+off — the name did more harm than good. So a contact in `data/program.js` is
+`{ name, role, phone, phoneDial }`, and every surface renders the number beside
+the name, as its own `tel:` link.
+
+Two shapes, one rule:
+
+| Surface | Shape | Why |
+|---|---|---|
+| Home inquiry card | one card, two rows, each row its own link | Both numbers above the fold without doubling the card height |
+| Help contact card, email hotline | one full-width row per registrar | Room to spare, and the tap target is unambiguous |
+
+The main line stays in `school.phoneDisplay` for anything that needs a single
+number — the footer, the `tel:` fallback, the meta description. It must be the
+number of one of the registrars, never a stray third line. Under 360px the
+*names* drop off the Home card; the numbers never truncate.
 
 ### Never offer a door that is shut
 A closed term must not show an enroll button, and must not show a pool form
@@ -432,8 +452,9 @@ structure.
 - **C1** — Never invent. A missing fact is a question, not a placeholder.
 - **C2** — Prices, dates and names come from `data/program.js` and appear
   identically everywhere.
-- **C3** — Name the person and the number: *"0925 787 4791 — ask for Noelle
-  Quitos or Jofel Valencia."*
+- **C3** — Name the person *and their number*: *"0956 5977 279 — Noelle
+  Quitos"*. Never a name without the number that reaches that person, and never
+  one number dressed up as "look for either of them".
 - **C4** — State the refund promise wherever money is shown. The shipped rule:
   a withdrawal **before the 3rd session** is refunded at **50%**; the retained
   half covers operational cost already committed. Nothing after session 3.
@@ -649,7 +670,7 @@ the phrase that lost this project three rounds.
 
 ## 19. The check suite
 
-`npm run check` — 175 assertions in 16 sections. It is the project's immune system.
+`npm run check` — 183 assertions in 16 sections. It is the project's immune system.
 Add a section for every new invariant, and never weaken an assertion to make it
 pass.
 
@@ -659,7 +680,7 @@ pass.
 | 2 | Published prices match their arithmetic |
 | 3 | Every plan splits into whole pesos that add up |
 | 4 | The emails are built from the same numbers |
-| 5 | Refund rule, phone, registrar name and inbox agree everywhere |
+| 5 | Refund rule, phone, registrar name and inbox agree everywhere — and each registrar's number is their own and dials itself |
 | 6 | The logo keeps its alpha channel |
 | 7 | Term artwork exists at every size, and every term has a `focus` |
 | 8 | The pool email carries every field and a `+63` dial link |

@@ -950,6 +950,33 @@ p:last-child {
   color: var(--ink);
 }
 
+/* One card, two numbers. Each number is its own tap target, because the
+   parent who wants Noelle should not have to dial Jofel first.
+   Two columns: icon | the label and both numbers, stacked. */
+.inquiry-card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 9px;
+  row-gap: 2px;
+  margin: 0 0 14px;
+  padding: 9px 12px;
+  min-height: 48px;
+  border-radius: var(--r);
+  border: 1px solid rgba(2, 94, 70, 0.2);
+  background: var(--green-soft);
+}
+
+.inquiry-card .inquiry__ico {
+  grid-row: 1 / span 3;
+  align-self: start;
+  margin-top: 1px;
+}
+
+.inquiry-card .inquiry__k {
+  white-space: nowrap;
+}
+
 .inquiry {
   display: flex;
   align-items: center;
@@ -1034,6 +1061,44 @@ p:last-child {
 .inquiry__who b {
   font-weight: 700;
   color: var(--forest);
+}
+
+/* Two registrars, two numbers. A number gets the weight; the name is the
+   smaller, quieter line beside it, because the tap-to-dial is the action. */
+.inquiry__pair {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-height: 22px;
+  white-space: nowrap;
+  text-decoration: none;
+  border-radius: 6px;
+}
+
+.inquiry__pair:focus-visible {
+  outline: 3px solid var(--teal);
+  outline-offset: 1px;
+}
+
+.inquiry__pair .inquiry__n {
+  font-size: 14.5px;
+  letter-spacing: 0.005em;
+}
+
+.inquiry__pair .inquiry__of {
+  font-size: 10.5px;
+  line-height: 1.2;
+  color: #2c5a4a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The name is the part that can go. The number must survive intact at 320px,
+   where "0956 5977 279" plus a name does not fit on one row. */
+@media (max-width: 359px) {
+  .inquiry__pair .inquiry__of {
+    display: none;
+  }
 }
 
 .inquiry__chev {
@@ -3174,6 +3239,27 @@ fieldset.field {
   font-size: 12.5px;
   line-height: 1.45;
   color: rgba(255, 255, 255, 0.86);
+}
+
+/* The Help screen is not competing for the fold, so both registrars get a
+   full-width row each rather than a squeezed pair. */
+.contact-card__pairs {
+  margin: 2px 0 0;
+}
+
+.contact-card__pairs .contact-card__phone {
+  margin: 0 0 8px;
+}
+
+.contact-card__pairs .contact-card__phone:last-of-type {
+  margin-bottom: 0;
+}
+
+.contact-card__person {
+  margin: 0 0 10px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.8);
 }
 
 .contact-card__mail {

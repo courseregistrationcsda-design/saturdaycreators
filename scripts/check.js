@@ -857,6 +857,51 @@ ok('Every sample carries a pinned reference', sampleFiles.every((f) => {
   return !/BC[PRA]-[A-Z0-9]{5}-[A-Z0-9]{4}/.test(body) || /-K4M2-9XQZ/.test(body);
 }));
 
+/* ── 17. The reply instruction is safe to give ───────────────────────────
+   The family email tells a parent to reply with their payment screenshot.
+   That is only a usable instruction if Reply goes to the school. If the
+   Reply-To ever drifts back to the sender or the parent, the parent follows
+   the instructions and their receipt goes nowhere. */
+section('17. A reply to the confirmation reaches the school');
+
+const family = require('../lib/templates.js').studentConfirmation(reg);
+const school = require('../lib/templates.js').schoolNotification({ ...reg, legacy: false });
+
+ok(
+  'The confirmation replies to the school inbox',
+  family.replyTo === PROGRAM.school.email,
+  family.replyTo || '(no reply-to set)'
+);
+ok(
+  'The confirmation is addressed to the parent',
+  family.to === reg.parentEmail,
+  family.to
+);
+ok(
+  'The school copy replies to the parent',
+  school.replyTo === reg.parentEmail,
+  school.replyTo || '(no reply-to set)'
+);
+ok(
+  'Both directions go to somebody a human reads',
+  [family.replyTo, school.replyTo].every((a) => a && a.includes('@'))
+);
+ok(
+  'The reply instruction is in the email that carries it',
+  /Reply to this email/i.test(family.html) && /Reply to this email/i.test(family.text)
+);
+ok(
+  'The site does not tell anyone to reply to an email they cannot see',
+  !/reply to this email/i.test(JSON.stringify(PROGRAM.payment.stepsSite))
+);
+
+/* The email names both registrars with both numbers, so a parent who calls
+   gets the person they asked for. */
+ok(
+  'Both registrars and both numbers are in the confirmation',
+  PROGRAM.school.contacts.every((c) => family.html.includes(c.name) && family.html.includes(c.phone))
+);
+
 /* ── Result ──────────────────────────────────────────────────────────── */
 console.log('');
 if (failures) {

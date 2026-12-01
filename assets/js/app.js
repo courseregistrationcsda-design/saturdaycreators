@@ -574,6 +574,44 @@
   /* ══════════════════════════════════════════════════════════════════════
      HOME + TERMS RENDERING
      ══════════════════════════════════════════════════════════════════════ */
+  /* ── How to pay ─────────────────────────────────────────────────────────
+     Rendered from PROGRAM.payment, so the account number exists in exactly
+     one place and the call-first rule cannot drift between the page and the
+     confirmation email. */
+  function renderPayment() {
+    const P = window.PROGRAM.payment;
+    const warn = $('#payWarning');
+    const steps = $('#paySteps');
+    const bank = $('#payBank');
+    if (!warn || !steps || !bank) return;
+
+    warn.textContent = P.warning;
+    /* The page says "email it to us"; the email says "reply to this email".
+       Same instruction, different medium — do not reuse one string for both. */
+    const list = P.stepsSite && P.stepsSite.length ? P.stepsSite : P.steps;
+    steps.innerHTML = list.map((step) => `<li>${step}</li>`).join('');
+    bank.innerHTML = [
+      ['Bank', P.bank.name],
+      ['Account name', P.bank.accountName],
+      ['Account number', P.bank.accountNumber]
+    ]
+      .map(([k, v]) => `<div class="pay-bank__row"><dt>${k}</dt><dd>${v}</dd></div>`)
+      .join('');
+
+    /* Where the screenshot actually goes. Named here rather than in step 5 so
+       the address is a link, and so it cannot drift from program.js. */
+    const send = $('#paySend');
+    if (send) {
+      const mail = window.PROGRAM.school.email;
+      send.innerHTML =
+        'Send the screenshot to <a href="mailto:' +
+        mail +
+        '">' +
+        mail +
+        '</a>, or message the school on Messenger. A reference number, if you have one, goes in the subject.';
+    }
+  }
+
   /* ── At a glance ────────────────────────────────────────────────────────
      The strip under the hero. Rendered rather than hard-coded so the price
      follows the early-bird clock and the venue follows program.js. */
@@ -1574,6 +1612,7 @@
   renderPlans();
   renderPayments();
   renderFaq();
+  renderPayment();
   bindAbsenceSlip();
   renderFees();
   startCountdown();

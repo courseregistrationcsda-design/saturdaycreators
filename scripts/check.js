@@ -681,6 +681,99 @@ ok(
   })()
 );
 
+/* ── 15. Payment, Discord and email structure ────────────────────────── */
+section('15. Payment details, the Discord hop, and no broken email markup');
+
+const pay = PROGRAM.payment;
+
+ok('The bank is named', pay.bank.name === 'Security Bank Corporation', pay.bank.name);
+ok('The account name is the school', /Cordillera School of Digital Arts/.test(pay.bank.accountName));
+ok(
+  'The account number is exact',
+  pay.bank.accountNumber === '0000007820893',
+  pay.bank.accountNumber
+);
+ok(
+  'The call to the registrar comes before any payment step',
+  /Call the registrar/.test(pay.steps[0]) && /deposit|transfer/i.test(pay.steps.join(' '))
+);
+ok(
+  'A warning against paying first is present',
+  /do not send money|before you have spoken/i.test(pay.warning)
+);
+
+const confMail = require('../lib/templates.js').studentConfirmation(reg);
+
+ok('The confirmation carries the bank', confMail.html.includes('Security Bank Corporation'));
+ok('The confirmation carries the account number', confMail.html.includes('0000007820893'));
+ok('The confirmation carries the call-first warning', /before you send money/i.test(confMail.html));
+ok(
+  'The confirmation tells them to reply with a screenshot',
+  /screenshot/i.test(confMail.html) && /reply/i.test(confMail.html)
+);
+ok(
+  'The payment block comes after the seat is confirmed by call',
+  confMail.html.indexOf('registrar has called and confirmed the seat') <
+    confMail.html.indexOf('Security Bank Corporation')
+);
+ok(
+  'The plain-text twin carries the bank too',
+  mailText.includes('Security Bank Corporation') && mailText.includes('0000007820893')
+);
+
+/* Discord: configured, and reached through the hop rather than printed raw. */
+ok(
+  'The Discord invite is configured',
+  /^https:\/\/discord\.gg\/[A-Za-z0-9]+$/.test(PROGRAM.resources.discord),
+  PROGRAM.resources.discord
+);
+ok(
+  'The email links the hop, not the raw invite',
+  confMail.html.includes('/go/discord') && !confMail.html.includes('discord.gg/auw6AT5pXV')
+);
+ok('The hop has a handler', fs.existsSync(path.join(ROOT, 'api/go-discord.js')));
+ok('The class hop has a handler', fs.existsSync(path.join(ROOT, 'api/go-class.js')));
+
+/* A blank class link must stay a sentence, never a 404 button. */
+ok(
+  'A blank class link is not turned into a link',
+  !PROGRAM.resources.classLink && !confMail.html.includes('/go/class')
+);
+
+/* ── Structural: an emailed table must never nest directly in another ──
+   A <table> placed straight inside a parent table, with no <td> between
+   them, is invalid and the browser hoists it out of the 600px card. That is
+   exactly what happened to "what we computed" in the first build. */
+const rendered = require('../lib/templates.js');
+const structural = [
+  ['confirmation', confMail.html],
+  ['pool', require('../lib/templates.js').poolNotification({
+    term: PROGRAM.terms[1],
+    studentName: 'A B',
+    parentPhone: '0917 123 4567',
+    parentEmail: 'a@b.com',
+    studentEmail: '',
+    submittedAt: 'x'
+  }).html],
+  ['absence', require('../lib/templates.js').absenceSlip({
+    studentName: 'A B',
+    absenceDate: '2027-01-16',
+    reason: 'Fever',
+    studentEmail: 'a@b.com',
+    reference: 'BCR-1',
+    classOf: 'Term 1',
+    submittedAt: 'x'
+  }).school.html]
+];
+
+structural.forEach(([name, body]) => {
+  ok(
+    `No table nests directly inside another (${name})`,
+    !/<table[^>]*>\s*<table/i.test(body),
+    'found <table> immediately followed by <table>'
+  );
+});
+
 /* ── Result ──────────────────────────────────────────────────────────── */
 console.log('');
 if (failures) {

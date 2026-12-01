@@ -79,11 +79,13 @@ function isClassDay(dateISO) {
 }
 
 function describeClassDay(dateISO) {
-  const { calendar, longDate } = require('../lib/quote');
+  const { calendar } = require('../lib/quote');
   for (const term of PROGRAM.terms) {
     const cal = calendar(term.n);
     if (cal.dates.includes(dateISO)) {
-      return `Term ${term.n} · ${term.title} · ${longDate(dateISO)}`;
+      /* No date here: the family email already opens with the date, and the
+         registrar's copy has its own Date row. Repeating it reads like a bug. */
+      return `Term ${term.n} · ${term.title}`;
     }
   }
   return null;

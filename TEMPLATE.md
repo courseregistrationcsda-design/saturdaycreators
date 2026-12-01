@@ -380,6 +380,17 @@ change the check.
   button whose modifier came too late in the stylesheet, and a `<select>` left
   as browser chrome. Keep `samples/` current (`node samples/build.js`) and read
   them before shipping a template change.
+- **E9** — **A `<table>` cannot be a direct child of another `<table>`.** With no
+  `<td>` between them it is invalid HTML and the browser hoists the inner table
+  out of the 600px card — in this project that looked like "the design is
+  inconsistent", a full-bleed block escaping the card. If a helper returns a
+  whole `<table>` (here, `computedTable`), call it directly. Wrapping it in
+  another table to "constrain" it does the opposite.
+- **E10** — **Paying is an ordered list, and step one is a phone call.** Never
+  render the account number above the instruction to call the registrar, and
+  never let the two drift: both come from `PROGRAM.payment`, so the page and the
+  email cannot disagree. The last step is always "screenshot it and send it" —
+  reply to the email, or mail it in from the site.
 
 ---
 
@@ -638,7 +649,7 @@ the phrase that lost this project three rounds.
 
 ## 19. The check suite
 
-`npm run check` — 154 assertions in 14 sections. It is the project's immune system.
+`npm run check` — 173 assertions in 15 sections. It is the project's immune system.
 Add a section for every new invariant, and never weaken an assertion to make it
 pass.
 
@@ -658,6 +669,7 @@ pass.
 | 12 | The confirmation carries what was selected and what was computed, agrees with the quote to the peso and the percentage, degrades every blank resource, and the absence slip only accepts a real class Saturday |
 | 13 | No term kicker is wrapped in parentheses twice |
 | 14 | The published email samples in `samples/` still match the live templates |
+| 15 | Money reaches the right account: the bank details appear in the confirmation and the page, identically; the call to the registrar precedes every payment step; the Discord invite is reached through `/go/discord`, never pasted raw; and no emailed table nests directly inside another |
 
 **Write the check when you write the feature.** A rule that is only in a doc
 will be broken; a rule in `check.js` cannot be.

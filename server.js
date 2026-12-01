@@ -65,7 +65,9 @@ const API = {
   '/api/enroll': require('./api/enroll'),
   '/api/notify': require('./api/notify'),
   '/api/pool': require('./api/pool'),
-  '/api/absence': require('./api/absence')
+  '/api/absence': require('./api/absence'),
+  '/go/discord': require('./api/go-discord'),
+  '/go/class': require('./api/go-class')
 };
 
 /** Minimal req/res shims matching the Vercel signature the handlers expect. */

@@ -46,6 +46,15 @@
     logoWide: '/assets/csda-logo.webp'
   };
 
+  /* ── Where the site lives ──────────────────────────────────────────────
+     Used to build absolute URLs that go inside emails (the /go hops and the
+     og:image). Change this when a custom domain lands — DEPLOY.md §"A custom
+     domain" has the steps.
+     ──────────────────────────────────────────────────────────────────── */
+  const site = {
+    url: 'https://saturdaycreators.vercel.app'
+  };
+
   const program = {
     name: 'Creative Digital Arts Program',
     edition: 'Bookreative Edition',
@@ -461,6 +470,39 @@
     }
   ];
 
+  /* ── How to pay ─────────────────────────────────────────────────────────
+     Shown in the confirmation email and on the Fees screen. Deliberately
+     placed AFTER the "a registrar will call" step, because a parent must
+     never deposit money against an unverified seat.
+     ──────────────────────────────────────────────────────────────────── */
+  const payment = {
+    bank: {
+      name: 'Security Bank Corporation',
+      accountName: 'Cordillera School of Digital Arts, Inc.',
+      accountNumber: '0000007820893'
+    },
+    /* The standing instruction, in the order it should be obeyed.
+       `email` and `site` differ only in the last step: one says "reply to this
+       email", the other "email it to us" — the same instruction cannot be
+       written for both places. */
+    steps: [
+      'Call the registrar on 0925 787 4791 and look for Noelle Quitos or Jofel Valencia.',
+      'Confirm the student, the term and the exact amount with them.',
+      'Only then deposit or transfer to the CSDA account below.',
+      'Screenshot the deposit slip or the bank transfer receipt.',
+      'Reply to this email with that screenshot attached, so the payment can be matched to the seat.'
+    ],
+    stepsSite: [
+      'Call the registrar on 0925 787 4791 and look for Noelle Quitos or Jofel Valencia.',
+      'Confirm the student, the term and the exact amount with them.',
+      'Only then deposit or transfer to the CSDA account below.',
+      'Screenshot the deposit slip or the bank transfer receipt.',
+      'Email that screenshot to us — the addresses are below — quoting your reference if you have one, so the payment is matched to the seat.'
+    ],
+    warning:
+      'Do not send money before you have spoken to a registrar. A seat is not verified until that call happens, and CSDA will never ask you to deposit to a personal account.'
+  };
+
   /* ── Where the student goes ─────────────────────────────────────────────
      The standing resources that go out with every enrollment confirmation:
      the class link, the software to install, the class Drive folder, the
@@ -471,14 +513,16 @@
      registrar" instead of printing a dead link. Never ship a placeholder URL.
      ──────────────────────────────────────────────────────────────────── */
   const resources = {
-    /* Video-call link for the live Saturday session. */
+    /* Video-call link for the live Saturday session. Empty means the email
+       says "sent by your registrar" rather than printing a dead button. */
     classLink: '',
     /* Software the student needs installed before session 1. */
     software: '',
     /* The shared Drive folder for handouts and finished work. */
     drive: '',
-    /* Discord server invite. */
-    discord: '',
+    /* The class Discord server. Emailed as /go/discord, not this raw URL, so
+       the invite can be revoked or replaced without editing sent mail. */
+    discord: 'https://discord.gg/auw6AT5pXV',
     /* Absence slips come back to the same inbox as enrollments. */
     absenceEmail: ''
   };
@@ -493,6 +537,7 @@
 
   return {
     school,
+    site,
     program,
     atAGlance,
     refund,
@@ -502,6 +547,7 @@
     fees,
     promoTerms,
     resources,
+    payment,
     facts,
     /* Convenience: the term that is currently open (falls back to Term 1). */
     get activeTerm() {

@@ -221,7 +221,9 @@ p:last-child {
   margin: -11px -6px -11px -8px;
   padding: 11px 6px 11px 8px;
   border-radius: 10px;
-  color: var(--green);
+  /* inherit, not a brand colour: the mark carries its own palette and any
+     colour here tints the outbound cue against it. */
+  color: inherit;
   text-decoration: none;
   transition: background 0.15s;
 }
@@ -255,6 +257,9 @@ p:last-child {
   object-fit: contain;
   object-position: left center;
   flex: none;
+  /* The artwork is transparent: without this the box paints the page behind
+     the mark instead of the bar. */
+  background: transparent;
 }
 
 .app-bar__title {

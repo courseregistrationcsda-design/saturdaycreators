@@ -61,8 +61,8 @@ whether to retry.
 
 > **Fix:** the hero is 174 KB for a 390px-wide slot — serve a 1600w and an 800w
 > version with `srcset` and `sizes`, and he downloads ~90 KB. Add
-> `onerror` handling that swaps in the flat `og.jpg` crop, and keep a
-> `background` colour behind the art so the box is never white.
+> `onerror` handling, and keep a `background` colour behind the art so the box
+> is never white.
 
 ### 3. Ana, 34 — the price-first mother
 

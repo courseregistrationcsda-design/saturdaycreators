@@ -104,14 +104,17 @@ assets/
   js/app.js              the router, the screens, the wizard
   csda-logo.webp         the school logo
   hero-bookreative.webp  the hero artwork (transparent paper-cut)
-  term-1…4.webp          one illustration per term
-  og.jpg                 1200×630 social share card
+  term-1…4.webp          a class photograph per term (card size)
+  term-1…4-320.webp      the same photo for the 58px home row
+  term-1…4-wide.webp     the same photo for the pushed term band
+  og.jpg                 1200×630 social share card (typographic, no artwork)
 data/program.js          ← every price, date and paragraph
 lib/quote.js             the fee engine (browser + server)
 lib/email.js             mail plumbing (Resend or Gmail SMTP)
 lib/templates.js         the two emails
 api/enroll.js            POST /api/enroll
 api/notify.js            POST /api/notify (waitlist)
+api/pool.js              POST /api/pool (a term that has not opened)
 server.js                local dev server that mirrors Vercel
 scripts/check.js         npm run check
 ```

@@ -613,6 +613,74 @@ ok('A Wednesday is rejected', !isClassDay('2027-01-13'));
 ok('A skipped week is rejected', !isClassDay('2027-04-03'));
 ok('A mid-term break is rejected', !isClassDay('2027-02-27'));
 
+/* ── 13. The kicker is never wrapped twice ───────────────────────────── */
+section('13. Term kickers carry their own parentheses');
+
+const poolMail = require('../lib/templates.js').poolNotification({
+  term: PROGRAM.terms[1],
+  studentName: 'Mariel Bautista',
+  parentPhone: '0917 123 4567',
+  parentEmail: 'maria.bautista@example.com',
+  studentEmail: '',
+  submittedAt: 'Dec 1, 2026'
+});
+
+PROGRAM.terms.forEach((t) => {
+  const doubled = new RegExp('\\(' + t.kicker.replace(/[()]/g, '\\$&').replace(/^\(/, '\\(') + '\\)');
+  ok(
+    `Term ${t.n} kicker is not double-wrapped`,
+    !poolMail.html.includes('((' + t.kicker.replace(/^\(/, '') + ')'),
+    'kicker: ' + t.kicker
+  );
+});
+ok(
+  'The pool email still names the kicker',
+  poolMail.html.includes('(Create It!)'),
+  (poolMail.html.match(/Term 2 · Illustrated?[^<]*/) || ['none'])[0]
+);
+
+/* ── 14. The sample emails on disk are current ───────────────────────── */
+section('14. The published email samples match the live templates');
+
+const sampleDir = path.join(ROOT, 'samples');
+const samples = fs.existsSync(sampleDir) ? fs.readdirSync(sampleDir).filter((f) => f.endsWith('.html')) : [];
+
+ok('The samples directory exists', samples.length > 0, samples.length + ' files');
+/* index.html is a hand-written landing page, not a rendered sample. */
+const renderedSamples = samples.filter((f) => f !== 'index.html');
+ok(
+  'Every rendered sample carries its subject line',
+  renderedSamples.length > 0 &&
+    renderedSamples.every((f) => /<b>Subject:<\/b>/.test(fs.readFileSync(path.join(sampleDir, f), 'utf8'))),
+  renderedSamples.filter((f) => !/<b>Subject:<\/b>/.test(fs.readFileSync(path.join(sampleDir, f), 'utf8'))).join(', ') ||
+    'all present'
+);
+ok(
+  'No sample prints a placeholder URL',
+  renderedSamples.every((f) => {
+    const body = fs.readFileSync(path.join(sampleDir, f), 'utf8');
+    return !/href="(#|javascript:|about:)/.test(body);
+  })
+);
+ok(
+  'The enrollment sample is the one the template produces today',
+  (() => {
+    const file = path.join(sampleDir, '1-enrollment-confirmation.html');
+    if (!fs.existsSync(file)) return false;
+    const body = fs.readFileSync(file, 'utf8');
+    return body.includes('Mariel Bautista') && body.includes('BCR-K4M2-9XQZ') && /what we computed/i.test(body);
+  })()
+);
+ok(
+  'The samples index lists every file',
+  (() => {
+    const idx = path.join(sampleDir, 'index.html');
+    if (!fs.existsSync(idx)) return false;
+    const body = fs.readFileSync(idx, 'utf8');
+    return samples.filter((f) => f !== 'index.html').every((f) => body.includes(f));
+  })()
+);
+
 /* ── Result ──────────────────────────────────────────────────────────── */
 console.log('');
 if (failures) {

@@ -97,6 +97,27 @@
     <g id="i-close" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
       <path d="M6 6l12 12M18 6 6 18" />
     </g>
+    <g id="i-phone" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M6.6 3.8h2.6l1.4 3.8-2 1.4a11.4 11.4 0 0 0 5.4 5.4l1.4-2 3.8 1.4v2.6a2.2 2.2 0 0 1-2.4 2.2A16.4 16.4 0 0 1 4.4 6.2a2.2 2.2 0 0 1 2.2-2.4z" />
+    </g>
+    <g id="i-fb" fill="currentColor" stroke="none">
+      <path d="M13.6 21v-7.6h2.6l.4-3h-3V8.5c0-.87.24-1.46 1.49-1.46H16.7V4.36c-.28-.04-1.24-.12-2.35-.12-2.33 0-3.92 1.42-3.92 4.03v2.13H7.9v3h2.53V21z" />
+    </g>
+    <g id="i-out" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14 4.6h5.4V10M19.4 4.6l-7.4 7.4" />
+      <path d="M17.2 14v4.4a1.8 1.8 0 0 1-1.8 1.8H5.6a1.8 1.8 0 0 1-1.8-1.8V8.6a1.8 1.8 0 0 1 1.8-1.8H10" />
+    </g>
+    <g id="i-mail" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3.2" y="5.4" width="17.6" height="13.2" rx="2.2" />
+      <path d="M3.8 6.6 12 12.6l8.2-6" />
+    </g>
+    <g id="i-messenger" fill="currentColor" stroke="none">
+      <path d="M12 3.2c-5 0-8.9 3.6-8.9 8.2 0 2.6 1.2 4.9 3.2 6.4v3.1l2.9-1.6c.9.2 1.8.4 2.8.4 5 0 8.9-3.6 8.9-8.2S17 3.2 12 3.2zm.9 10.9-2.3-2.4-4.4 2.4 4.9-5.2 2.3 2.4 4.3-2.4-4.8 5.2z" />
+    </g>
+    <g id="i-share" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 15.5V4.2M8.1 7.8 12 3.9l3.9 3.9" />
+      <path d="M5.2 13.4v5.2a1.6 1.6 0 0 0 1.6 1.6h10.4a1.6 1.6 0 0 0 1.6-1.6v-5.2" />
+    </g>
   </defs>
 </svg>
 
@@ -116,12 +137,33 @@
 <div class="app-shell" id="app">
   <div class="phone" id="phone">
 
+    <!-- Print only: a printed page still has to say who this is and how to
+         reach them, because the app bar, the art and every button are hidden
+         on paper. -->
+    <div class="print-head" aria-hidden="true">
+      <b>Cordillera School of Digital Arts</b>
+      <span>Creative Digital Arts Program · Bookreative Edition</span>
+      <span>0925 787 4791 (Noelle Quitos / Jofel Valencia) · horizonenrollments.csda@gmail.com</span>
+      <span>3rd Level, 237 Avenue by GAV Bldg., Upper Bonifacio St., Holy Ghost Proper, Baguio 2600</span>
+    </div>
+
     <!-- App bar -->
     <header class="app-bar">
       <button class="app-bar__back" id="appBack" type="button" hidden aria-label="Go back">
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><use href="#i-back" /></svg>
       </button>
-      <img class="app-bar__logo" src="/assets/csda-logo.webp" alt="Cordillera School of Digital Arts" width="1200" height="349" />
+      <!-- The logo is the way out to Facebook: same tab on desktop, the app on a
+           phone, so a parent already inside Messenger lands back in it. -->
+      <a class="app-bar__home" id="logoLink" href="https://www.facebook.com/CordilleraSchoolofDigitalArts"
+         target="_blank" rel="noopener noreferrer"
+         aria-label="Cordillera School of Digital Arts on Facebook (opens Facebook in a new tab)"
+         title="Cordillera School of Digital Arts on Facebook">
+        <img class="app-bar__logo" src="/assets/csda-logo-260.webp" alt="Cordillera School of Digital Arts"
+             width="260" height="76" fetchpriority="high" decoding="async" />
+        <svg class="app-bar__home-out" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true">
+          <use href="#i-out" />
+        </svg>
+      </a>
       <div class="app-bar__title">
         <span id="appBarKicker">Bookreative Edition</span>
         <strong id="appBarTitle">Creative Digital Arts</strong>
@@ -137,7 +179,11 @@
         <div class="hero">
           <!-- A paper-cut ribbon: the artwork carries the title, so the words sit
                underneath it rather than on top of it. -->
+          <!-- 800w covers a 390px phone at 2x; the full 1400w is only
+               fetched by tablets and desktops. 131KB became 49KB on a phone. -->
           <img class="hero__art" src="/assets/hero-bookreative.webp"
+               srcset="/assets/hero-bookreative-800.webp 800w, /assets/hero-bookreative.webp 1400w"
+               sizes="(min-width: 520px) 480px, 100vw"
                alt="A paper-cut illustration of a girl reading a book, with scenes from four Bible stories — Noah's ark, Moses parting the sea, David against Goliath and Jonah and the whale — unfurling around her against a painted sky."
                width="1400" height="756" fetchpriority="high" decoding="async" />
           <div class="hero__intro">
@@ -150,6 +196,44 @@
         </div>
 
         <div class="pad">
+          <!-- The four answers an impatient visitor needs, before anything else
+               and before any scrolling: how much, when, where, who for. The
+               values are refreshed from PROGRAM.atAGlance at boot, so the price
+               follows the early-bird clock. -->
+          <div class="stat-grid stat-grid--facts" id="homeFacts" aria-label="At a glance">
+            <div class="stat"><b id="factPrice">₱4,420</b><span>per term · 8 sessions</span></div>
+            <div class="stat"><b id="factWhen">Sat · 9–12nn</b><span>one morning a week</span></div>
+            <div class="stat"><b id="factVenue">Baguio · Holy Ghost</b><span>face to face</span></div>
+            <div class="stat"><b id="factWho">Grades 4–10</b><span>Juniors &amp; Teens together</span></div>
+          </div>
+
+          <button class="btn btn--berry btn--block btn--lg" type="button" data-screen-go="enroll">
+            Reserve a seat in Term 1
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><use href="#i-chev" /></svg>
+          </button>
+
+          <!-- Reassurance sits under the button, where the doubt arrives. -->
+          <p class="cta-note">
+            <b>No payment here</b> — a registrar calls you first.
+            <span class="cta-note__refund">50% refund before the 3rd session.</span>
+          </p>
+
+          <!-- The way to a person, with the number and the names on screen —
+               not hidden behind a tab, and not waiting for a scroll. -->
+          <a class="inquiry" href="tel:+639257874791" id="inquiryHome">
+            <span class="inquiry__ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18"><use href="#i-phone" /></svg>
+            </span>
+            <span class="inquiry__body">
+              <span class="inquiry__top">
+                <span class="inquiry__k">For inquiries, call</span>
+                <span class="inquiry__n" id="inquiryPhone">0925 787 4791</span>
+              </span>
+              <span class="inquiry__who"><b>Look for Noelle Quitos or Jofel Valencia</b></span>
+            </span>
+            <svg class="inquiry__chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><use href="#i-chev" /></svg>
+          </a>
+
           <div class="countdown" id="countdown">
             <div class="countdown__head">
               <span class="countdown__k">Term 1 opens</span>
@@ -162,18 +246,6 @@
               <div><b id="cd-s">—</b><span>sec</span></div>
             </div>
           </div>
-
-          <div class="stat-grid">
-            <div class="stat"><b>8</b><span>sessions per term</span></div>
-            <div class="stat"><b>Sat · 9–12</b><span>one morning a week</span></div>
-            <div class="stat"><b>8–15</b><span>Juniors &amp; Teens</span></div>
-            <div class="stat"><b>G4–10</b><span>homeschoolers</span></div>
-          </div>
-
-          <button class="btn btn--berry btn--block btn--lg" type="button" data-screen-go="enroll">
-            Reserve a seat in Term 1
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><use href="#i-chev" /></svg>
-          </button>
 
           <section class="block">
             <div class="block__head">
@@ -218,7 +290,25 @@
             <p class="price-hero__was" id="phWas"><s>₱5,200</s> per term · 8 sessions</p>
             <p class="price-hero__save" id="phSave">Save ₱780 · must pay on or before December 15, 2026</p>
             <button class="btn btn--berry btn--block" type="button" data-screen-go="enroll">Choose this plan</button>
+            <!-- Refundable line sits inside the price block: it is part of the
+                 price, not a footnote under it. -->
+            <p class="price-hero__refund">
+              <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><use href="#i-check" /></svg>
+              <span><b>50% refund before the 3rd session.</b> Withdraw in the first two Saturdays and
+              half the tuition comes back; after that the term is non-refundable.</span>
+            </p>
           </div>
+
+          <!-- The trial used to live inside a collapsed accordion. Families who
+               are not ready to commit a whole term are the ones who need it
+               most, so it is now the first thing after the price. -->
+          <button class="trial-card" type="button" data-screen-go="enroll" data-trial-go>
+            <span class="trial-card__body">
+              <span class="trial-card__t">Not sure yet? Try one Saturday</span>
+              <span class="trial-card__d">₱1,000 holds Session 1 — deducted in full if you continue. 50% refund before the 3rd session.</span>
+            </span>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><use href="#i-chev" /></svg>
+          </button>
 
           <section class="block">
             <div class="block__head"><h2>Bundles that save more</h2></div>
@@ -235,19 +325,26 @@
 
           <details class="acc">
             <summary>
-              <span>Walk-in &amp; trial</span>
-              <span class="acc__meta">try a Saturday</span>
+              <span>Walk-in &amp; friend</span>
+              <span class="acc__meta">per session</span>
             </summary>
             <div class="acc__body" id="walkinList"><!-- rendered --></div>
           </details>
 
           <details class="acc">
             <summary>
-              <span>Enrollment &amp; promo terms</span>
+              <span>Enrollment terms</span>
               <span class="acc__meta">6 rules</span>
             </summary>
             <div class="acc__body" id="promoTermsList"><!-- rendered --></div>
           </details>
+
+          <div class="refund-card" id="refundCard">
+            <p class="refund-card__k">Money-back guarantee</p>
+            <p class="refund-card__t">50% refund before the 3rd session</p>
+            <p class="refund-card__b" id="refundBody"></p>
+            <p class="refund-card__b" id="refundClaim"></p>
+          </div>
 
           <p class="footnote">Nothing is charged on this page. A registrar confirms your seat by phone and email.</p>
         </div>
@@ -416,7 +513,7 @@
 
               <label class="consent" for="f-consent">
                 <input type="checkbox" id="f-consent" required />
-                <span>I understand this records our intent to enroll, nothing is charged here, and a registrar will call to confirm. <span class="req">*</span></span>
+                <span>I understand this records our intent to enroll, nothing is charged here, a registrar will call to confirm, and a withdrawal before the 3rd session is refunded at 50%. <span class="req">*</span></span>
               </label>
 
               <div class="honeypot" aria-hidden="true">
@@ -434,6 +531,7 @@
               <span class="total-bar__k">Total</span>
               <span class="total-bar__v" id="totalBarValue">₱0</span>
               <span class="total-bar__save" id="totalBarSave" hidden></span>
+              <span class="total-bar__why" id="totalBarWhy" hidden></span>
             </div>
             <div class="wizard-nav">
               <button class="btn btn--ghost" type="button" id="wizardBack" hidden>Back</button>
@@ -447,14 +545,31 @@
       <section class="screen" id="screen-help" data-screen="help" aria-labelledby="helpTitle" hidden>
         <div class="pad pad--top">
           <h1 class="screen-title" id="helpTitle">Questions</h1>
-          <p class="screen-lede">The seven things families ask us most.</p>
-          <div class="faq" id="faqList"><!-- rendered --></div>
+          <p class="screen-lede" id="faqLede">The questions families ask us most.</p>
 
+          <!-- The phone comes first: for this audience the call is the
+               conversion, and a tap-to-dial beats a form every time. -->
           <div class="contact-card">
-            <p class="contact-card__k">Talk to a person</p>
-            <a class="contact-card__mail" href="mailto:horizonenrollments.csda@gmail.com">horizonenrollments.csda@gmail.com</a>
+            <p class="contact-card__k">For inquiries, call</p>
+            <a class="contact-card__phone" id="contactPhone" href="tel:+639257874791">
+              <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><use href="#i-phone" /></svg>
+              <span>0925 787 4791</span>
+            </a>
+            <p class="contact-card__who" id="contactWho">Look for Noelle Quitos or Jofel Valencia</p>
+            <a class="contact-card__mail" id="contactMail"
+               href="mailto:horizonenrollments.csda@gmail.com?subject=Inquiry%20%C2%B7%20Creative%20Digital%20Arts%20Program&amp;body=Hello%20CSDA%2C%0A%0AI%27d%20like%20to%20ask%20about%20%5Btopic%5D.%0A%0AStudent%27s%20grade%3A%20%0AMobile%3A%20%0A%0AThank%20you!">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><use href="#i-mail" /></svg>
+              <span id="contactMailText">horizonenrollments.csda@gmail.com</span>
+            </a>
+            <a class="contact-card__fb" id="contactMessenger" href="https://m.me/CordilleraSchoolofDigitalArts"
+               target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><use href="#i-messenger" /></svg>
+              <span>Message us on Messenger</span>
+            </a>
             <p class="contact-card__addr">3rd Level, 237 Avenue by GAV Bldg., Upper Bonifacio St., Holy Ghost Proper, Baguio 2600</p>
           </div>
+
+          <div class="faq" id="faqList"><!-- rendered --></div>
 
           <div class="chips-row">
             <span>TLE-ICT aligned</span><span>DTI</span><span>SSF</span><span>Skill Builder?</span>
@@ -502,6 +617,10 @@
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><use href="#i-back" /></svg>
         </button>
         <div class="app-bar__title"><span id="stackKicker">Term 1</span><strong id="stackTitle">Creative Writing</strong></div>
+        <button class="app-bar__share" type="button" id="shareTerm" aria-label="Share this term">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><use href="#i-share" /></svg>
+          <span>Share</span>
+        </button>
       </header>
       <div class="stack__scroll" id="stackScroll">
         <div class="term-hero" id="tdArt" aria-hidden="true"></div>
@@ -565,7 +684,12 @@
     <img class="ns__art" src="/assets/hero-bookreative.webp" alt="A paper-cut illustration of a girl reading a book, surrounded by scenes from four Bible stories." width="1400" height="756" />
     <h1>Creative Digital Arts Program — Bookreative Edition</h1>
     <p>A full-year creative skills journey for homeschoolers, Grades 4–10.
-       Saturdays, 9:00 am – 12:00 pm, face to face in Baguio.</p>
+       Saturdays, 9:00 am – 12:00 pm, face to face in Baguio — 3rd Level, 237 Avenue by GAV Bldg.,
+       Upper Bonifacio St., Holy Ghost Proper.</p>
+    <p><b>₱4,420 per term</b> (early bird, pay by December 15, 2026) · regular ₱5,200.</p>
+    <p><b>Refunds are only allowed before the 3rd session, and 50% of the tuition paid is returned.</b>
+       The other half covers the operational costs already committed for the term. On or after the
+       3rd session, the term is non-refundable.</p>
 
     <h2>The four terms</h2>
     <table>
@@ -589,10 +713,26 @@
     </table>
     <p>One promo per student — discounts do not stack.</p>
 
+    <h2>Refunds</h2>
+    <p>Refunds are only allowed before the 3rd session, and 50% of the tuition paid is returned.
+       Withdraw in writing and tuition is recomputed at the ₱650 per-session base rate with any
+       promotional discount waived, then half of that figure is refunded. The remaining half covers
+       the operational costs already incurred for the term. On or after the 3rd session, no refund
+       is due. The First-Session Test Drive follows the same rule, less the non-refundable ₱350
+       administrative slot fee.</p>
+
+    <h2>For inquiries</h2>
+    <p>Call <a href="tel:+639257874791">0925 787 4791</a> and look for Noelle Quitos or Jofel Valencia.
+       You can also message the page on
+       <a href="https://m.me/CordilleraSchoolofDigitalArts">Messenger</a> or
+       <a href="https://www.facebook.com/CordilleraSchoolofDigitalArts">Facebook</a>.</p>
+
     <h2>Enroll</h2>
-    <p>Write to <a href="mailto:horizonenrollments.csda@gmail.com">horizonenrollments.csda@gmail.com</a>
+    <p>Call <a href="tel:+639257874791">0925 787 4791</a> and look for Noelle Quitos or Jofel Valencia,
+       or write to <a href="mailto:horizonenrollments.csda@gmail.com">horizonenrollments.csda@gmail.com</a>
        with the student's name, age bracket, grade, and a parent's name, mobile number and email.
        Nothing is charged up front; a registrar calls to confirm the seat.</p>
+    <p>Or message us on <a href="https://www.facebook.com/CordilleraSchoolofDigitalArts">Facebook</a>.</p>
   </div>
 </noscript>
 

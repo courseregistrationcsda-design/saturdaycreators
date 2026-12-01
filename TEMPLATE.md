@@ -649,7 +649,7 @@ the phrase that lost this project three rounds.
 
 ## 19. The check suite
 
-`npm run check` — 173 assertions in 15 sections. It is the project's immune system.
+`npm run check` — 175 assertions in 16 sections. It is the project's immune system.
 Add a section for every new invariant, and never weaken an assertion to make it
 pass.
 
@@ -670,6 +670,7 @@ pass.
 | 13 | No term kicker is wrapped in parentheses twice |
 | 14 | The published email samples in `samples/` still match the live templates |
 | 15 | Money reaches the right account: the bank details appear in the confirmation and the page, identically; the call to the registrar precedes every payment step; the Discord invite is reached through `/go/discord`, never pasted raw; and no emailed table nests directly inside another |
+| 16 | Rebuilding `samples/` twice produces identical bytes — sample references are pinned, so a diff always means a real drift |
 
 **Write the check when you write the feature.** A rule that is only in a doc
 will be broken; a rule in `check.js` cannot be.

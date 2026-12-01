@@ -774,6 +774,35 @@ structural.forEach(([name, body]) => {
   );
 });
 
+/* ── 16. The samples are reproducible ────────────────────────────────────
+   They used to carry a freshly generated reference on every build, so
+   `node samples/build.js` dirtied the tree even when nothing had changed —
+   which makes a real drift indistinguishable from noise. */
+section('16. Rebuilding the samples twice produces the same bytes');
+
+const crypto = require('crypto');
+const sampleFiles = fs
+  .readdirSync(path.join(ROOT, 'samples'))
+  .filter((f) => f.endsWith('.html'))
+  .sort();
+
+const digest = () =>
+  sampleFiles
+    .map((f) => crypto.createHash('sha1').update(fs.readFileSync(path.join(ROOT, 'samples', f))).digest('hex'))
+    .join('|');
+
+const before = digest();
+require('child_process').execFileSync(process.execPath, [path.join(ROOT, 'samples', 'build.js')], {
+  stdio: 'ignore'
+});
+const after = digest();
+
+ok('A rebuild is byte-identical', before === after, 'build.js still emits random values');
+ok('Every sample carries a pinned reference', sampleFiles.every((f) => {
+  const body = fs.readFileSync(path.join(ROOT, 'samples', f), 'utf8');
+  return !/BC[PRA]-[A-Z0-9]{5}-[A-Z0-9]{4}/.test(body) || /-K4M2-9XQZ/.test(body);
+}));
+
 /* ── Result ──────────────────────────────────────────────────────────── */
 console.log('');
 if (failures) {

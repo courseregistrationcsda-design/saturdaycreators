@@ -16,7 +16,9 @@
  * Run it after editing data/program.js.
  */
 
+const fs = require('fs');
 const path = require('path');
+const ROOT = path.join(__dirname, '..');
 const PROGRAM = require('../data/program.js');
 const Quote = require('../lib/quote.js');
 
@@ -260,8 +262,7 @@ const webpAlpha = (file) => {
 /* ── 7. Term artwork exists at every size the markup asks for ────────── */
 section('7. Term artwork is present at every size');
 
-const fs = require('fs');
-const root = require('path').join(__dirname, '..');
+const root = ROOT; // §7 predates the module-level aliases above
 
 PROGRAM.terms.forEach((t) => {
   ['image', 'thumb', 'wide'].forEach((key) => {
@@ -458,6 +459,43 @@ ok(
   'Every term has a resolvable publication date',
   PROGRAM.terms.every((t) => /^\d{4}-\d{2}-\d{2}$/.test(Phase.publishedOn(t)))
 );
+
+/* ── 11. Elements that hide themselves stay hidden ───────────────────── */
+section('11. Every self-hiding element beats its own display rule');
+
+const css = fs.readFileSync(path.join(ROOT, 'assets/css/style.css'), 'utf8');
+const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+
+/* Any element carrying `hidden` that also gets a `display` from a class rule
+   will stay visible unless the rule is restated for [hidden]. The late notice
+   shipped exactly this bug: an empty bar sat on Home for the 355 days a year
+   outside the 7-day window. */
+const hiddenTags = html.match(/<[a-z]+[^>]*\shidden[\s>][^>]*>/g) || [];
+const classed = hiddenTags
+  .map((tag) => (tag.match(/class="([^"]+)"/) || [])[1])
+  .filter(Boolean)
+  .flatMap((c) => c.split(/\s+/))
+  .filter(Boolean);
+
+const guarded = new Set(
+  (css.match(/\.([a-z0-9_-]+)\[hidden\]/g) || []).map((m) =>
+    m.replace('.', '').replace('[hidden]', '')
+  )
+);
+
+/* Classes that already set display and have no [hidden] guard. */
+const risky = [...new Set(classed)]
+  .filter((c) => new RegExp('\\.' + c + '\\s*\\{[^}]*display:').test(css))
+  .filter((c) => !guarded.has(c));
+
+ok(
+  'No hidden element keeps a display rule without a [hidden] guard',
+  risky.length === 0,
+  risky.length ? 'missing guard: .' + risky.join(', .') : 'all guarded'
+);
+ok('The late notice has its guard', guarded.has('notice'));
+ok('The term stack has its guard', guarded.has('stack'));
+ok('The screens have their guard', guarded.has('screen'));
 
 /* ── Result ──────────────────────────────────────────────────────────── */
 console.log('');

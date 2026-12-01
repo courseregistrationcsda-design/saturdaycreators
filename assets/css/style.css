@@ -395,44 +395,44 @@ p:last-child {
 }
 
 /* ══ Home: hero ═════════════════════════════════════════════════════════ */
+/* ══ Hero ═══════════════════════════════════════════════════════════════
+   The artwork is a paper-cut ribbon with a transparent surround, so it sits
+   straight on the paper with no dark veil. A whisper of a glow in the top
+   corners ties it to the deep-green frame the desktop shell sits in.
+   ═════════════════════════════════════════════════════════════════════ */
 .hero {
   position: relative;
   isolation: isolate;
-  overflow: hidden;
+  padding: 8px 0 2px;
+  /* Plain paper — any wash here reads as a tinted rectangle behind the cutout. */
+  background: var(--paper);
 }
 
 .hero__art {
+  position: relative;
+  z-index: 1;
+  display: block;
   width: 100%;
-  height: 290px;
-  object-fit: cover;
-  object-position: 58% 42%;
+  height: auto; /* a <img height> attribute would otherwise squash the ribbon */
+  /* The shadow only hints at the paper's thickness; the artwork has its own. */
+  filter: drop-shadow(0 10px 14px rgba(43, 22, 34, 0.08));
 }
 
-.hero__veil {
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(to top, rgba(20, 10, 16, 0.92) 0%, rgba(20, 10, 16, 0.55) 34%, rgba(20, 10, 16, 0) 66%),
-    linear-gradient(to right, rgba(20, 10, 16, 0.45), transparent 60%);
-}
-
-.hero__body {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  padding: 20px 18px 18px;
-  color: #fff;
+.hero__intro {
+  position: relative;
+  z-index: 2;
+  margin-top: -4px;
+  padding: 0 18px 4px;
 }
 
 .hero__kicker {
   font-family: var(--display);
   font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.18em;
+  font-weight: 800;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.82);
-  margin-bottom: 8px;
+  color: var(--muted);
+  margin-bottom: 6px;
 }
 
 .hero__title {
@@ -443,14 +443,14 @@ p:last-child {
   line-height: 0.98;
   letter-spacing: -0.03em;
   text-transform: uppercase;
-  color: #fff;
+  color: var(--green);
   text-wrap: balance;
 }
 
 .hero__title span {
   display: block;
   font-size: 0.62em;
-  color: #ffb3cf;
+  color: var(--berry);
   margin-top: 6px;
   letter-spacing: -0.01em;
 }
@@ -462,23 +462,50 @@ p:last-child {
   margin-top: 12px;
 }
 
+/* On paper the chips carry the term colours themselves, so the tagline reads
+   as four subjects rather than four labels. */
 .hero__chips span {
   font-family: var(--display);
   font-size: 9.5px;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  padding: 4px 9px;
+  padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.15);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  backdrop-filter: blur(6px);
+  background: #fff;
+  border: 1px solid var(--line);
+  color: var(--ink-soft);
+  box-shadow: var(--shadow-sm);
 }
 
-.hero__chips .c1 { color: #ffc2d9; }
-.hero__chips .c2 { color: #ffbfa0; }
-.hero__chips .c3 { color: #ffdc9b; }
-.hero__chips .c4 { color: #a8ecf6; }
+.hero__chips .c1 { border-color: rgba(153, 3, 64, 0.32); color: var(--berry); }
+.hero__chips .c2 { border-color: rgba(179, 64, 10, 0.32); color: var(--ember); }
+.hero__chips .c3 { border-color: rgba(173, 103, 4, 0.36); color: var(--amber); }
+.hero__chips .c4 { border-color: rgba(15, 147, 166, 0.34); color: var(--teal); }
+
+/* Tight phones: keep the four-chip tagline on one line, so it reads as a list. */
+@media (max-width: 360px) {
+  .hero__chips {
+    gap: 5px;
+  }
+
+  .hero__chips span {
+    font-size: 8.5px;
+    letter-spacing: 0.06em;
+    padding: 4px 7px;
+  }
+}
+
+@media (min-width: 700px) {
+  .hero {
+    padding-top: 10px;
+  }
+
+  .hero__art {
+    width: 100%;
+    margin: 0 auto;
+  }
+}
 
 /* ══ Countdown ══════════════════════════════════════════════════════════ */
 .countdown {
@@ -2969,9 +2996,6 @@ details.session[open] .session__plus::after {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
-  border-radius: var(--r);
   margin-bottom: 22px;
 }
 

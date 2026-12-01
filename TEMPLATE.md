@@ -206,14 +206,31 @@ nobody can tell where it came from.
 ### D2 — Dates are ISO strings, formatted at render
 `'2026-12-15'` in data, "Dec 15, 2026" on screen. Never store a formatted date.
 
-### D3 — `open` gates the call to action
-Each term carries `open: true|false`. A term that is open gets **Reserve a
-seat**. A term that is not gets **Add to the pool**. Nothing else decides this;
-flipping the flag changes the entire screen.
+### D3 — State is computed, never a flag
+There is no `open: true` boolean to forget to flip. `lib/phase.js` derives each
+term's phase from the calendar:
 
-### D4 — Deadlines expire themselves
-The promo compares `today` to `deadline` and switches itself off the next day.
-No cron, no manual edit, no expired promo selectable.
+```
+planned → open → late-window → late → closed → done
+```
+
+Every screen, both API endpoints and the check suite ask the same engine. A term
+"opens" because `today >= publishedOn`, and closes because session 3 has begun —
+not because someone edited a line on the right morning.
+
+**Corollary:** one term is enrollable at a time, and the next is published the
+day the current one closes. That handover is arithmetic, not an operation.
+
+### D4 — Every deadline expires itself
+The early bird runs `earlyBirdDays` from publication and dies on its own. The
+7-day notice appears and disappears on its own. If a date has been advertised
+publicly, pin it on the term (`earlyBirdUntil`) rather than letting a computed
+window move a promise families already read.
+
+### D7 — One rule, one constant
+`lateWindowDays`, `closeAfterSession` and `earlyBirdDays` live in
+`Phase.RULES`. Copy that needs "session " + N reads `RULES.closeAfterSession`.
+Never repeat a window length in prose without reading it from there.
 
 ### D5 — Assets are named in data, not in markup
 Each term carries `image`, `thumb`, `wide` and `focus`. The renderer reads them.
@@ -249,6 +266,11 @@ bird is in the first block, and the refund line sits under the price card.
 ### Name the human
 "0925 787 4791 — look for Noelle Quitos or Jofel Valencia" beats "contact us".
 A named person is the difference between a call and a bounce.
+
+### Never offer a door that is shut
+A closed term must not show an enroll button, and must not show a pool form
+either — "leave your details for a class that already ran" is worse than saying
+nothing. When a door closes, name the open one.
 
 ### The interface may disagree with itself only once
 If the fee screen says ₱4,420, the email says ₱4,420, and the check asserts
@@ -602,7 +624,7 @@ the phrase that lost this project three rounds.
 
 ## 19. The check suite
 
-`npm run check` — 81 assertions in 9 sections. It is the project's immune system.
+`npm run check` — 104 assertions in 10 sections. It is the project's immune system.
 Add a section for every new invariant, and never weaken an assertion to make it
 pass.
 
@@ -617,6 +639,7 @@ pass.
 | 7 | Term artwork exists at every size, and every term has a `focus` |
 | 8 | The pool email carries every field and a `+63` dial link |
 | 9 | The early-bird clock switches itself off after the deadline |
+| 10 | The enrollment clock — the 7-day window is exactly 7 days, session 3 closes the term, the next term is published on the day the previous closes, the early bird lasts 15 days, and no closed term is enrollable or poolable |
 
 **Write the check when you write the feature.** A rule that is only in a doc
 will be broken; a rule in `check.js` cannot be.

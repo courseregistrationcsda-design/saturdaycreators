@@ -13,6 +13,7 @@
 const { isValidEmail, clean, getConfig, sendMail } = require('../lib/email');
 const { poolNotification } = require('../lib/templates');
 const { PROGRAM } = require('../lib/email');
+const Phase = require('../lib/phase.js');
 
 const hits = new Map();
 const WINDOW_MS = 60 * 1000;
@@ -100,8 +101,9 @@ module.exports = async function handler(req, res) {
   const studentEmail = clean(body.studentEmail, 254);
   const termNo = Number(body.term) || 0;
 
-  /* Only a term that exists, and only one that has NOT opened — the pool is
-     for the future, not a second way into an open term. */
+  /* Only a term that exists, and only one that cannot be enrolled in yet —
+     the pool is for the future, not a second way into a term already taking
+     enrollments. `Phase` decides that from the calendar. */
   const term = PROGRAM.terms.find((t) => t.n === termNo);
 
   if (!term) {
@@ -109,10 +111,12 @@ module.exports = async function handler(req, res) {
     return;
   }
 
-  if (term.open) {
+  const phase = Phase.of(term);
+
+  if (phase.enrollable) {
     res.status(400).json({
       ok: false,
-      error: `Term ${term.n} is already open for enrollment — please use the enrollment form.`,
+      error: `Term ${term.n} is open for enrollment — please use the enrollment form.`,
       fields: { term: true }
     });
     return;

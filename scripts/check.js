@@ -280,7 +280,8 @@ section('8. The pool captures a future term');
 
 const { poolNotification } = require('../lib/templates.js');
 
-const future = PROGRAM.terms.find((t) => !t.open);
+const Phase = require('../lib/phase.js');
+const future = PROGRAM.terms.find((t) => Phase.of(t).joinable);
 const poolMessage = poolNotification({
   term: future,
   studentName: 'Ana Bautista',
@@ -308,8 +309,8 @@ ok(
   poolMessage.reference
 );
 ok(
-  'No pool entry can target a term that is already open',
-  PROGRAM.terms.some((t) => t.open) && !future.open
+  'No pool entry can target a term that is already taking enrollments',
+  !!future && !Phase.of(future).enrollable
 );
 
 /* ── 9. Promo clock ──────────────────────────────────────────────────── */
@@ -317,6 +318,146 @@ section('9. The early-bird clock switches itself off');
 
 ok('Open before December 15, 2026', Quote.earlyBirdOpen(new Date('2026-12-14T10:00:00+08:00')));
 ok('Closed on December 16, 2026', !Quote.earlyBirdOpen(new Date('2026-12-16T10:00:00+08:00')));
+
+/* ── 10. The enrollment clock ────────────────────────────────────────── */
+section('10. The enrollment clock opens, warns, closes and rolls over');
+
+const T1 = PROGRAM.terms[0];
+const T2 = PROGRAM.terms[1];
+const T3 = PROGRAM.terms[2];
+
+/* A date helper so every assertion reads as a real day. */
+const on = (d) => new Date(d + 'T10:00:00+08:00');
+const phaseOn = (term, d) => Phase.of(term, on(d)).phase;
+const ebOn = (term, d) => Phase.earlyBird(term, on(d));
+
+/* ── The four windows ── */
+
+ok(
+  'A term is not enrollable before it is published',
+  phaseOn(T2, '2026-12-01') === 'planned',
+  phaseOn(T2, '2026-12-01')
+);
+ok(
+  'A published term is enrollable',
+  phaseOn(T1, '2026-12-01') === 'open',
+  phaseOn(T1, '2026-12-01')
+);
+ok(
+  'The 7-day notice starts exactly 7 days before session 1',
+  phaseOn(T1, '2027-01-02') === 'late-window' && phaseOn(T1, '2027-01-01') === 'open',
+  'Jan 1 = ' + phaseOn(T1, '2027-01-01') + ', Jan 2 = ' + phaseOn(T1, '2027-01-02')
+);
+ok(
+  'A term that has started is in late enrollment, not closed',
+  phaseOn(T1, '2027-01-09') === 'late',
+  phaseOn(T1, '2027-01-09')
+);
+ok(
+  'Enrollment shuts the day session 3 begins',
+  phaseOn(T1, '2027-01-22') === 'late' && phaseOn(T1, '2027-01-23') === 'closed',
+  'Jan 22 = ' + phaseOn(T1, '2027-01-22') + ', Jan 23 = ' + phaseOn(T1, '2027-01-23')
+);
+ok(
+  'A closed term is never enrollable',
+  !Phase.of(T1, on('2027-01-23')).enrollable && !Phase.of(T1, on('2027-02-20')).enrollable
+);
+ok(
+  'A finished term is done, not closed',
+  phaseOn(T1, '2027-03-07') === 'done',
+  phaseOn(T1, '2027-03-07')
+);
+
+/* ── The notice is exactly 7 days wide ── */
+
+const noticeDays = [];
+for (let i = 0; i < 21; i += 1) {
+  const d = Phase._isoUTC(Phase._addDays(new Date('2026-12-30T00:00:00Z'), i));
+  if (Phase.of(T1, on(d)).notice) noticeDays.push(d);
+}
+ok(
+  'The late notice shows on 7 days and no more',
+  noticeDays.length === 7,
+  noticeDays.length + ' days: ' + noticeDays[0] + ' → ' + noticeDays[noticeDays.length - 1]
+);
+ok(
+  'The notice ends the day classes begin',
+  noticeDays[noticeDays.length - 1] === '2027-01-08',
+  noticeDays[noticeDays.length - 1]
+);
+
+/* ── The handover ── */
+
+ok(
+  'Term 2 alone is enrollable on the day Term 1 closes',
+  !Phase.of(T1, on('2027-01-23')).enrollable && Phase.of(T2, on('2027-01-23')).enrollable
+);
+ok(
+  'A term is published the day the previous term closes',
+  Phase.publishedOn(T2) === Phase.closeDate(T1) && Phase.publishedOn(T2) === '2027-01-23',
+  Phase.publishedOn(T2)
+);
+ok(
+  'Term 3 is published the day Term 2 closes',
+  Phase.publishedOn(T3) === Phase.closeDate(T2),
+  Phase.publishedOn(T3)
+);
+ok(
+  'Exactly one term is enrollable at a time',
+  [on('2026-12-01'), on('2027-01-15'), on('2027-02-10'), on('2027-04-20')].every(
+    (d) => PROGRAM.terms.filter((t) => Phase.of(t, d).enrollable).length <= 1
+  )
+);
+
+/* ── The early bird runs 15 days from publication ── */
+
+const ebT2 = ebOn(T2, '2027-01-23');
+ok(
+  'The early bird opens on publication day',
+  ebT2.open && ebT2.publishedOn === '2027-01-23',
+  ebT2.publishedOn + ' → ' + ebT2.closesOn
+);
+ok(
+  'The early bird lasts 15 days inclusive',
+  ebT2.closesOn === '2027-02-06',
+  ebT2.closesOn
+);
+ok(
+  'The early bird is live on its last day',
+  ebOn(T2, '2027-02-06').open
+);
+ok(
+  'The early bird is dead the day after',
+  !ebOn(T2, '2027-02-07').open
+);
+ok(
+  "Term 1 keeps the deadline families were shown",
+  ebOn(T1, '2026-12-15').open && !ebOn(T1, '2026-12-16').open,
+  ebOn(T1, '2026-12-16').closesOn
+);
+ok(
+  'A closed promo is not offered anywhere',
+  !Quote.earlyBirdOpen(on('2026-12-16'), T1) && !Quote.earlyBirdOpen(on('2027-02-07'), T2)
+);
+ok(
+  'The next term takes the promo over, not the closed one',
+  Quote.earlyBirdOpen(on('2027-01-25')) && Phase.activeTerm(on('2027-01-25')).n === 2
+);
+
+/* ── Nobody can enroll in a shut term ── */
+
+ok(
+  'A closed term refuses the pool as well',
+  !Phase.of(T1, on('2027-01-23')).joinable
+);
+ok(
+  'Late entry pays the full fee — no promo applies',
+  !Phase.earlyBird(T1, on('2027-01-15')).open && PROGRAM.fees.singleTerm === 5200
+);
+ok(
+  'Every term has a resolvable publication date',
+  PROGRAM.terms.every((t) => /^\d{4}-\d{2}-\d{2}$/.test(Phase.publishedOn(t)))
+);
 
 /* ── Result ──────────────────────────────────────────────────────────── */
 console.log('');

@@ -838,7 +838,45 @@ locked-down browser sees. Provide a `<noscript>` block that hides `.app-shell`
 entirely and renders a static document: logo, art, a term table, a fee table,
 and a mailto fallback. Keep it out of the way with `<noscript><style>`.
 
-### 12. `X-Frame-Options: DENY` kills previews
+### 12. The browser's default scrollbar cuts the rounded frame
+
+A fixed shell puts its scroll pane *inside* the phone frame. The native
+scrollbar draws an opaque grey track with ▲▼ buttons — square-cornered — so on
+Windows and Linux it slices straight through the frame's curve:
+
+```
+╭──────────────────────╮
+│  app bar             │
+├──────────────────────╯▓ ← native track, square, over the rounded corner
+│  content             ▓ ▲
+```
+
+Never style "nothing" and hope. Every scroll pane gets a slim, track-less bar:
+
+```css
+.screen, .stack__scroll, .wizard__scroll {   /* every scrolling pane */
+  scrollbar-width: thin;                     /* Firefox */
+  scrollbar-color: rgba(43,22,34,.26) transparent;
+}
+
+.screen::-webkit-scrollbar { width: 6px; background: transparent; }
+.screen::-webkit-scrollbar-track { background: transparent; }   /* ← the fix */
+.screen::-webkit-scrollbar-thumb { background: rgba(43,22,34,.22); border-radius: 999px; }
+.screen::-webkit-scrollbar-button { display: none; width: 0; height: 0; }  /* no ▲▼ */
+.screen::-webkit-scrollbar-corner { display: none; }
+
+/* Touch: hide it entirely, like an installed app. */
+@media (hover: none) and (pointer: coarse) {
+  .screen { scrollbar-width: none; }
+  .screen::-webkit-scrollbar { display: none; }
+}
+```
+
+A transparent track is the whole point — a coloured track is the square strip
+you were trying to avoid. List every scrolling container when you write this;
+`.wizard__scroll` and `.stack__scroll` are easy to forget.
+
+### 13. `X-Frame-Options: DENY` kills previews
 
 If the site is shown inside an iframe (Vercel previews, dashboards, docs), `DENY`
 blanks it. Use `SAMEORIGIN` at most, or omit it.

@@ -324,6 +324,79 @@ p:last-child {
   }
 }
 
+/* ── Scrollbars ──────────────────────────────────────────────────────────
+   Every pane that scrolls sits inside the rounded phone frame, so the
+   browser's default scrollbar is a problem: it draws an opaque grey track
+   with ▲▼ buttons, square-cornered, straight through the frame's curve.
+
+   These panes get a slim, self-coloured thumb on a transparent track — no
+   track, no buttons, nothing square. On touch devices the bar is hidden
+   entirely, which is what a native app does.
+   ──────────────────────────────────────────────────────────────────────── */
+.screen,
+.stack__scroll,
+.wizard__scroll {
+  scrollbar-width: thin; /* Firefox */
+  scrollbar-color: rgba(43, 22, 34, 0.26) transparent;
+}
+
+.screen::-webkit-scrollbar,
+.stack__scroll::-webkit-scrollbar,
+.wizard__scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+  background: transparent;
+}
+
+/* A transparent track is the whole point: with a coloured one, the square
+   strip is visible against the frame's rounded corner. */
+.screen::-webkit-scrollbar-track,
+.stack__scroll::-webkit-scrollbar-track,
+.wizard__scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.screen::-webkit-scrollbar-thumb,
+.stack__scroll::-webkit-scrollbar-thumb,
+.wizard__scroll::-webkit-scrollbar-thumb {
+  background: rgba(43, 22, 34, 0.22);
+  border-radius: 999px;
+}
+
+.screen::-webkit-scrollbar-thumb:hover,
+.stack__scroll::-webkit-scrollbar-thumb:hover,
+.wizard__scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(43, 22, 34, 0.4);
+}
+
+/* Kill the stepper arrows and the corner piece. */
+.screen::-webkit-scrollbar-button,
+.stack__scroll::-webkit-scrollbar-button,
+.wizard__scroll::-webkit-scrollbar-button,
+.screen::-webkit-scrollbar-corner,
+.stack__scroll::-webkit-scrollbar-corner,
+.wizard__scroll::-webkit-scrollbar-corner {
+  display: none;
+  width: 0;
+  height: 0;
+  background: transparent;
+}
+
+/* Touch: no scrollbar at all, exactly like an installed app. */
+@media (hover: none) and (pointer: coarse) {
+  .screen,
+  .stack__scroll,
+  .wizard__scroll {
+    scrollbar-width: none;
+  }
+
+  .screen::-webkit-scrollbar,
+  .stack__scroll::-webkit-scrollbar,
+  .wizard__scroll::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 /* ══ Viewport & screens ═════════════════════════════════════════════════ */
 .viewport {
   flex: 1;

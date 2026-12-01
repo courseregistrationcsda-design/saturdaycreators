@@ -16,7 +16,7 @@ detail view that slides over the top. A parent only ever sees one part at a time
 
 | Screen | What a parent sees |
 |---|---|
-| **Home** | The program, the four-word tagline, a live countdown to Term 1, four key facts and one clear button. |
+| **Home** | The paper-cut artwork, the program title, the four-word tagline, a live countdown to Term 1, four key facts and one clear button. |
 | **Terms** | The poster order — Creative Writing, Illustration, Bookreative!, Graphic Design — each in its own colour. Tapping a card pushes that term's own screen with all eight sessions; the last three offer a waitlist. |
 | **Fees** | Early bird, 2-Term Combo, Full-Year Journey, the five special discounts, walk-in and test-drive options, and the enrollment terms — folded into accordions. |
 | **Enroll** | A four-step wizard (student → plan → payment → parent & review) with one ticket pinned to the foot that always shows the live total. |
@@ -98,12 +98,12 @@ logged loudly in Vercel → Logs.
 ## Project layout
 
 ```
-index.html               the page
+index.html               the app shell
 assets/
   css/style.css          all styling
-  js/app.js              rendering, the quote, the form, the modal
+  js/app.js              the router, the screens, the wizard
   csda-logo.webp         the school logo
-  hero-art.webp          the hero illustration
+  hero-bookreative.webp  the hero artwork (transparent paper-cut)
   term-1…4.webp          one illustration per term
   og.jpg                 1200×630 social share card
 data/program.js          ← every price, date and paragraph

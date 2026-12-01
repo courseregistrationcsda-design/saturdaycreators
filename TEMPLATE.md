@@ -353,7 +353,15 @@ change the check.
 
 ### Rules
 - **E1** — The reference prefix is meaningful. `BCR-` for an enrollment,
-  `BCP-` for the pool. A registrar can tell them apart at a glance.
+  `BCP-` for the pool, `BCA-` for an absence. A registrar can tell them apart
+  at a glance.
+- **E1b** — **Separate "what you chose" from "what we computed".** One table is
+  the record of the parent's decisions; the other is the arithmetic performed
+  on them. Merged, a family can only trust the total; separated, they can check
+  it. Echo every chosen field back so a typo is caught before the phone call.
+- **E1c** — **An unset resource degrades to a sentence, never to a blank or a
+  placeholder.** "Sent by your registrar before session 1" is honest and looks
+  deliberate; an empty value or a fake URL looks broken.
 - **E2** — `tel:` links carry the country code. `telHref()` normalises
   `0917 123 4567`, `+63917…`, `63917…` and `917…` to `+639171234567`. Stripping
   punctuation alone produces `tel:09171234567`, which fails from abroad and on
@@ -624,7 +632,7 @@ the phrase that lost this project three rounds.
 
 ## 19. The check suite
 
-`npm run check` — 108 assertions in 11 sections. It is the project's immune system.
+`npm run check` — 144 assertions in 12 sections. It is the project's immune system.
 Add a section for every new invariant, and never weaken an assertion to make it
 pass.
 
@@ -641,6 +649,7 @@ pass.
 | 9 | The early-bird clock switches itself off after the deadline |
 | 10 | The enrollment clock — the 7-day window is exactly 7 days, session 3 closes the term, the next term is published on the day the previous closes, the early bird lasts 15 days, and no closed term is enrollable or poolable |
 | 11 | Every element carrying `hidden` that also gets a `display` from a class rule has a matching `[hidden]` guard |
+| 12 | The confirmation carries what was selected and what was computed, agrees with the quote to the peso and the percentage, degrades every blank resource, and the absence slip only accepts a real class Saturday |
 
 **Write the check when you write the feature.** A rule that is only in a doc
 will be broken; a rule in `check.js` cannot be.

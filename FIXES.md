@@ -238,6 +238,61 @@ previous build. Three rounds of fixes were invisible for the same reason.
 
 A change that is not merged is not shipped. Merge before asking anyone to look.
 
+## The confirmation email became a working document
+
+The family's copy was a receipt: a reference number, a total and the eight
+Saturdays. It is now the thing a parent actually needs on the day classes
+start, and it is built so that every figure can be checked.
+
+**Two tables, deliberately separate.**
+
+- **What you selected** — the record of the parent's own decisions, echoed
+  back so a typo in a phone number is caught before the registrar calls.
+- **What we computed** — the arithmetic the server performed on those
+  decisions: list price, discount, total, effective per session, terms
+  covered, instalments.
+
+Keeping them apart is what lets a family check the sum without trusting the
+total. A single merged table would look tidier and prove less.
+
+**Five standing resources, four of them intentionally blank.**
+
+| Row | Source |
+|---|---|
+| Class link | `resources.classLink` — blank until we have it |
+| Software | `resources.software` — blank |
+| Drive folder | `resources.drive` — blank |
+| Discord | `resources.discord` — blank |
+| **Hotline** | read from `school` — number, registrars, inbox, Messenger, address |
+
+A blank row would look broken and a placeholder URL would be worse than
+useless, so an unset resource degrades to *"Sent by your registrar before
+session 1"*. Set a value in `data/program.js` and the link appears; nothing
+else changes.
+
+**The absence slip** lives on the Help screen, above the FAQ, and in the email
+as a pre-filled `mailto:`. Three fields — name, date, reason — plus an optional
+email for a copy.
+
+The date picker only offers **real class Saturdays**, built from the same
+calendars the term screens use, so it cannot offer a Tuesday, a skipped week or
+the mid-term break. The endpoint re-checks the date against the calendar
+because the page can be bypassed.
+
+Every surface that mentions it carries the same assurance: *recorded sessions
+are uploaded online for reference, so a missed Saturday is never a missed
+lesson.* That promise is the whole reason a parent fills the form instead of
+simply not showing up.
+
+### Two bugs found in the first render
+
+1. **`detailRow` escaped markup**, so the coloured discount printed as
+   `&lt;span style="color:#025e46...`. Added `detailRowHtml` for call sites that
+   need a link or a coloured figure, and left `detailRow` escaping by default.
+2. **The discount read 13%** where the plan card says 12.5%, because
+   `savingPercent` rounds. A price table has to agree with the thing it is
+   pricing, so `pctOff()` keeps one decimal when the number is not whole.
+
 ## The empty bar on Home
 
 A pale empty strip sat under *"50% refund before the 3rd session"* every day

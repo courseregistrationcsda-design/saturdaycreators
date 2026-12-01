@@ -23,7 +23,7 @@
     name: 'Cordillera School of Digital Arts',
     short: 'CSDA',
     tagline: 'Skill Builder?',
-    email: 'courseregistration.csda@gmail.com',
+    email: 'horizonenrollments.csda@gmail.com',
     phone: '', // add e.g. '+63 917 000 0000' and it appears in the footer
     address:
       '3rd Level, 237 Avenue by GAV Bldg., Upper Bonifacio St., Holy Ghost Proper, Baguio 2600',

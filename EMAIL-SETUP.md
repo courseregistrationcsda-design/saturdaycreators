@@ -2,7 +2,7 @@
 
 The site uses the school's own Gmail account to send mail:
 
-- an **alert** to `courseregistration.csda@gmail.com` when a family enrolls
+- an **alert** to `horizonenrollments.csda@gmail.com` when a family enrolls
 - a **confirmation** to the parent, with their reference number and schedule
 
 The only thing missing is a password the website is allowed to use. A normal Gmail
@@ -48,8 +48,13 @@ to GitHub — it goes **only** into Vercel's environment variables.
 
    | Name | Value |
    |---|---|
-   | `SMTP_USER` | `courseregistration.csda@gmail.com` |
+   | `SMTP_USER` | `horizonenrollments.csda@gmail.com` |
    | `SMTP_PASS` | the 16 characters from step 2 |
+
+   `SMTP_USER` must be the **same Gmail account** you created the app password
+   for. If you later want enrollments to land somewhere else, add
+   `SCHOOL_EMAIL=<that inbox>` — it overrides where the alert is sent, without
+   changing who sends it.
 
 3. Leave the environment checkboxes as they are (Production, Preview and Development is
    fine)
@@ -88,7 +93,7 @@ Vercel → your project → **Logs**, and look for `[email:failed:`.
 |---|---|---|
 | `SMTP_USER / SMTP_PASS are not configured` | The variables are missing | Add them, then **redeploy** |
 | `535-5.7.8 Username and Password not accepted` | Wrong app password, or 2-Step Verification is off | Create a new app password |
-| `Invalid login: 535` | `SMTP_USER` is not the full Gmail address | Use `courseregistration.csda@gmail.com` |
+| `Invalid login: 535` | `SMTP_USER` is not the full Gmail address | Use `horizonenrollments.csda@gmail.com` |
 | `Connection timeout` | The network blocked port 465 | Use Resend instead (below) |
 
 ### The safety net

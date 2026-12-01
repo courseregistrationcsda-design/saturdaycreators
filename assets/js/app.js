@@ -964,7 +964,7 @@
       alert.classList.add('show');
       alert.textContent =
         (error && error.message) ||
-        'We could not send the form. Please email courseregistration.csda@gmail.com and we will reserve the seat.';
+        'We could not send the form. Please email horizonenrollments.csda@gmail.com and we will reserve the seat.';
     } finally {
       button.disabled = false;
       button.textContent = label;

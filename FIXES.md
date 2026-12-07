@@ -457,6 +457,35 @@ which is worse than spam. **No code change can guarantee an inbox**; the honest
 account, and the one thing that would matter more than all of it, is in
 [EMAIL-DELIVERY.md](EMAIL-DELIVERY.md).
 
+## The simulation found three bugs the checks could not
+
+`scripts/simulate-enroll.js` drives the real `api/enroll.js` handler with a
+transport that records what nodemailer would put on the wire. It is a report, not
+a test — no asserts. Reading what a parent and a registrar would actually receive
+turned up three things, and every one had been invisible to 207 passing
+assertions, because nothing in the suite had ever looked at the envelope a
+transport receives or at the response when one send fails.
+
+1. **`ADMIN_EMAILS` was never applied.** The address went into the envelope
+   object and `sendViaSmtp` handed that object to nodemailer **without setting
+   `cc`**. The second registrar was silently never copied.
+2. **A failed registrar copy told the parent their confirmation might not
+   arrive** — and offered a "send the details yourself" link to someone already
+   holding it. `emailSent` was decided by the school's copy.
+3. **`Grade Grade 5`** — the form submits `Grade 5`, the template prepended
+   `Grade`.
+
+The first two were mine, introduced in the round that added `ADMIN_EMAILS` and
+the text part. Both are now asserted in §19, and both assertions were confirmed
+red by reintroducing the bug.
+
+### Why the sim is separate from the check suite
+
+The suite must stay fast, synchronous and free of side effects. The simulation
+sends, logs and writes files, and has modes for the degraded paths. Keeping them
+apart means the report can be exhaustive without slowing the guard rail, and the
+guard rail can stay blunt without pretending to be a report.
+
 ## The empty bar on Home
 
 A pale empty strip sat under *"50% refund before the 3rd session"* every day

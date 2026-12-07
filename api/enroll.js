@@ -244,19 +244,18 @@ module.exports = async function handler(req, res) {
     dryRun: config.dryRun
   });
 
-  /* If mail is unavailable (credentials not set yet, Gmail outage, blocked
-     egress) still accept the enrollment: the family gets a reference and a
-     manual email link, and the failure is logged loudly for the operator.
-     A parent should never see a red error box because of our plumbing. */
-  if (!schoolResult.ok) {
-    console.warn('[enroll] mail unavailable — accepted without sending', {
+  /* The family's copy is what the browser's wording is about, so the browser
+     tells the truth about that one. Judging it by the school's copy was wrong:
+     when only the registrar copy failed, the parent who had already received
+     their confirmation was told "the email confirmation may follow separately"
+     and offered a "send the details yourself" link — telling them to re-send
+     something they were holding. */
+  if (!studentResult.ok) {
+    console.warn('[enroll] student confirmation failed — reference issued anyway', {
       reference: registration.reference,
-      provider: config.provider,
-      configured:
-        config.provider === 'resend'
-          ? Boolean(config.resendKey) && !config.dryRun
-          : Boolean(process.env.SMTP_USER && process.env.SMTP_PASS) && !config.dryRun,
-      error: schoolResult.error
+      to: parentEmail,
+      schoolOk: schoolResult.ok,
+      error: studentResult.error
     });
 
     res.status(200).json({
@@ -270,13 +269,28 @@ module.exports = async function handler(req, res) {
     return;
   }
 
+  /* If the registrar's copy failed the enrollment is still recorded, and the
+     operator needs to know loudly — but the family is unaffected and must not
+     be told otherwise. */
+  if (!schoolResult.ok) {
+    console.warn('[enroll] registrar copy failed — enrollment accepted, family unaffected', {
+      reference: registration.reference,
+      provider: config.provider,
+      configured:
+        config.provider === 'resend'
+          ? Boolean(config.resendKey) && !config.dryRun
+          : Boolean(process.env.SMTP_USER && process.env.SMTP_PASS) && !config.dryRun,
+      error: schoolResult.error
+    });
+
+    /* Still a 200 with the confirmation reported sent: it was. */
+  }
+
   res.status(200).json({
     ok: true,
     reference: registration.reference,
-    emailSent: studentResult.ok,
+    emailSent: true,
     total: quote.total,
-    message: studentResult.ok
-      ? `Confirmation sent to ${parentEmail}.`
-      : `Enrollment recorded. The confirmation to ${parentEmail} could not be sent — our team will follow up.`
+    message: `Confirmation sent to ${parentEmail}.`
   });
 };

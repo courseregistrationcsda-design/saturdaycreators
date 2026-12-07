@@ -1067,6 +1067,41 @@ const sendPromise = EM2.sendMail({
   reason: 'check'
 });
 
+/* ── 20. The confirmation screen points at the spam folder ───────────────
+   The one place a parent learns to check Spam is the screen they land on the
+   moment they enroll. It must say so, it must be tied to whether anything was
+   actually sent, and it must not push the reference number down. */
+section('20. The confirmation screen says where else to look');
+
+const htmlSrc = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const cssSrc = fs.readFileSync(path.join(ROOT, 'assets', 'css', 'style.css'), 'utf8');
+const jsSrc = fs.readFileSync(path.join(ROOT, 'assets', 'js', 'app.js'), 'utf8');
+
+ok('The confirmation screen has a spam note', /id="doneSpam"/.test(htmlSrc));
+ok(
+  'It names both places mail hides',
+  /Spam/.test(htmlSrc) && /Promotions/.test(htmlSrc)
+);
+ok(
+  'It says what to do about it',
+  /Not spam/.test(htmlSrc.replace(/<[^>]+>/g, ''))
+);
+ok('The note starts hidden', /id="doneSpam"[\s\S]{0,40}hidden/.test(htmlSrc) || /hidden[\s\S]{0,20}id="doneSpam"/.test(htmlSrc));
+ok(
+  'Its hidden state cannot be beaten by a display rule',
+  /\.done__spam\[hidden\]\s*\{[^}]*display:\s*none/.test(cssSrc),
+  'a class display would win over [hidden]'
+);
+ok(
+  'It is shown only when the confirmation was sent',
+  /spam\.hidden\s*=\s*!data\.emailSent/.test(jsSrc),
+  'the note must not send a parent hunting for mail that was never sent'
+);
+ok(
+  'The note sits above the reference number',
+  htmlSrc.indexOf('id="doneSpam"') < htmlSrc.indexOf('class="done__ref"')
+);
+
 /* ── Result ──────────────────────────────────────────────────────────── */
 async function report() {
   const result = await sendPromise;

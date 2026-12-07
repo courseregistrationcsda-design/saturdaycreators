@@ -1535,6 +1535,14 @@
 
   function showDone(data, payload, q) {
     $('#doneRef').textContent = data.reference;
+
+    /* Point a parent at the spam folder only when something was actually
+       sent. When delivery failed we already show the "send it yourself" link
+       below, and telling someone to hunt through Spam for a message that was
+       never delivered is worse than saying nothing. */
+    const spam = $('#doneSpam');
+    if (spam) spam.hidden = !data.emailSent;
+
     $('#doneMessage').textContent = data.emailSent
       ? `Your confirmation is on its way to ${payload.parentEmail}. A registrar will call ${payload.parentPhone} to confirm the seat and send the official form.`
       : `Your seat is held. A registrar will call ${payload.parentPhone} to confirm. The email confirmation may follow separately.`;

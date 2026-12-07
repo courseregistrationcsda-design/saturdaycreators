@@ -688,6 +688,15 @@
           <h1 class="done__title" id="doneTitle">Seat reserved</h1>
           <p class="done__lede" id="doneMessage">A registrar will call to confirm, then send the payment instructions and the official form.</p>
 
+          <!-- Shown only when the confirmation was actually sent: telling a
+               parent to check spam when nothing was mailed is a wild goose
+               chase, and our own copy already offers the fallback link. -->
+          <p class="done__spam" id="doneSpam" hidden>
+            <strong>Check the spam folder too.</strong>
+            Not in your inbox in a few minutes? Look in <em>Spam</em> or
+            <em>Promotions</em> and mark it <b>Not spam</b>.
+          </p>
+
           <div class="done__ref">
             <span>Your reference</span>
             <b id="doneRef">—</b>

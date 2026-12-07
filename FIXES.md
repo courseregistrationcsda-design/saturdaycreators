@@ -486,6 +486,33 @@ sends, logs and writes files, and has modes for the degraded paths. Keeping them
 apart means the report can be exhaustive without slowing the guard rail, and the
 guard rail can stay blunt without pretending to be a report.
 
+## The confirmation screen tells parents where else to look
+
+The screen a parent lands on the instant they enroll is the only place they can
+be taught what to do when the confirmation does not appear in the inbox. It now
+says so, in an amber note between the message and the reference number:
+
+> **Check the spam folder too.**
+> Not in your inbox in a few minutes? Look in *Spam* or *Promotions* and mark it
+> **Not spam**.
+
+Three deliberate choices:
+
+- **It hides when nothing was sent.** If the confirmation failed, the screen
+  already offers a *"send the details yourself"* link. Pointing someone at Spam
+  for a message that was never delivered sends them on a wild goose chase.
+- **It sits above the reference, not below.** The reference is what a parent
+  needs if they have to call; a note that pushes it down is a note in the wrong
+  place.
+- **It is amber, not berry.** It is guidance, not a warning, and it must not
+  compete with the reference number in CSDA's primary colour.
+
+Measured: 71px tall at 390 and 360, 88px at 320. On a 390×844 phone the
+*Back to the program* button still ends at y=730, inside the 844 fold. On a
+360×640 phone the buttons sit below the fold **with or without** this note —
+the note costs 85px there, and the screen does not scroll horizontally at any of
+the three widths.
+
 ## The empty bar on Home
 
 A pale empty strip sat under *"50% refund before the 3rd session"* every day

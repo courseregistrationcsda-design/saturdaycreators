@@ -156,6 +156,9 @@ Editing the account number in `data/program.js` updates every surface and
 
 ## Docs
 
+- **[HANDOVER.md](HANDOVER.md)** — **start here if you are taking this over.**
+  The who / what / where / when / how in one document: the people, the money,
+  the calendar, the endpoints, the deploy, and the things that will bite you.
 - **[TEMPLATE.md](TEMPLATE.md)** — the operating manual: rules, UX doctrine, SOPs,
   traps and the definition of done. Read this before building the next program site.
 - **[UI-UX-SPEC.md](UI-UX-SPEC.md)** — design tokens, shell, components, motion and

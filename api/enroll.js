@@ -11,7 +11,7 @@
  * truth about whether the confirmation actually went out.
  */
 
-const { isValidEmail, clean, getConfig, sendMail } = require('../lib/email');
+const { isValidEmail, clean, getConfig, sendMail, deliverabilityReport } = require('../lib/email');
 const { schoolNotification, studentConfirmation } = require('../lib/templates');
 const Quote = require('../lib/quote');
 
@@ -202,10 +202,37 @@ module.exports = async function handler(req, res) {
      Resend (most reliable) and reach the family through Gmail. */
   const studentChannel = config.split ? 'smtp' : undefined;
 
+  /* Say once, in the log, what will decide whether this mail is trusted. */
+  deliverabilityReport(config);
+
+  /* Both go out together, in one round trip. The family gets the confirmation
+     and the registrar gets the internal copy at the same moment — nobody is
+     waiting on the other.
+
+     They stay two messages on purpose. The registrar's copy carries the notes
+     the parent typed for staff, and a "call the parent" button; the family's
+     does not. Putting both addresses on one message would hand each party the
+     other's address and show the parent the staff note about their own child.
+     `ADMIN_EMAILS` adds a second watcher to the school copy as a cc. */
   const [schoolResult, studentResult] = await Promise.all([
-    sendMail({ ...schoolMessage, to: schoolTo, reason: 'school-notification' }),
+    sendMail({
+      ...schoolMessage,
+      to: schoolTo,
+      cc: config.adminEmails.length ? config.adminEmails.join(',') : undefined,
+      reason: 'school-notification'
+    }),
     sendMail({ ...studentMessage, reason: 'student-confirmation', channel: studentChannel })
   ]);
+
+  /* A second watcher who is not copied is a silent failure: the school thinks
+     two people saw the enrollment and only one did. */
+  if (config.adminEmails.length && !schoolResult.ok) {
+    console.warn('[enroll] admin copy failed', {
+      reference: registration.reference,
+      admins: config.adminEmails,
+      error: schoolResult.error
+    });
+  }
 
   console.log('[enroll] done', {
     reference: registration.reference,
@@ -213,6 +240,7 @@ module.exports = async function handler(req, res) {
     studentOk: studentResult.ok,
     schoolChannel: config.provider,
     studentChannel: studentChannel || config.provider,
+    adminsCopied: config.adminEmails.length,
     dryRun: config.dryRun
   });
 

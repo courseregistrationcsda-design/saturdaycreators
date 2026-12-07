@@ -168,6 +168,8 @@ Editing the account number in `data/program.js` updates every surface and
 - **[DEPLOY.md](DEPLOY.md)** — put it online in about ten minutes, entirely in the browser.
 - **[GITHUB-GUIDE.md](GITHUB-GUIDE.md)** — what a repo, a branch and a commit are, in plain language.
 - **[EMAIL-SETUP.md](EMAIL-SETUP.md)** — the Gmail app password, step by step.
+- **[EMAIL-DELIVERY.md](EMAIL-DELIVERY.md)** — inbox versus spam: what the app
+  controls, what it cannot, and what the logs say when mail goes missing.
 
 ---
 

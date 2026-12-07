@@ -79,9 +79,15 @@ two buttons: *Email the parent* and *Call …*
 - how it is split, and when the first payment is due
 - all eight Saturday dates
 
-If only one arrives, check the spam folder for the parent's copy. Gmail sometimes files
-mail a Gmail account sends to an outside address. Click **Not spam** once and future
-copies usually land in the inbox.
+Both messages are sent together — the family confirmation to the parent, and the
+registrar copy to the school inbox (plus anyone in `ADMIN_EMAILS`).
+
+If one does not arrive, check the spam folder of the account that did not get it. Gmail
+sometimes files mail a Gmail account sends to an outside address. Click **Not spam** and
+add the school to contacts — that is the most reliable fix available without a domain of
+your own. It is a strong hint, not a guarantee; see **[EMAIL-DELIVERY.md](EMAIL-DELIVERY.md)**
+for what the app does, what it deliberately does not do, and when a domain becomes worth
+the trouble.
 
 ---
 
@@ -116,6 +122,11 @@ If Gmail ever becomes awkward, Resend works over one HTTPS call:
    |---|---|
    | `RESEND_API_KEY` | `re_…` |
    | `EMAIL_PROVIDER` | `resend` |
+
+`RESEND_FROM` is the address a family sees in their inbox. Without a verified domain it
+must stay unset or point at the school's own Gmail address; the app no longer falls back
+to `onboarding@resend.dev`, which is Resend's shared sender and a fast route to the spam
+folder.
 
 Without a verified domain, Resend can only deliver to the account owner's own address.
 The app handles that automatically: the **school** is alerted through Resend, and the

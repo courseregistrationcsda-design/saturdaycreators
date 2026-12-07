@@ -406,6 +406,16 @@ change the check.
   inconsistent", a full-bleed block escaping the card. If a helper returns a
   whole `<table>` (here, `computedTable`), call it directly. Wrapping it in
   another table to "constrain" it does the opposite.
+- **E11** — **Every message carries a plain-text part, and it is not an
+  afterthought.** A body made entirely of inline-styled tables gives a filter
+  nothing to score and a text-only client nothing to read. Greet the recipient
+  by their given name, sign with the organisation, and say why they are
+  receiving it. Never dress the message as something it is not — a fake
+  "your order" subject line gets reported as phishing, which is worse than spam.
+- **E12** — **Never send from a shared platform address.** `onboarding@resend.dev`
+  belongs to Resend, not the school, and is used by every account on the
+  platform. It was the fallback sender here and is exactly the kind of thing
+  that turns a receipt into a spam filing.
 - **E10** — **Paying is an ordered list, and step one is a phone call.** Never
   render the account number above the instruction to call the registrar, and
   never let the two drift: both come from `PROGRAM.payment`, so the page and the
@@ -670,7 +680,7 @@ the phrase that lost this project three rounds.
 
 ## 19. The check suite
 
-`npm run check` — 190 assertions in 17 sections. It is the project's immune system.
+`npm run check` — 207 assertions in 18 sections. It is the project's immune system.
 Add a section for every new invariant, and never weaken an assertion to make it
 pass.
 
@@ -693,6 +703,7 @@ pass.
 | 15 | Money reaches the right account: the bank details appear in the confirmation and the page, identically; the call to the registrar precedes every payment step; the Discord invite is reached through `/go/discord`, never pasted raw; and no emailed table nests directly inside another |
 | 16 | Rebuilding `samples/` twice produces identical bytes — sample references are pinned, so a diff always means a real drift |
 | 17 | A reply to the confirmation reaches the school — the `Reply-To` of each email, so the "reply with your screenshot" instruction cannot point at a dead address |
+| 18 | Deliverability: every email carries a real text/plain part, the sender is never a shared `resend.dev` address, `List-Unsubscribe` points at a real inbox and is absent where it would be false, a role address is never greeted as a person, and a missing credential is reported rather than silent |
 
 **Write the check when you write the feature.** A rule that is only in a doc
 will be broken; a rule in `check.js` cannot be.

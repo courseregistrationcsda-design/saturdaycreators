@@ -406,6 +406,57 @@ call appears before any deposit instruction, that the warning is present, that
 the confirmation carries all of it including the plain-text twin, and that the
 payment block comes after the sentence confirming the seat.
 
+## Both emails go out together, and neither should reach spam
+
+The enrollment form has always sent two messages. What changed is that they are
+now explicitly one action, and the message a filter reads actually exists.
+
+**One round trip.** `Promise.all` over both sends, so the family and the
+registrar are notified at the same instant. Neither waits on the other.
+
+**Two messages, not one.** The registrar's copy carries the notes a parent typed
+for staff and two action buttons; the family's does not. Putting both addresses
+on one message would show a parent the staff note about their own child and hand
+each party the other's address. `ADMIN_EMAILS` adds a second watcher as a cc on
+the registrar copy only.
+
+**The sender stopped being a stranger.** The Resend fallback was
+`onboarding@resend.dev` — Resend's own shared sender, used by every account on
+the platform. An enrollment confirmation from it is a spam filing waiting to
+happen. The fallback is now the school's own Gmail address.
+
+**Every message got a real text/plain part.** Greeting by given name, a
+signature with the address and both numbers, a sentence explaining why the
+message arrived, and a `List-Unsubscribe` header pointing at the inbox a human
+actually reads. A body of nothing but inline-styled tables has nothing for a
+filter to score — that was the whole body before this change.
+
+**A role address is never greeted as a person.** `no-reply@…` produces no
+greeting rather than *"Hello No Reply"*.
+
+**Misconfiguration is now loud.** Every cold start logs
+`[email:deliverability] … problems=0`. Anything above zero names the problem.
+Silent misconfiguration is what actually costs an enrollment.
+
+### Two bugs found while wiring it
+
+1. **`Grade Grade 5`.** The form submits `Grade 5`; the template prepended
+   `Grade `. A real parent's confirmation read "Grade Grade 5". One
+   `gradeLabel()` now accepts both shapes, and the samples — which pass `5` —
+   stay correct too.
+2. **The registrar's plain-text copy lost the grade entirely** when I first
+   fixed the above: `(Juniors, 10)` with no grade at all. Caught by reading the
+   rendered text rather than the assertion.
+
+### What was deliberately not done
+
+No hidden trigger words, no white-on-white text, no fake unsubscribe, no
+"your order has shipped" subject lines. Filters detect all of it, and a
+confirmation that pretends to be something else gets reported as phishing —
+which is worse than spam. **No code change can guarantee an inbox**; the honest
+account, and the one thing that would matter more than all of it, is in
+[EMAIL-DELIVERY.md](EMAIL-DELIVERY.md).
+
 ## The empty bar on Home
 
 A pale empty strip sat under *"50% refund before the 3rd session"* every day

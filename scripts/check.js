@@ -902,6 +902,115 @@ ok(
   PROGRAM.school.contacts.every((c) => family.html.includes(c.name) && family.html.includes(c.phone))
 );
 
+/* ── 18. Deliverability: the message a filter actually reads ─────────────
+   Inbox-versus-spam cannot be asserted — no test can know what Gmail decides.
+   What CAN be asserted is that the message carries the things a filter needs
+   and none of the things known to sink it. That is the difference between a
+   hope and a control. */
+section('18. Every email carries a plain-text part, and the sender is real');
+
+const EM = require('../lib/email.js');
+const emailCfg = EM.getConfig();
+
+/* A shared resend.dev address is Resend's own, not the school's. Sending an
+   enrollment confirmation from it is a spam filing waiting to happen. */
+ok(
+  'The sender is never a shared resend.dev address',
+  !/resend\.dev$/i.test(EM.splitAddress(EM.resolveResendFrom({ ...emailCfg, resendFrom: '' })).email || ''),
+  'the fallback sender is onboarding@resend.dev'
+);
+ok(
+  'Without RESEND_FROM the fallback sender is the school address',
+  EM.splitAddress(EM.resolveResendFrom({ fromName: 'CSDA', user: '', resendFrom: '' })).email ===
+    PROGRAM.school.email
+);
+ok(
+  'A configured RESEND_FROM still wins',
+  EM.splitAddress(
+    EM.resolveResendFrom({ fromName: 'CSDA', user: 'a@b.com', resendFrom: 'CSDA <enroll@csda.ph>' })
+  ).email === 'enroll@csda.ph'
+);
+
+/* The text part: present, substantial, addressed, signed and opted out. */
+const plainFamily = require('../lib/templates.js').studentConfirmation(reg);
+const familyPlain = EM.buildPlainText({ ...plainFamily, to: reg.parentEmail, config: emailCfg });
+const schoolPlain = EM.buildPlainText({
+  ...school,
+  to: emailCfg.schoolEmail,
+  config: emailCfg
+});
+
+ok('The family plain-text part exists', familyPlain.length > 600, `${familyPlain.length} chars`);
+ok(
+  'The family plain-text part greets the parent by name',
+  /^Hello [A-Z][a-z]+,\n\n/.test(familyPlain),
+  familyPlain.split('\n')[0]
+);
+ok(
+  'The plain-text part carries the figures a filter and a parent both need',
+  familyPlain.includes('₱9,100') && familyPlain.includes('BCR-'),
+  'total or reference missing'
+);
+ok(
+  'The plain-text part is signed by the school',
+  familyPlain.includes(PROGRAM.school.name) &&
+    familyPlain.includes(PROGRAM.school.email) &&
+    familyPlain.includes(PROGRAM.school.phoneDisplay)
+);
+ok(
+  'The family plain-text part says why they are receiving it',
+  /You receive this because/i.test(familyPlain) && /not you/i.test(familyPlain)
+);
+ok(
+  'The school copy reads as an operational notice, not a newsletter',
+  /operational notification/i.test(schoolPlain) && !/You receive this because someone/i.test(schoolPlain)
+);
+ok(
+  'The school copy does not greet the school by name',
+  !/^Hello /.test(schoolPlain),
+  schoolPlain.split('\n')[0]
+);
+ok(
+  'No plain-text part is empty and none repeats a blank line more than once',
+  [familyPlain, schoolPlain].every((t) => t.trim().length > 0 && !/\n{3}/.test(t))
+);
+
+/* List-Unsubscribe: what a provider wants to see before trusting a sender with
+   the inbox. Absent on the school's own operational notice, where it would be
+   a promise the school cannot keep. */
+const familyHeaders = EM.unsubscribeHeaders({ ...plainFamily, reason: 'student-confirmation' }, emailCfg);
+ok(
+  'A family email carries List-Unsubscribe pointing at a real inbox',
+  /^<mailto:.+@.+>$/.test(familyHeaders['List-Unsubscribe'] || ''),
+  familyHeaders['List-Unsubscribe']
+);
+ok(
+  'It carries the one-click variant providers look for',
+  familyHeaders['List-Unsubscribe-Post'] === 'List-Unsubscribe=One-Click'
+);
+ok(
+  'The school copy offers no unsubscribe it cannot honour',
+  Object.keys(EM.unsubscribeHeaders({ ...school, reason: 'school-notification' }, emailCfg)).length === 0
+);
+
+/* The greeting must not be a mangled address. */
+ok(
+  'A name is derived from an address only as a fallback',
+  EM.humanNameFromEmail('maria.bautista@example.com') === 'Maria Bautista',
+  EM.humanNameFromEmail('maria.bautista@example.com')
+);
+ok(
+  'A role address is never greeted as a person',
+  ['no-reply@x.com', 'enrollments@x.com', 'admin@x.com', 'j+dela@x.com'].every(
+    (a) => EM.humanNameFromEmail(a) === ''
+  ),
+  'a machine address would read "Hello No Reply"'
+);
+
+/* Misconfiguration must be loud, not silent. */
+const problems = EM.deliverabilityReport({ ...emailCfg, dryRun: false, user: '', pass: '' });
+ok('A missing SMTP credential is reported as a problem', problems.length >= 1, JSON.stringify(problems));
+
 /* ── Result ──────────────────────────────────────────────────────────── */
 console.log('');
 if (failures) {

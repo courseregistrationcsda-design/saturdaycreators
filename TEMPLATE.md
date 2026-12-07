@@ -680,7 +680,7 @@ the phrase that lost this project three rounds.
 
 ## 19. The check suite
 
-`npm run check` — 207 assertions in 18 sections. It is the project's immune system.
+`npm run check` — 212 assertions in 19 sections. It is the project's immune system.
 Add a section for every new invariant, and never weaken an assertion to make it
 pass.
 
@@ -704,6 +704,7 @@ pass.
 | 16 | Rebuilding `samples/` twice produces identical bytes — sample references are pinned, so a diff always means a real drift |
 | 17 | A reply to the confirmation reaches the school — the `Reply-To` of each email, so the "reply with your screenshot" instruction cannot point at a dead address |
 | 18 | Deliverability: every email carries a real text/plain part, the sender is never a shared `resend.dev` address, `List-Unsubscribe` points at a real inbox and is absent where it would be false, a role address is never greeted as a person, and a missing credential is reported rather than silent |
+| 19 | The envelope a transport receives — the `cc` an `ADMIN_EMAILS` watcher depends on — and that the browser's `emailSent` follows the **parent's** copy, not the school's |
 
 **Write the check when you write the feature.** A rule that is only in a doc
 will be broken; a rule in `check.js` cannot be.

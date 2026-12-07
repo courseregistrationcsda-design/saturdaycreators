@@ -1011,10 +1011,200 @@ ok(
 const problems = EM.deliverabilityReport({ ...emailCfg, dryRun: false, user: '', pass: '' });
 ok('A missing SMTP credential is reported as a problem', problems.length >= 1, JSON.stringify(problems));
 
+/* ── 19. The envelope, and the truth told to the browser ─────────────────
+   Two bugs got past this suite because nothing here ever looked at what a
+   transport is actually handed, or at what the browser is told when one of
+   the two emails fails:
+     · `cc` was carried in the envelope object and dropped by the SMTP path,
+       so a second registrar was silently never copied.
+     · A failed *registrar* copy made the parent's confirmation screen say the
+       email might not arrive, and offer to re-send it — while it was already
+       in their inbox.
+   These assert both, without sending anything. */
+section('19. The envelope is honoured, and the browser is told the truth');
+
+const EMAIL = require('../lib/email.js');
+
+/* Capture what each provider would put on the wire, by swapping the transport
+   factory for one call. */
+const captured = { smtp: [], resend: [] };
+
+const realRequire = require('module').prototype.require;
+const fakeTransport = {
+  sendMail(o) {
+    captured.smtp.push(o);
+    return Promise.resolve({ messageId: 'check-1' });
+  }
+};
+
+const Module = require('module');
+const originalLoad = Module._load;
+Module._load = function patched(request) {
+  if (request === 'nodemailer') return { createTransport: () => fakeTransport };
+  return originalLoad.apply(this, arguments);
+};
+
+/* Clear the module-level transport cache so the stub is used. */
+delete require.cache[require.resolve('../lib/email.js')];
+const EM2 = require('../lib/email.js');
+
+process.env.SMTP_USER = 'horizonenrollments.csda@gmail.com';
+process.env.SMTP_PASS = 'x';
+process.env.EMAIL_PROVIDER = 'smtp';
+process.env.ADMIN_EMAILS = 'second.registrar@csda.example';
+delete process.env.EMAIL_DRY_RUN;
+
+/* The suite is synchronous up to here, and stays synchronous: the send is
+   awaited at the bottom so `ok()` still tallies into the same run. */
+const sendPromise = EM2.sendMail({
+  to: 'parent@example.com',
+  cc: 'second.registrar@csda.example',
+  replyTo: 'horizonenrollments.csda@gmail.com',
+  subject: 'Check',
+  html: '<p>Hello</p>',
+  text: 'Hello',
+  kind: 'school',
+  reason: 'check'
+});
+
 /* ── Result ──────────────────────────────────────────────────────────── */
+async function report() {
+  const result = await sendPromise;
+  const env = captured.smtp[0] || {};
+
+  ok('The SMTP envelope carries the cc it was given', env.cc === 'second.registrar@csda.example', env.cc || '(dropped)');
+  ok('The SMTP envelope carries the text part', typeof env.text === 'string' && env.text.length > 0);
+  ok('The SMTP envelope carries the HTML part', typeof env.html === 'string' && env.html.length > 0);
+  ok('The SMTP send is reported as successful', result.ok === true, JSON.stringify(result));
+
+  Module._load = originalLoad;
+  delete require.cache[require.resolve('../lib/email.js')];
+
+  /* ── The response tells the truth about the family's copy ─────────────
+     Drive the real handler twice: both sends succeed, then only the
+     registrar's fails. The browser's `emailSent` must follow the PARENT's
+     copy, not the school's — otherwise a parent holding a confirmation is
+     told it may not have arrived. */
+  await runResponseChecks();
+  printResult();
+}
+
+async function runResponseChecks() {
+  const Module2 = require('module');
+  const origLoad2 = Module2._load;
+  const capturedFail = [];
+
+  const simulateHandler = (failWhich) =>
+    new Promise((resolve) => {
+      /* Fresh handler + fresh email module, with a transport that can fail. */
+      Object.keys(require.cache)
+        .filter((k) => /lib[\\/](email|templates)\.js|api[\\/]enroll\.js/.test(k))
+        .forEach((k) => delete require.cache[k]);
+
+      const stub = {
+        sendMail(o) {
+          capturedFail.push(o);
+          const isSchool = /horizonenrollments/.test(String(o.to));
+          if ((failWhich === 'school' && isSchool) || (failWhich === 'parent' && !isSchool)) {
+            return Promise.reject(new Error('simulated failure'));
+          }
+          return Promise.resolve({ messageId: 'x' });
+        }
+      };
+      Module2._load = function (request) {
+        if (request === 'nodemailer') return { createTransport: () => stub };
+        return origLoad2.apply(this, arguments);
+      };
+
+      process.env.EMAIL_PROVIDER = 'smtp';
+      process.env.SMTP_USER = 'horizonenrollments.csda@gmail.com';
+      process.env.SMTP_PASS = 'x';
+      process.env.SCHOOL_EMAIL = 'horizonenrollments.csda@gmail.com';
+      process.env.ADMIN_EMAILS = '';
+      delete process.env.EMAIL_DRY_RUN;
+
+      const handler = require('../api/enroll.js');
+      const res = {
+        statusCode: 0,
+        body: null,
+        setHeader() {},
+        status(c) {
+          this.statusCode = c;
+          return this;
+        },
+        json(b) {
+          this.body = b;
+          resolve(b);
+          return this;
+        },
+        end() {
+          resolve({ ok: false });
+        }
+      };
+      const req = {
+        method: 'POST',
+        headers: { origin: '', 'content-type': 'application/json' },
+        socket: { remoteAddress: '10.0.0.' + Math.floor(Math.random() * 250) },
+        body: {
+          studentName: 'Check Student',
+          ageBracket: 'Juniors (8–11 yrs old)',
+          age: '10',
+          grade: 'Grade 5',
+          parentName: 'Check Parent',
+          parentPhone: '0917 000 0000',
+          parentEmail: 'check.parent@example.com',
+          studentEmail: '',
+          notes: '',
+          planId: 'combo2',
+          paymentPlanId: 'two',
+          terms: ['creative-writing', 'illustration']
+        }
+      };
+      /* Silence the handler's logging inside the suite. */
+      const log = console.log;
+      const warn = console.warn;
+      const err = console.error;
+      console.log = console.warn = console.error = () => {};
+      Promise.resolve(handler(req, res)).finally(() => {
+        console.log = log;
+        console.warn = warn;
+        console.error = err;
+      });
+    });
+
+  const bothOk = await simulateHandler('none');
+  ok('When both send, the browser is told the confirmation was sent', bothOk.emailSent === true, String(bothOk.emailSent));
+
+  const schoolFails = await simulateHandler('school');
+  ok(
+    'A failed registrar copy does NOT deny the parent their confirmation',
+    schoolFails.emailSent === true,
+    `emailSent=${schoolFails.emailSent}`
+  );
+
+  const parentFails = await simulateHandler('parent');
+  ok(
+    'A failed parent copy is reported honestly',
+    parentFails.emailSent === false && parentFails.queued === true,
+    `emailSent=${parentFails.emailSent}, queued=${parentFails.queued}`
+  );
+
+  Module2._load = origLoad2;
+  Object.keys(require.cache)
+    .filter((k) => /lib[\\/](email|templates)\.js|api[\\/]enroll\.js/.test(k))
+    .forEach((k) => delete require.cache[k]);
+}
+
+function printResult() {
 console.log('');
 if (failures) {
   console.log(`\x1b[31m${failures} check${failures === 1 ? '' : 's'} failed.\x1b[0m\n`);
   process.exit(1);
 }
 console.log('\x1b[32mAll checks passed.\x1b[0m  The page, the quote and the emails agree.\n');
+}
+
+report().catch((err) => {
+  console.error('check suite crashed:', err && err.message);
+  process.exit(1);
+});

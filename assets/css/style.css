@@ -4189,6 +4189,38 @@ details.session[open] .session__plus::after {
   .pills { grid-template-columns: 1fr; }
 }
 
+/* ── Very small phones: the headline column centres ──────────────────────
+   Below ~400px the title, the kicker and the tagline chips hug the left
+   edge while the button and the note under it are already centred, so the
+   screen reads as two different layouts stacked. On a narrow phone that
+   split is the first thing the eye catches.
+
+   The confirmation screen (.done-screen) has always centred everything, so
+   this brings the other screens in line with the app's own closing screen
+   rather than introducing a new idea.
+
+   Deliberately NOT centred: the fact grid and the option cards. Those are
+   data in cells — centring a wrapped value like "Baguio · Holy Ghost" reads
+   worse, and a card row needs its icon on a fixed edge to stay scannable.
+   Section headings stay left for the same reason: they introduce a list.
+   ──────────────────────────────────────────────────────────────────────── */
+@media (max-width: 400px) {
+  .hero__kicker,
+  .hero__title,
+  .screen-title,
+  .screen-lede,
+  /* The wizard's "Step 1 of 4" eyebrow sits directly above .screen-title,
+     so it has to move with it or the pair reads as two layouts. */
+  .wizard__count {
+    text-align: center;
+  }
+
+  /* A flex row needs justify-content, not text-align. */
+  .hero__chips {
+    justify-content: center;
+  }
+}
+
 @media (min-width: 700px) {
   /* A taller desktop window gets a slightly bigger frame, still phone-shaped. */
   .phone {

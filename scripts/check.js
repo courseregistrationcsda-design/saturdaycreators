@@ -984,9 +984,26 @@ ok(
   /^<mailto:.+@.+>$/.test(familyHeaders['List-Unsubscribe'] || ''),
   familyHeaders['List-Unsubscribe']
 );
+/* RFC 8058: one-click is only valid when List-Unsubscribe carries an HTTP(S)
+   URL to POST to. This app has no unsubscribe endpoint and stores nothing
+   server-side, so it must not advertise the capability. The previous version
+   of this check required the header unconditionally, which pinned a malformed
+   claim in place. */
 ok(
-  'It carries the one-click variant providers look for',
-  familyHeaders['List-Unsubscribe-Post'] === 'List-Unsubscribe=One-Click'
+  'With no HTTP endpoint, one-click is not advertised',
+  !familyHeaders['List-Unsubscribe-Post'],
+  'List-Unsubscribe-Post must be absent when List-Unsubscribe is a mailto'
+);
+ok(
+  'Any one-click claim would name an HTTP URL to POST to',
+  !familyHeaders['List-Unsubscribe-Post'] ||
+    /https?:\/\//.test(familyHeaders['List-Unsubscribe'] || ''),
+  familyHeaders['List-Unsubscribe']
+);
+ok(
+  'The mailto target is a real inbox a person can act on',
+  /^<mailto:[^@]+@[^>]+>$/.test(familyHeaders['List-Unsubscribe'] || ''),
+  familyHeaders['List-Unsubscribe']
 );
 ok(
   'The school copy offers no unsubscribe it cannot honour',

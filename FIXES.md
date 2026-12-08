@@ -593,6 +593,10 @@ expires on its own. Nothing needs editing on the day the light changes.
 `earlyBirdUntil` on that term. A date already promised to families should not
 move underneath them; from Term 2 onward the window is computed.
 
+> **Later extended to `2026-12-27` at the school's request** — see
+> "The early-bird deadline was extended" below. The principle stands: the date
+> changes on instruction, never by drift.
+
 ### A closed term no longer offers the pool
 
 Found while testing the closed state: a term that had *finished* fell through
@@ -712,6 +716,32 @@ regenerated as `RGBA`, trimmed of its transparent padding first so the mark
 fills the 74×22 slot, and re-encoded as WebP with its alpha flag intact (11 KB).
 The link behaviour, the 44px hit area and the outbound arrow are unchanged.
 `npm run check` now reads the WebP header and fails if either logo loses alpha.
+
+## The early-bird deadline was extended
+
+Term 1's early bird moved from **2026-12-15** to **2026-12-27**, on the
+school's instruction. It is an extension in the families' favour, and it is
+recorded here because an advertised date changing is exactly the thing the
+previous entry says must never happen *silently*.
+
+Four values carry it, and they move together:
+
+| Where | Field |
+|---|---|
+| `data/program.js` — Term 1 | `earlyBirdUntil: '2026-12-27'` |
+| `data/program.js` — price book | `deadline`, `deadlineLabel`, `note` |
+| `index.html` | the four no-JS fallbacks (`#promoNote`, `#phSave`, two `<noscript>` copies) |
+| `scripts/check.js` | the §9 boundary and the §10 pin assertion |
+
+`earlyBirdUntil` is a **pin**: `lib/phase.js` gives an advertised deadline
+priority over the computed 15-day window, so changing it moves the deadline
+without touching `earlyBirdDays`. Terms 2–4 are unaffected — they still
+compute from their own publication date.
+
+The two checks that pinned the old boundary were **rewritten to the new one,
+not deleted**: §9 now asserts open on Dec 26, open on Dec 27, closed on
+Dec 28; §10 asserts Term 1 is open on the 27th and shut on the 28th. A
+requirement that changed is a reason to move an assertion, never to drop it.
 
 ## Verified
 

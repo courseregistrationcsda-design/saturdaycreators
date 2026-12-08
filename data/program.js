@@ -177,7 +177,7 @@
       publishedOn: '2026-11-01',
       /* Already advertised, so it keeps the date families saw. From Term 2
          onward the early bird is 15 days from publication, computed. */
-      earlyBirdUntil: '2026-12-15',
+      earlyBirdUntil: '2026-12-27',
       status: 'Now enrolling',
       color: 'berry',
       accent: '#990340',
@@ -407,9 +407,9 @@
       price: 4420,
       regular: 5200,
       save: 780,
-      deadline: '2026-12-15',
-      deadlineLabel: 'December 15, 2026',
-      note: 'Limited slots! Must enroll and pay on or before December 15, 2026.'
+      deadline: '2026-12-27',
+      deadlineLabel: 'December 27, 2026',
+      note: 'Limited slots! Must enroll and pay on or before December 27, 2026.'
     },
     twoTermCombo: {
       label: '2-Term Combo',

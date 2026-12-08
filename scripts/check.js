@@ -408,8 +408,9 @@ ok(
 /* ── 9. Promo clock ──────────────────────────────────────────────────── */
 section('9. The early-bird clock switches itself off');
 
-ok('Open before December 15, 2026', Quote.earlyBirdOpen(new Date('2026-12-14T10:00:00+08:00')));
-ok('Closed on December 16, 2026', !Quote.earlyBirdOpen(new Date('2026-12-16T10:00:00+08:00')));
+ok('Open before December 27, 2026', Quote.earlyBirdOpen(new Date('2026-12-26T10:00:00+08:00')));
+ok('Still open on December 27, 2026', Quote.earlyBirdOpen(new Date('2026-12-27T23:00:00+08:00')));
+ok('Closed on December 28, 2026', !Quote.earlyBirdOpen(new Date('2026-12-28T10:00:00+08:00')));
 
 /* ── 10. The enrollment clock ────────────────────────────────────────── */
 section('10. The enrollment clock opens, warns, closes and rolls over');
@@ -524,12 +525,12 @@ ok(
 );
 ok(
   "Term 1 keeps the deadline families were shown",
-  ebOn(T1, '2026-12-15').open && !ebOn(T1, '2026-12-16').open,
-  ebOn(T1, '2026-12-16').closesOn
+  ebOn(T1, '2026-12-27').open && !ebOn(T1, '2026-12-28').open,
+  ebOn(T1, '2026-12-28').closesOn
 );
 ok(
   'A closed promo is not offered anywhere',
-  !Quote.earlyBirdOpen(on('2026-12-16'), T1) && !Quote.earlyBirdOpen(on('2027-02-07'), T2)
+  !Quote.earlyBirdOpen(on('2026-12-28'), T1) && !Quote.earlyBirdOpen(on('2027-02-07'), T2)
 );
 ok(
   'The next term takes the promo over, not the closed one',

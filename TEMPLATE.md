@@ -188,7 +188,7 @@ page, the quote engine, the emails, the checks and the share card.
 const fees = {
   basePerSession: 650,
   singleTerm: 5200,                                     // 8 sessions
-  earlyBird: { percent: 15, price: 4420, save: 780, deadline: '2026-12-15' },
+  earlyBird: { percent: 15, price: 4420, save: 780, deadline: '2026-12-27' },
   twoTermCombo: { price: 9100, save: 1300, sessions: 16 },
   fullYear:     { price: 17000, save: 3800, sessions: 32 },
   sibling: { percent: 10 },
@@ -204,7 +204,7 @@ Storing only the percentage means a rounding bug; storing only the price means
 nobody can tell where it came from.
 
 ### D2 — Dates are ISO strings, formatted at render
-`'2026-12-15'` in data, "Dec 15, 2026" on screen. Never store a formatted date.
+`'2026-12-27'` in data, "Dec 27, 2026" on screen. Never store a formatted date.
 
 ### D3 — State is computed, never a flag
 There is no `open: true` boolean to forget to flip. `lib/phase.js` derives each

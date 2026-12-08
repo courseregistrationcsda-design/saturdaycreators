@@ -41,7 +41,7 @@ cannot fall out of step anywhere else.
 const fees = {
   basePerSession: 650,     // ₱ per session
   singleTerm: 5200,        // 8 sessions
-  earlyBird: { percent: 15, price: 4420, save: 780, deadline: '2026-12-15' },
+  earlyBird: { percent: 15, price: 4420, save: 780, deadline: '2026-12-27' },
   twoTermCombo: { price: 9100, save: 1300, sessions: 16 },
   fullYear:     { price: 17000, save: 3800, sessions: 32 },
   sibling: { percent: 10 },
@@ -59,7 +59,7 @@ until session 3 begins, and its early bird runs 15 days from publication. The
 ```js
 // data/program.js — the only dates that need typing
 publishedOn: '2026-11-01',   // Term 1 only; later terms inherit the previous close
-earlyBirdUntil: '2026-12-15' // optional: pins an already-advertised deadline
+earlyBirdUntil: '2026-12-27' // optional: pins an already-advertised deadline
 ```
 
 After any edit, run:

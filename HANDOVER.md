@@ -175,7 +175,7 @@ Four terms, **eight Saturdays each, 9:00 AM – 12:00 PM**.
 | What | When |
 |---|---|
 | Term 1 opened for enrollment | **2026-11-01** (`publishedOn`) |
-| Term 1 early-bird deadline | **2026-12-15** (`earlyBirdUntil` — pinned, already advertised) |
+| Term 1 early-bird deadline | **2026-12-27** (`earlyBirdUntil` — pinned, already advertised) |
 | Term 1 first session | 2027-01-09 |
 | Term 1 session 3 (the refund cutoff) | 2027-01-23 |
 | Enrollment notice window | 2027-01-02 → 2027-01-08 |

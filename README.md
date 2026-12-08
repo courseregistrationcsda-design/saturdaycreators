@@ -164,6 +164,16 @@ Editing the account number in `data/program.js` updates every surface and
 - **[UI-UX-SPEC.md](UI-UX-SPEC.md)** — design tokens, shell, components, motion and
   the porting checklist.
 - **[UX-REVIEW.md](UX-REVIEW.md)** — ten impatient personas and what they found.
+- **[PERSONA-REPORT.md](PERSONA-REPORT.md)** — the re-run: **50 personas** across
+  device, network, accessibility, literacy, intent, trust and situation, each tied
+  to a measured finding, plus twelve ranked recommendations.
+- **[AUDIT.md](AUDIT.md)** — the comprehensive audit: what passes, what fails,
+  the pool-notification simulation, measured WCAG results, and the ranked fix list.
+- **[TERMS.md](TERMS.md)** — terms of use: enrollment is not a booking, the
+  call-before-you-pay sequence, fees, refunds, recordings. **Draft — needs counsel.**
+- **[PRIVACY.md](PRIVACY.md)** — privacy statement written against RA 10173
+  (Data Privacy Act of 2012), stating plainly that nothing is stored server-side.
+  **Draft — needs counsel.**
 - **[FIXES.md](FIXES.md)** — every change and the complaint that caused it.
 - **[CONTACTS-AND-PAYMENT.md](CONTACTS-AND-PAYMENT.md)** — the two registrars and
   their numbers, the reply-to address, and what to do when a payment

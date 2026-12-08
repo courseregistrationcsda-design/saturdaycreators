@@ -1047,6 +1047,9 @@
       out.classList.remove('show', 'is-bad');
 
       const payload = {
+        /* Uppercased here because a parent retyping from an email will not
+           preserve case, and the server normalises the same way. */
+        reference: $('#slip-ref').value.trim().toUpperCase().replace(/\s+/g, ''),
         studentName: $('#slip-name').value.trim(),
         absenceDate: select.value,
         reason: $('#slip-reason').value.trim(),
@@ -1054,13 +1057,21 @@
         website: $('#slip-website').value
       };
 
+      /* Same rule the server applies. Mirrored, not trusted — the server is
+         the one that actually enforces it. */
+      const REF_RE = /^BCR-[A-Z0-9]{4,6}-[A-Z0-9]{4,6}$/;
+
       const bad = [];
+      if (!payload.reference) bad.push('reference');
+      else if (!REF_RE.test(payload.reference)) bad.push('reference');
       if (payload.studentName.length < 2) bad.push('studentName');
       if (!payload.absenceDate) bad.push('absenceDate');
       if (payload.reason.length < 4) bad.push('reason');
       if (payload.studentEmail && !EMAIL_RE.test(payload.studentEmail)) bad.push('studentEmail');
 
-      ['studentName', 'absenceDate', 'reason', 'studentEmail'].forEach((n) => setError(n, false));
+      ['reference', 'studentName', 'absenceDate', 'reason', 'studentEmail'].forEach((n) =>
+        setError(n, false)
+      );
 
       if (bad.length) {
         bad.forEach((n) => setError(n, true));

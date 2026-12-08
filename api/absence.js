@@ -7,10 +7,22 @@
  * school gets it by email. Nothing is stored server-side — same contract as
  * /api/enroll and /api/pool.
  *
- * Body: { studentName, absenceDate, reason, studentEmail?, reference?, website? }
+ * Body: { studentName, absenceDate, reason, reference, studentEmail?, website? }
  *
  * Two emails go out when a student email is given: the school's copy and a
  * copy to the family, so the parent has a record that the slip was sent.
+ *
+ * ── Why the reference is required ────────────────────────────────────────
+ * An absence slip is for enrolled families, not for anyone who wanders onto
+ * the page. The reference is the enrollment number from the confirmation
+ * email (BCR-…), and it is now compulsory.
+ *
+ * What that buys, stated exactly: it proves the sender holds a
+ * well-formed enrollment reference. It does NOT prove the reference was
+ * issued by us, because nothing is stored server-side — there is no list to
+ * look it up in. Verification of the number itself stays where it is for
+ * every other part of this app: the registrar reads the slip, sees the
+ * reference, and checks it against their own records.
  */
 
 const { isValidEmail, clean, getConfig, sendMail, PROGRAM } = require('../lib/email');
@@ -55,6 +67,15 @@ function readBody(req) {
     }
   }
   return {};
+}
+
+/* Enrollment references come from Quote.reference('BCR'): BCR- plus five
+   base36 characters of timestamp, a dash, then four of randomness. Case is
+   normalised because a parent retyping from an email will not preserve it. */
+const ENROLLMENT_REF = /^BCR-[A-Z0-9]{4,6}-[A-Z0-9]{4,6}$/;
+
+function normaliseReference(raw) {
+  return String(raw || '').trim().toUpperCase().replace(/\s+/g, '');
 }
 
 function nowManila() {
@@ -130,7 +151,16 @@ module.exports = async function handler(req, res) {
 
   const errors = {};
 
+  const enrollmentRef = normaliseReference(reference);
+
   if (studentName.length < 2) errors.studentName = "Enter the student's full name.";
+  if (!enrollmentRef) {
+    errors.reference =
+      'Enter the enrollment reference from your confirmation email — it starts BCR-.';
+  } else if (!ENROLLMENT_REF.test(enrollmentRef)) {
+    errors.reference =
+      'That does not look like an enrollment reference. It looks like BCR-XXXXX-XXXX.';
+  }
   if (!isClassDay(absenceDate)) {
     errors.absenceDate = 'Choose a scheduled class date — classes run on Saturdays.';
   }
@@ -155,7 +185,7 @@ module.exports = async function handler(req, res) {
     absenceDate,
     reason,
     studentEmail,
-    reference,
+    reference: enrollmentRef,
     classOf: describeClassDay(absenceDate),
     submittedAt: nowManila()
   };

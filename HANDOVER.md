@@ -96,7 +96,7 @@ tracking ID, not a booking.
 | Endpoint | Purpose |
 |---|---|
 | `POST /api/pool` | Join the pool for a term that has not opened yet |
-| `POST /api/absence` | Send an absence slip (family + school copies) |
+| `POST /api/absence` | Send an absence slip (family + school copies). **Requires the enrollment reference** (`BCR-…`) — enrolled families only; 400 without one |
 | `POST /api/notify` | Waitlist |
 | `GET /go/discord` | 302 to the class Discord |
 | `GET /go/class` | 302 — returns 404 until a class link exists |

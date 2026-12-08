@@ -555,11 +555,19 @@
 
         form.reset();
         out.classList.add('show');
+        /* The promise "a registrar will call" is kept by a person, not a
+           scheduler — nothing is stored and no notification is sent when the
+           term opens. Giving the number here means an unkept promise has a
+           way for the parent to chase it instead of just waiting. */
+        const ring = P.school.phoneDisplay;
         out.textContent = data.reference
-          ? `You're in the pool for Term ${term.n} · ${term.title}. A registrar will call ` +
-            `${payload.parentPhone} when it opens — reference ${data.reference}.`
-          : `You're in the pool for Term ${term.n} · ${term.title}. A registrar will call ` +
-            `${payload.parentPhone} when it opens.`;
+          ? `You're in the pool for Term ${term.n} · ${term.title}. A confirmation is on its ` +
+            `way to ${payload.parentEmail}, and a registrar will call ${payload.parentPhone} ` +
+            `when it opens — reference ${data.reference}. If you have not heard from us, ` +
+            `call ${ring}.`
+          : `You're in the pool for Term ${term.n} · ${term.title}. A confirmation is on its ` +
+            `way to ${payload.parentEmail}, and a registrar will call ${payload.parentPhone} ` +
+            `when it opens. If you have not heard from us, call ${ring}.`;
         toast('Added to the pool');
       } catch (error) {
         out.classList.add('show', 'is-bad');
@@ -590,6 +598,17 @@
        Same instruction, different medium — do not reuse one string for both. */
     const list = P.stepsSite && P.stepsSite.length ? P.stepsSite : P.steps;
     steps.innerHTML = list.map((step) => `<li>${step}</li>`).join('');
+
+    /* The scannable version of the same order, always on screen. */
+    const flow = $('#payFlow');
+    if (flow) {
+      flow.innerHTML = (P.stepsFlow || [])
+        .map(
+          (label, i) =>
+            `<li class="pay-flow__i"><b>${i + 1}</b><span>${label}</span></li>`
+        )
+        .join('');
+    }
     bank.innerHTML = [
       ['Bank', P.bank.name],
       ['Account name', P.bank.accountName],
@@ -604,7 +623,7 @@
     if (send) {
       const mail = window.PROGRAM.school.email;
       send.innerHTML =
-        'Send the screenshot to <a href="mailto:' +
+        'Send the screenshot to <a class="pay-note__link" href="mailto:' +
         mail +
         '">' +
         mail +
@@ -1118,6 +1137,15 @@
     const box = $('#countdown');
     const pad = (n) => String(n).padStart(2, '0');
 
+    /* The rule at style.css:4347 disables CSS animation under
+       prefers-reduced-motion, but no stylesheet can reach a JS timer. A
+       figure changing every second is motion for anyone with a vestibular
+       disorder, so the tick itself is gated here: with reduced motion on the
+       seconds field holds at 00 and the rest updates once a minute. */
+    const reduceMotion =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
     function tick() {
       const diff = target - Date.now();
       if (diff <= 0) {
@@ -1130,11 +1158,11 @@
       cells.d.textContent = pad(Math.floor(s / 86400));
       cells.h.textContent = pad(Math.floor((s % 86400) / 3600));
       cells.m.textContent = pad(Math.floor((s % 3600) / 60));
-      cells.s.textContent = pad(s % 60);
+      cells.s.textContent = reduceMotion ? '00' : pad(s % 60);
     }
 
     tick();
-    setInterval(tick, 1000);
+    setInterval(tick, reduceMotion ? 60000 : 1000);
   }
 
   /* ══════════════════════════════════════════════════════════════════════

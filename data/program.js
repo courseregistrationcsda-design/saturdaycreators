@@ -288,7 +288,7 @@
       breaks: ['2027-06-12'],
       status: 'Coming soon',
       color: 'amber',
-      accent: '#ad6704',
+      accent: '#a46104',
       image: '/assets/term-3.webp',
       thumb: '/assets/term-3-320.webp', // 320w for the 58px home row
       wide: '/assets/term-3-wide.webp', // 960x592 for the pushed term band
@@ -342,7 +342,7 @@
       breaks: ['2027-08-21'],
       status: 'Coming soon',
       color: 'teal',
-      accent: '#0f93a6',
+      accent: '#0d7c8c',
       image: '/assets/term-4.webp',
       thumb: '/assets/term-4-320.webp', // 320w for the 58px home row
       wide: '/assets/term-4-wide.webp', // 960x592 for the pushed term band
@@ -506,6 +506,12 @@
       'Screenshot the deposit slip or the bank transfer receipt.',
       'Reply to this email with that screenshot attached, so the payment can be matched to the seat.'
     ],
+    /* The five-step order, in the words a parent scans rather than reads.
+       It sits above the collapsed "How to pay" panel so the sequence is
+       visible without opening it — the panel stays collapsed because someone
+       reading prices wants the total first, not the bank details. Every
+       label must match its step: check.js §22 fails if the counts differ. */
+    stepsFlow: ['Call', 'Confirm', 'Pay', 'Screenshot', 'Reply'],
     stepsSite: [
       'Call the registrar — Noelle Quitos on 0956 5977 279, or Jofel Valencia on 0925 787 4791.',
       'Confirm the student, the term and the exact amount with them.',

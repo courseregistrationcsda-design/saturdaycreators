@@ -6,16 +6,21 @@
    visible at a time, so the visitor is never handed the whole brochure.
 
    Palette lifted from the printed posters:
-     berry #990340 · ember #b3400a · amber #ad6704
-     teal  #0f93a6 · forest #025e46 · paper #fffaf4
+     berry #990340 · ember #b3400a · amber #a46104
+     teal  #0d7c8c · forest #025e46 · paper #fffaf4
+
+     amber and teal are darker than they first were: the previous
+     #ad6704 / #0f93a6 measured 4.45:1 and 3.66:1 against the paper they
+     sit on, under the 4.5:1 WCAG AA floor for text. The new values clear
+     4.5:1 against paper, cream and white alike.
    ══════════════════════════════════════════════════════════════════════════ */
 
 :root {
   --berry: #990340;
   --berry-deep: #7a0233;
   --ember: #b3400a;
-  --amber: #ad6704;
-  --teal: #0f93a6;
+  --amber: #a46104;
+  --teal: #0d7c8c;
   --green: #025e46;
   --green-deep: #01432f;
   --green-soft: #e7f0ec;
@@ -555,6 +560,26 @@ p:last-child {
   line-height: 1.5;
 }
 
+/* Terms and Privacy sit at the foot of the Questions screen. They are
+   links people arrive at deliberately, so they get the same 44px target
+   the contact rows got — small text is not a small target. */
+.footnote--legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  margin-top: 2px;
+}
+
+.footnote--legal a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .footnote {
   font-size: 11.5px;
   color: var(--muted);
@@ -596,7 +621,7 @@ p:last-child {
 
 .hero__kicker {
   font-family: var(--display);
-  font-size: 9.5px;
+  font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -635,7 +660,7 @@ p:last-child {
    as four subjects rather than four labels. */
 .hero__chips span {
   font-family: var(--display);
-  font-size: 9.5px;
+  font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -691,6 +716,19 @@ p:last-child {
   border-left: 3px solid var(--amber);
 }
 
+/* The injected mailto in #paySend measured 259x15 — the smallest target
+   on the site. Padding lifts it past the 24px floor while keeping the
+   line-height of the surrounding sentence intact. */
+.pay-note__link {
+  display: inline-block;
+  min-height: 44px;
+  padding: 14px 2px;
+  margin: -14px 0;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .pay-note__t {
   margin: 0 0 4px;
   font: 800 12.5px/1.3 var(--sans);
@@ -719,6 +757,54 @@ p:last-child {
   color: var(--green);
   font-weight: 700;
   text-decoration: none;
+}
+
+/* The order itself, always visible: Call → Confirm → Pay → Screenshot →
+   Reply. It sits above the collapsed panel so nobody has to open the bank
+   details to learn the sequence. Labels are 10px, not smaller — this screen
+   already had eight elements under 10px before the accessibility pass. */
+.pay-flow {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.pay-flow__i {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  min-width: 0;
+}
+
+.pay-flow__i b {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 999px;
+  background: var(--berry);
+  color: #fff;
+  font-family: var(--display);
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.pay-flow__i span {
+  font-family: var(--display);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+  line-height: 1.2;
 }
 
 .pay-steps {
@@ -1023,7 +1109,7 @@ p:last-child {
 
 .inquiry__k {
   font-family: var(--display);
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -1069,7 +1155,8 @@ p:last-child {
   display: flex;
   align-items: baseline;
   gap: 5px;
-  min-height: 22px;
+  /* Was 22px — below the 24px WCAG floor on every viewport. */
+  min-height: 44px;
   white-space: nowrap;
   text-decoration: none;
   border-radius: 6px;
@@ -1150,7 +1237,7 @@ p:last-child {
 
 .countdown__k {
   font-family: var(--display);
-  font-size: 9.5px;
+  font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -1190,7 +1277,7 @@ p:last-child {
 
 .countdown__cells span {
   display: block;
-  font-size: 8.5px;
+  font-size: 10px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   opacity: 0.72;
@@ -1459,7 +1546,7 @@ p:last-child {
   top: 4px;
   left: 4px;
   font-family: var(--display);
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 900;
   color: #fff;
   background: var(--tone);
@@ -1513,7 +1600,7 @@ p:last-child {
   align-items: center;
   gap: 4px;
   font-family: var(--display);
-  font-size: 8.5px;
+  font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1564,7 +1651,7 @@ p:last-child {
 .promo-card__tag {
   flex: none;
   font-family: var(--display);
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;

@@ -12,6 +12,7 @@ horizonenrollments.csda@gmail.com · 0925 787 4791 · 0956 5977 279
 > practitioner approve them before publishing.
 
 **Effective date:** [insert]
+
 **Last reviewed:** 2026-12-08
 
 ---

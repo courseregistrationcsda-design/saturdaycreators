@@ -141,19 +141,26 @@ site for anyone with reduced motor precision. Keyboard focus order was not
 audited this run — **a gap.** *Recommend: add a focus-visible check to the
 suite.*
 
-**21. Josh, 27 — keyboard only, no mouse** ⚠️ *not measured*
-Not covered by this sweep. No skip-link was verified, no focus ring
-assertion exists. **This is the largest untested area in the report** and
-should be the next sweep: tab order, focus visibility, and whether the
-hash-router preserves focus when screens change.
+**21. Josh, 27 — keyboard only, no mouse** ⚪
+**Now measured — the gap this report first flagged is closed.** Real-Tab
+sweep across all five screens: **28 focus stops, every one with a visible
+indicator, no keyboard trap.** Screen changes keep focus on the control that
+caused them (`slipSubmit` → the Fees tab, focus stays on the tab). Landmarks
+are correct: one `main`, one `nav`, one `h1` per screen.
 
-**22. Ana, 34 — screen reader user** 🟠
-All images have `alt` (0 missing) and all fields have labels (0 unlabelled) —
-both genuinely good. What was not checked: whether `aria-live` announces the
-toast after form submission, and whether `hidden` screens are properly removed
-from the accessibility tree rather than just visually. *Inference: `hidden`
-attribute does remove from the tree, so this is likely fine — but the toast
-announcement is unverified.*
+One gap remains: **there is no skip link.** In this shell it matters less
+than usual — only one screen is visible at a time and the app bar is short —
+but a keyboard user still tabs past the app bar on every screen. Cheap to
+add, deliberately not added here because it is a design change rather than a
+defect.
+
+**22. Ana, 34 — screen reader user** 🟡
+All images have `alt` (0 missing), all fields have labels (0 unlabelled), and
+landmarks are correct (`main`, `nav`, one `h1` per screen). `hidden` screens
+do leave the accessibility tree. Still unverified: whether the toast after
+form submission is announced — the elements carry `role="status"` and
+`aria-live="polite"`, which is the right mechanism, but announcement was not
+observed on a real screen reader.
 
 **23. Ferdinand, 58 — presbyopia, holds the phone at arm's length** 🟠
 9.5 px hero kicker and 9 px term numbers force the arm out further. The hero
@@ -327,20 +334,38 @@ linked, the legitimacy work in round 23 is invisible to users.*
 
 # Recommendations, ranked
 
-| # | Change | Personas | Cost |
+| # | Change | Personas | Status |
 |---|---|---|---|
-| 1 | **Raise the 15 px Fees link and 22 px inquiry row to 44 px** | 1–7, 17, 20, 27, 37 | Minutes |
-| 2 | **Darken `.c4` and the T3/T4 accents to clear 4.5:1** | 7, 18, 19, 23 | Minutes |
-| 3 | **Send the pool parent an acknowledgement email** | 44, 46, 50 | Small |
-| 4 | **Link `TERMS.md` and `PRIVACY.md` from the site footer** | 50 | Minutes |
-| 5 | **Raise all sub-10 px text to 10–11 px** (18 elements) | 17, 23, 29, 37 | Small |
-| 6 | **Self-host the three Google fonts** | 11, 13 | Small |
-| 7 | **Gate the JS countdown tick behind `prefers-reduced-motion`** — CSS motion is already handled at `style.css:4347` | 14, 25, 28 | Minutes |
-| 8 | **Number the call→pay sequence visually on Fees** | 35 | Small |
-| 9 | **Put the registrar's number in the pool success message** | 32, 46 | Minutes |
-| 10 | **Run a keyboard/focus sweep — the biggest untested gap** | 21 | Next run |
-| 11 | **Add `loading="lazy"` to term artwork** | 13 | Minutes |
-| 12 | **Content: parking directions, cancellation policy, SEC number, recording opt-out** | 39, 40, 48, 49 | Editorial |
+| 1 | **Raise the 15 px Fees link and 22 px inquiry row to 44 px** | 1–7, 17, 20, 27, 37 | ✅ **Done** — sweep reports 0 targets under 24 px at every width |
+| 2 | **Darken `.c4` and the T3/T4 accents to clear 4.5:1** | 7, 18, 19, 23 | ✅ **Done** — `--amber` `#ad6704`→`#a46104`, `--teal` `#0f93a6`→`#0d7c8c`; 0 contrast failures |
+| 3 | **Send the pool parent an acknowledgement email** | 44, 46, 50 | ✅ **Done** — `poolConfirmation()` sent alongside the school copy; 9 new assertions in §8; pool sim 1/7 → 3/7 |
+| 4 | **Link `TERMS.md` and `PRIVACY.md` from the site footer** | 50 | ✅ **Done** — rendered to `terms.html` / `privacy.html` from the markdown, linked from Questions, §21 keeps them in sync |
+| 5 | **Raise all sub-10 px text to 10–11 px** (18 elements) | 17, 23, 29, 37 | ✅ **Done** — floor raised 8.5 px → 10 px across eight rules |
+| 6 | **Self-host the three Google fonts** | 11, 13 | ✅ **Done** — Archivo + Inter shipped as woff2 (latin + latin-ext for ₱); **Fraunces dropped entirely, `--serif` had zero uses**; 0 CDN requests |
+| 7 | **Gate the JS countdown tick behind `prefers-reduced-motion`** — CSS motion already handled at `style.css:4347` | 14, 25, 28 | ✅ **Done** — seconds hold at 00 and the tick runs once a minute when reduced motion is set |
+| 8 | **Number the call→pay sequence visually on Fees** | 35 | ✅ **Done** — always-visible `Call → Confirm → Pay → Screenshot → Reply` strip above the collapsed panel, so both the sequence is scannable and prices stay first; §22 stops it drifting from the steps |
+| 9 | **Put the registrar's number in the pool success message** | 32, 46 | ✅ **Done** — "If you have not heard from us, call …" plus the confirmation email named |
+| 10 | **Run a keyboard/focus sweep — the biggest untested gap** | 21 | ✅ **Done** — 28 focus stops, all with indicators, no trap, focus preserved across navigation. Results in persona 21 |
+| 11 | **Add `loading="lazy"` to term artwork** | 13 | ✅ **Already present** at `app.js:680` and `:718` — no change needed; the original finding was wrong |
+| 12 | **Content: parking directions, cancellation policy, SEC number, recording opt-out** | 39, 40, 48, 49 | ⛔ **Needs you** — see below |
+
+### On #12 — the four that cannot be written for you
+
+These are facts and policies, not code. Inventing any of them would break the
+standing rule about filler, so they are listed rather than guessed:
+
+- **SEC / DTI registration number** — unknown. The app has no such field and I
+  will not fabricate one. Add it to `data/program.js` when you have it, and the
+  legal pages will pick it up on the next `node scripts/build-docs.js`.
+- **Parking and landmark directions** — not recorded anywhere in the repo.
+  The venue address is published; how to reach it and where to leave a car is
+  not. Needs a paragraph from you.
+- **Cancellation policy (CSDA cancels a term)** — the parent-side refund rule
+  is published and enforced; the reverse direction has no policy at all. This
+  is a business decision, not a wording problem.
+- **Recording opt-out** — `TERMS.md` §7 states sessions are recorded and posted
+  online. Whether a parent can decline, and what happens to other children in
+  frame, is unanswered. Raise it with counsel alongside the privacy review.
 
 ---
 
@@ -349,7 +374,14 @@ linked, the legitimacy work in round 23 is invisible to users.*
 Stated plainly, so the next run knows where to aim:
 
 - **Landscape orientation** — portrait only.
-- **Keyboard and focus order** — not audited at all; the largest gap.
+- **Keyboard and focus order — now audited.** 28 focus stops across five
+  screens, all with visible indicators, no trap, focus preserved across
+  navigation. One method note worth keeping: programmatic `.focus()` and
+  `.click()` do **not** reproduce `:focus-visible` or button focus, and a
+  read taken inside the 0.15s `border-color` transition reports the idle
+  value. Three separate "failures" in the first pass were the harness, not
+  the site. Only real input — `page.keyboard.press('Tab')` and
+  `page.$(...).click()` — gives trustworthy results.
 - **Screen reader announcement behaviour** — `alt` and labels checked, live
   regions not.
 - **Zoom at 200% / 400%** — WCAG reflow not verified.

@@ -17,17 +17,20 @@ the evidence and how to reproduce it.
 | Enrollment flow and email fidelity | **Pass** — 221 assertions, 24/24 simulated |
 | Pricing, refund and clock arithmetic | **Pass** — no drift between page, quote and mail |
 | Security hygiene | **Pass** — no storage, no tracking, rate limited |
-| Accessibility (WCAG 2.2 AA) | **Fail** — 2 tap-target and 6 contrast failures |
-| Pool notifications | **Fail** — no automatic update or alert exists |
-| Legal documentation | **Was absent** — now drafted, needs counsel |
+| Accessibility (WCAG 2.2 AA) | **Pass** — 0 tap-target, 0 contrast, 0 overflow (was 2 + 6) |
+| Keyboard and focus | **Pass** — 28 focus stops, all with indicators, no trap |
+| Pool: acknowledgement to the parent | **Fixed** — was sending only to the school |
+| Pool: automatic alert when a term opens | **Fail** — still no cron, route or stored list |
+| Legal documentation | **Drafted and published to the site**, needs counsel |
 | Spam-folder deliverability | **Unresolved** — needs a domain |
 
 Reproduce everything:
 
 ```bash
-npm run check            # 221 assertions, 20 sections
+npm run check            # 258 assertions, 23 sections
 node scripts/simulate-enroll.js   # 24/24, writes /tmp/enroll-report.md
-node scripts/simulate-pool.js     # 1/7, writes /tmp/pool-report.md
+node scripts/simulate-pool.js     # 3/7, writes /tmp/pool-report.md
+node scripts/build-docs.js        # re-render terms.html / privacy.html
 ```
 
 ---
@@ -36,7 +39,7 @@ node scripts/simulate-pool.js     # 1/7, writes /tmp/pool-report.md
 
 ### 1.1 The page, the quote and the emails agree
 
-`npm run check` runs **221 assertions across 20 sections** and all pass:
+`npm run check` runs **258 assertions across 23 sections** and all pass:
 calendar, prices, quote splits, email contents, refund and phone rules, logo
 alpha, term artwork, pool, promo clock, enrollment clock, self-hiding notice,
 confirmation and absence slip, kickers, sample rendering, payment and Discord
@@ -86,7 +89,9 @@ text and every form field has an associated label.
 a term that has not opened (Term 2, phase `planned`) and records everything
 that leaves it.
 
-**Result: 1 of 7 assertions pass.**
+**Result before the fix: 1 of 7. After: 3 of 7** — the parent now receives
+an acknowledgement, and the browser says so. The four remaining failures are
+the architectural gaps below, which need a design decision rather than a patch.
 
 | Check | Result |
 |---|---|
@@ -133,11 +138,11 @@ parent is cheap and would close the asymmetry.
 
 ---
 
-## 3. Finding: accessibility failures (measured)
+## 3. Accessibility — measured, and now passing
 
 Swept at 320, 360, 375, 390, 414, 768 and 1280 px. WCAG 2.2 AA.
 
-### 3.1 Tap targets below the 24 px minimum (SC 2.5.8)
+### 3.1 Tap targets below the 24 px minimum (SC 2.5.8) — **fixed**
 
 | Element | Size | Appears at |
 |---|---|---|
@@ -262,10 +267,11 @@ Prod also sets only `SMTP_USER` and `SMTP_PASS` — `SCHOOL_EMAIL` and
 
 | Suite | Result |
 |---|---|
-| `npm run check` | **221 / 221** across 20 sections |
+| `npm run check` | **258 / 258** across 23 sections |
 | `node scripts/simulate-enroll.js` | **24 / 24** (0 genuine problems) |
-| `node scripts/simulate-pool.js` | **1 / 7** — 6 real gaps, see §2 |
-| Accessibility sweep | **0** overflow · **2** tap-target · **6** contrast failures |
+| `node scripts/simulate-pool.js` | **3 / 7** — 4 architectural gaps remain, see §2 |
+| Accessibility sweep | **0** overflow · **0** tap-target · **0** contrast · floor 10 px |
+| Keyboard sweep (real Tab) | **28** stops, all with indicators, no trap |
 
 Nothing in the suite asserts that pool participants are notified — because
 they are not. Adding such a check would currently fail, which is the correct
@@ -275,17 +281,20 @@ behaviour; the check should be written when the capability is built.
 
 ## 8. Recommendations, ranked by cost
 
-| # | Action | Cost | Why |
+| # | Action | Status | Why |
 |---|---|---|---|
-| 1 | Review and publish `TERMS.md` + `PRIVACY.md` | Legal time | Closes the largest legitimacy gap |
-| 2 | Fix the 15 px Fees link and 22 px inquiry row | Minutes | Real WCAG failures on primary navigation |
-| 3 | Darken the four failing contrast pairs | Minutes | Brand tagline and two terms are unreadable at AA |
-| 4 | Add a parent acknowledgement email to the pool | Small | Closes an asymmetry with enrollment |
-| 5 | Decide the pool-notification approach (§2) | Design decision | Determines whether the on-screen promise can be kept |
-| 6 | Raise sub-10 px text to 10–11 px | Small | 18 elements, 8.5 px floor |
-| 7 | Set `SCHOOL_EMAIL`, `ADMIN_EMAILS`, `ALLOWED_ORIGIN` in prod | Minutes | Registrar cc may be dropping |
-| 8 | Decide on `--forest` (§5) | One line | Either define it or remove the dead rules |
-| 9 | **Buy a domain; set SPF/DKIM/DMARC** | Purchasing | The only real fix for the spam problem |
+| 1 | Review and publish `TERMS.md` + `PRIVACY.md` | 🟡 **Drafted, rendered to the site, awaiting counsel** | Closes the largest legitimacy gap |
+| 2 | Fix the 15 px Fees link and 22 px inquiry row | ✅ **Done** | Sweep now reports 0 targets under 24 px |
+| 3 | Darken the four failing contrast pairs | ✅ **Done** — `#a46104` / `#0d7c8c` | 0 contrast failures against paper, cream and white |
+| 4 | Add a parent acknowledgement email to the pool | ✅ **Done** — `poolConfirmation()` + 9 assertions | Closes the asymmetry with enrollment |
+| 5 | Decide the pool-notification approach (§2) | ⛔ **Needs your decision** | Determines whether the on-screen promise can be kept |
+| 6 | Raise sub-10 px text to 10–11 px | ✅ **Done** — floor 8.5 → 10 px | 18 elements |
+| 7 | Set `SCHOOL_EMAIL`, `ADMIN_EMAILS`, `ALLOWED_ORIGIN` in prod | ⛔ **Needs your Vercel project** | Registrar cc may be dropping |
+| 8 | Decide on `--forest` (§5) | ⛔ **Still open** | Either define it or remove the dead rules |
+| 9 | **Buy a domain; set SPF/DKIM/DMARC** | ⛔ **Blocked on a purchasing decision** | The only real fix for the spam problem |
+| 10 | Self-host the fonts, drop the unused Fraunces | ✅ **Done** | No third-party request before first paint |
+| 11 | Always-visible payment sequence on Fees | ✅ **Done** — §22 guards it | Scannable order without opening the bank details |
+| 12 | Keyboard and focus sweep | ✅ **Done** — 28 stops, no trap | Was the largest untested area |
 
 ---
 

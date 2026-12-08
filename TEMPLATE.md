@@ -430,8 +430,8 @@ Tokens live at the top of `assets/css/style.css`. Change six colours; keep the
 structure.
 
 ```css
---berry:#990340  --berry-deep:#7a0233  --ember:#b3400a  --amber:#ad6704
---teal:#0f93a6   --green:#025e46      --green-deep:#01432f
+--berry:#990340  --berry-deep:#7a0233  --ember:#b3400a  --amber:#a46104
+--teal:#0d7c8c   --green:#025e46      --green-deep:#01432f
 --ink:#2b1622    --body:#3f3a38       --muted:#7b7270
 --paper:#fffaf4  --cream:#fbf5ec      --line:#e9e0d4
 --r-sm:12px --r:16px --r-lg:22px --r-xl:28px

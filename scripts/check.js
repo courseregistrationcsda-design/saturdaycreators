@@ -311,7 +311,7 @@ PROGRAM.terms.forEach((t) => {
 /* ── 8. The pool ─────────────────────────────────────────────────────── */
 section('8. The pool captures a future term');
 
-const { poolNotification } = require('../lib/templates.js');
+const { poolNotification, poolConfirmation } = require('../lib/templates.js');
 
 const Phase = require('../lib/phase.js');
 const future = PROGRAM.terms.find((t) => Phase.of(t).joinable);
@@ -344,6 +344,65 @@ ok(
 ok(
   'No pool entry can target a term that is already taking enrollments',
   !!future && !Phase.of(future).enrollable
+);
+
+/* The parent's acknowledgement. Before this existed the school was the only
+   recipient, so someone who handed over their email heard nothing back —
+   while the screen told them a registrar would call. */
+const poolAck = poolConfirmation({
+  term: future,
+  studentName: 'Ana Bautista',
+  parentPhone: '0917 123 4567',
+  parentEmail: 'maria@example.com',
+  submittedAt: 'Nov 29, 2026',
+  reference: poolMessage.reference
+});
+
+ok(
+  'The pool parent gets an acknowledgement, not just the school',
+  poolAck.to === 'maria@example.com',
+  'to=' + poolAck.to
+);
+ok(
+  'The acknowledgement is not sent to the school as well',
+  !String(poolAck.to).includes('horizonenrollments'),
+  poolAck.to
+);
+ok(
+  'The acknowledgement replies to the school, not to the parent',
+  poolAck.replyTo === PROGRAM.school.email,
+  String(poolAck.replyTo)
+);
+ok(
+  'Both pool messages quote the same reference',
+  poolAck.reference === poolMessage.reference,
+  poolAck.reference
+);
+ok(
+  'The acknowledgement tells the parent who to ring if we go quiet',
+  poolAck.html.includes(PROGRAM.school.phoneDisplay) && poolAck.text.includes(PROGRAM.school.phoneDisplay),
+  PROGRAM.school.phoneDisplay
+);
+ok(
+  'The acknowledgement says the term has not opened',
+  /not opened/i.test(poolAck.html),
+  'states it plainly'
+);
+ok(
+  'The acknowledgement does not promise an automatic notification',
+  !/email you|notify you|alert you|we will email/i.test(poolAck.html),
+  'no promise the system cannot keep'
+);
+ok(
+  'The school copy still carries the internal call prompt the parent must not see',
+  /Call the parent|when it does/i.test(poolMessage.html)
+);
+ok(
+  'api/pool.js sends both messages in one round trip',
+  (() => {
+    const src = fs.readFileSync(path.join(ROOT, 'api', 'pool.js'), 'utf8');
+    return src.includes('poolConfirmation(') && /Promise\.all/.test(src);
+  })()
 );
 
 /* ── 9. Promo clock ──────────────────────────────────────────────────── */
@@ -1118,6 +1177,173 @@ ok(
   'The note sits above the reference number',
   htmlSrc.indexOf('id="doneSpam"') < htmlSrc.indexOf('class="done__ref"')
 );
+
+/* ── 21. The legal pages match their source, and are linked ──────────────
+   terms.html and privacy.html are rendered from TERMS.md and PRIVACY.md by
+   scripts/build-docs.js. Two copies of a legal document is how they drift;
+   this re-renders and compares bytes, so an edit to the markdown without a
+   rebuild fails here rather than shipping a stale page. */
+section('21. The legal pages are current and reachable');
+
+const docsBuild = require('./build-docs.js');
+
+ok(
+  'terms.html and privacy.html both exist',
+  docsBuild.DOCS.every((d) => fs.existsSync(path.join(ROOT, d.html))),
+  docsBuild.DOCS.map((d) => d.html).join(', ')
+);
+
+docsBuild.DOCS.forEach((d) => {
+  const onDisk = fs.readFileSync(path.join(ROOT, d.html), 'utf8');
+  const fresh = docsBuild.render(d);
+  ok(
+    `${d.html} is up to date with ${d.md}`,
+    onDisk === fresh,
+    onDisk === fresh ? 'byte-identical' : 'STALE — run `node scripts/build-docs.js`'
+  );
+});
+
+ok(
+  'The site links to both legal pages',
+  htmlSrc.includes('href="terms.html"') && htmlSrc.includes('href="privacy.html"'),
+  'terms.html + privacy.html'
+);
+
+/* The facts that must never drift out of the published pages, checked
+   against program data rather than against the prose. */
+const termsPage = fs.readFileSync(path.join(ROOT, 'terms.html'), 'utf8');
+const privacyPage = fs.readFileSync(path.join(ROOT, 'privacy.html'), 'utf8');
+
+ok(
+  'terms.html states the refund rule the quote computes',
+  termsPage.includes('50%') && /3rd session/i.test(termsPage)
+);
+ok(
+  'terms.html carries both registrar numbers',
+  PROGRAM.school.contacts.every((c) => termsPage.includes(c.phone)),
+  PROGRAM.school.contacts.map((c) => c.phone).join(' · ')
+);
+ok(
+  'terms.html says a seat is not booked until a registrar calls',
+  /not a booking|not reserved until/i.test(termsPage)
+);
+ok(
+  'terms.html carries the real bank account, not a placeholder',
+  termsPage.includes('0000007820893') && !/000000000000/.test(termsPage)
+);
+ok(
+  'privacy.html cites the statute that actually applies',
+  /10173/.test(privacyPage) && /Data Privacy Act/i.test(privacyPage)
+);
+ok(
+  'privacy.html states that nothing is stored server-side',
+  /no database|not written to a database|nothing is stored/i.test(privacyPage)
+);
+ok(
+  'privacy.html discloses the absence of cookies and analytics',
+  /no cookies/i.test(privacyPage)
+);
+ok(
+  'Neither page claims to have been reviewed by counsel',
+  /draft for legal review/i.test(termsPage) && /draft for legal review/i.test(privacyPage),
+  'an unreviewed policy published as final is its own exposure'
+);
+
+/* ── 22. The payment sequence strip matches the steps it summarises ──────
+   .pay-flow is a short label per step. A label with no step, or a step with
+   no label, means the scannable version is lying about the order. */
+section('22. The payment sequence cannot drift from the payment steps');
+
+{
+  const pay = PROGRAM.payment;
+  const flow = pay.stepsFlow || [];
+  const site = pay.stepsSite && pay.stepsSite.length ? pay.stepsSite : pay.steps;
+
+  ok('The sequence strip exists', flow.length > 0, flow.length + ' labels');
+  ok(
+    'Every step has a label',
+    flow.length === site.length,
+    `${flow.length} labels vs ${site.length} steps`
+  );
+  ok(
+    'The first step is Call — the call-before-you-pay rule, in one word',
+    flow[0] === 'Call',
+    flow[0]
+  );
+  ok(
+    'The last step is Reply — payment is only matched once we have it',
+    flow[flow.length - 1] === 'Reply',
+    flow[flow.length - 1]
+  );
+  ok(
+    'The page renders the strip above the collapsed panel',
+    /id="payFlow"/.test(htmlSrc) &&
+      htmlSrc.indexOf('id="payFlow"') < htmlSrc.indexOf('id="paySteps"')
+  );
+  ok(
+    'The strip is drawn from program data, not typed into the page',
+    /stepsFlow/.test(jsSrc)
+  );
+}
+
+/* ── 23. The fonts are ours ──────────────────────────────────────────────
+   Self-hosting removes a third-party request that runs before first paint
+   and tells a font CDN a visitor arrived. The subsets matter: latin-ext is
+   what carries U+20B1, the peso sign, and this site prints it on every
+   price — dropping that file would silently push every amount into a
+   fallback face. */
+section('23. The fonts are self-hosted, peso sign included');
+
+{
+  const fontsCss = path.join(ROOT, 'assets', 'fonts', 'fonts.css');
+  const faces = fs.existsSync(fontsCss) ? fs.readFileSync(fontsCss, 'utf8') : '';
+
+  ok('A shared fonts.css exists', faces.includes('@font-face'));
+  ok(
+    'index.html makes no request to a font CDN',
+    !/fonts\.googleapis|fonts\.gstatic/.test(htmlSrc),
+    'Google Fonts removed'
+  );
+  ok(
+    'The legal pages make no request to a font CDN either',
+    !/fonts\.googleapis|fonts\.gstatic/.test(
+      ['terms.html', 'privacy.html']
+        .map((f) => (fs.existsSync(path.join(ROOT, f)) ? fs.readFileSync(path.join(ROOT, f), 'utf8') : ''))
+        .join('')
+    )
+  );
+  ok(
+    'Both faces the stylesheet asks for are declared',
+    /font-family: 'Archivo'/.test(faces) && /font-family: 'Inter'/.test(faces)
+  );
+  ok(
+    'The declared names match the tokens the stylesheet uses',
+    /--display: 'Archivo'/.test(cssSrc) && /--sans: 'Inter'/.test(cssSrc)
+  );
+  ok(
+    'Fraunces is no longer requested anywhere — --serif had no uses',
+    !/Fraunces/.test(htmlSrc) && !/fonts\.googleapis/.test(htmlSrc)
+  );
+
+  const files = ['archivo-latin-wdth-normal.woff2', 'archivo-latin-ext-wdth-normal.woff2',
+                 'inter-latin-wght-normal.woff2', 'inter-latin-ext-wght-normal.woff2'];
+  const missing = files.filter((f) => !fs.existsSync(path.join(ROOT, 'assets', 'fonts', f)));
+  ok('All four font files are present', missing.length === 0, missing.join(', ') || files.length + ' files');
+
+  ok(
+    'The latin-ext subset is shipped — it carries the peso sign U+20B1',
+    faces.includes('latin-ext') && /U\+20A0-20AB,U\+20AD-20C0/.test(faces),
+    'without it every price falls back to a system font'
+  );
+  ok(
+    'Archivo keeps its width axis — .hero__title sets font-stretch: 115%',
+    /font-stretch:\s*62%\s+125%/.test(faces) && /font-stretch:\s*115%/.test(cssSrc)
+  );
+  ok(
+    'font-display: swap is set, so text never renders invisible while loading',
+    (faces.match(/font-display: swap/g) || []).length >= 4
+  );
+}
 
 /* ── Result ──────────────────────────────────────────────────────────── */
 async function report() {

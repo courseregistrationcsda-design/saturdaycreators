@@ -226,7 +226,10 @@ const ok = (label, pass, detail) => {
   /* ── What the parent was told ────────────────────────────────────────── */
   console.log('\n── What the parent was told, in the browser ──');
   const appSrc = fs.readFileSync(path.join(ROOT, 'assets', 'js', 'app.js'), 'utf8');
-  const m = appSrc.match(/out\.textContent = data\.reference\s*\?([\s\S]{0,320}?)toast\(/);
+  /* 320 chars was enough before the message named the email and the fallback
+     number; the wording is longer now, so the window grows with it. The
+     assertion below is unchanged — only the slice that feeds it. */
+  const m = appSrc.match(/out\.textContent = data\.reference\s*\?([\s\S]{0,1400}?)toast\(/);
   if (m) console.log('  ' + m[1].replace(/\s+/g, ' ').trim().slice(0, 300));
 
   const promisesEmail = /email|inbox|sent you/i.test(m ? m[1] : '');

@@ -54,8 +54,8 @@ Drop this block at the top of the stylesheet and never write a raw hex again.
   --berry:      #990340;   /* primary action, active states, price */
   --berry-deep: #7a0233;
   --ember:      #b3400a;
-  --amber:      #ad6704;
-  --teal:       #0f93a6;
+  --amber:      #a46104;
+  --teal:       #0d7c8c;
   --green:      #025e46;   /* success, savings, secondary brand */
   --green-deep: #01432f;
   --green-soft: #e7f0ec;

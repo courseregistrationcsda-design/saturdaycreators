@@ -11,7 +11,7 @@
  */
 
 const { isValidEmail, clean, getConfig, sendMail } = require('../lib/email');
-const { poolNotification } = require('../lib/templates');
+const { poolNotification, poolConfirmation } = require('../lib/templates');
 const { PROGRAM } = require('../lib/email');
 const Phase = require('../lib/phase.js');
 
@@ -152,15 +152,51 @@ module.exports = async function handler(req, res) {
     submittedAt: nowManila()
   };
 
-  const message = poolNotification(entry);
-  const to = message.to === 'school' ? config.schoolEmail : message.to;
-  const result = await sendMail({ ...message, to, reason: 'pool' });
+  /* Two messages, one round trip — the same shape enrollment uses. The
+     registrar's copy carries the phone number to call and the "call them"
+     button; the parent's copy is the acknowledgement they never used to
+     get, and it carries the reference they will quote back to us.
 
-  console.log('[pool] done', { term: term.n, ok: result.ok, dryRun: config.dryRun });
+     They stay separate on purpose: putting both addresses on one message
+     would hand each party the other's address, and the school copy contains
+     the internal prompt to make the call. */
+  const message = poolNotification(entry);
+  const confirmation = poolConfirmation(entry);
+  const to = message.to === 'school' ? config.schoolEmail : message.to;
+
+  const [schoolResult, parentResult] = await Promise.all([
+    sendMail({ ...message, to, reason: 'pool' }),
+    sendMail({ ...confirmation, reason: 'pool-confirmation' })
+  ]);
+
+  /* The browser's wording is about the parent's copy, so `emailSent` judges
+     that one — a registrar-copy failure must not tell the parent their
+     acknowledgement failed when it arrived. */
+  if (!parentResult.ok) {
+    console.warn('[pool] parent acknowledgement failed — entry accepted anyway', {
+      term: term.n,
+      to: entry.parentEmail,
+      schoolOk: schoolResult.ok,
+      error: parentResult.error
+    });
+  }
+  if (!schoolResult.ok) {
+    console.warn('[pool] registrar copy failed — entry accepted, parent unaffected', {
+      term: term.n,
+      error: schoolResult.error
+    });
+  }
+
+  console.log('[pool] done', {
+    term: term.n,
+    schoolOk: schoolResult.ok,
+    parentOk: parentResult.ok,
+    dryRun: config.dryRun
+  });
 
   res.status(200).json({
     ok: true,
-    emailSent: result.ok,
+    emailSent: parentResult.ok,
     reference: message.reference,
     message: `You are in the pool for Term ${term.n}.`
   });

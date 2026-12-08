@@ -626,12 +626,22 @@
             <div class="slip__head">
               <h2 class="slip__title" id="slipTitle">Absence slip</h2>
               <p class="slip__lede">
-                Missing a Saturday? Tell us and we will mark the register. Every session is
-                recorded and posted online, so the student can catch up before the next class.
+                <strong>Enrolled families only.</strong> Missing a Saturday? Give your
+                enrollment reference and tell us what happened — we will mark the register.
+                Every session is recorded and posted online, so the student can catch up
+                before the next class.
               </p>
             </div>
 
             <form class="slip__form" id="slipForm" novalidate>
+              <div class="pool__field">
+                <label for="slip-ref">Enrollment reference <span class="req">*</span>
+                  <span class="slip__opt">from your confirmation email</span></label>
+                <input id="slip-ref" name="reference" type="text" autocomplete="off"
+                       spellcheck="false" autocapitalize="characters"
+                       placeholder="BCR-XXXXX-XXXX" required />
+              </div>
+
               <div class="pool__field">
                 <label for="slip-name">Student full name <span class="req">*</span></label>
                 <input id="slip-name" name="studentName" type="text" autocomplete="name"

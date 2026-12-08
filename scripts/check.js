@@ -1365,7 +1365,134 @@ async function report() {
      copy, not the school's — otherwise a parent holding a confirmation is
      told it may not have arrived. */
   await runResponseChecks();
+  await runAbsenceChecks();
   printResult();
+}
+
+/* ── The absence gate ─────────────────────────────────────────────────────
+   "Absence slips are for enrolled families" has to be enforced where it
+   cannot be talked out of: the handler, not the form. These drive the real
+   POST /api/absence with a recorder standing in for SMTP, so a validation
+   bug could not fire a genuine send even if one slipped through. */
+async function runAbsenceChecks() {
+  section('24. An absence slip needs an enrollment reference');
+
+  const Module3 = require('module');
+  const origLoad3 = Module3._load;
+  const absencePath = require.resolve('../api/absence.js');
+  const emailPath = require.resolve('../lib/email.js');
+
+  /* Absence destructures sendMail when it loads, so the recorder has to be
+     in place before the require — not after. */
+  delete require.cache[emailPath];
+  const EM3 = require('../lib/email.js');
+  const realSend3 = EM3.sendMail;
+  const sent3 = [];
+  EM3.sendMail = async (msg) => {
+    sent3.push(msg);
+    return { ok: true };
+  };
+  delete require.cache[absencePath];
+  const absence3 = require(absencePath);
+
+  let ipCounter = 0;
+  async function post(body) {
+    ipCounter += 1;
+    const res = {
+      statusCode: 200,
+      headers: {},
+      body: null,
+      setHeader(k, v) {
+        this.headers[k.toLowerCase()] = v;
+      },
+      status(code) {
+        this.statusCode = code;
+        return this;
+      },
+      json(b) {
+        this.body = b;
+        return this;
+      },
+      end() {
+        this.finished = true;
+      }
+    };
+    /* A fresh IP each call: the 5/min limiter must not decide these results. */
+    const req = {
+      method: 'POST',
+      headers: { origin: '', 'x-forwarded-for': `203.177.0.${10 + ipCounter}` },
+      socket: { remoteAddress: `203.177.0.${10 + ipCounter}` },
+      body
+    };
+    await absence3(req, res);
+    return res;
+  }
+
+  const base = {
+    studentName: 'Mariel Bautista',
+    absenceDate: '2027-01-16',
+    reason: 'Fever',
+    website: ''
+  };
+
+  const noRef = await post({ ...base });
+  ok(
+    'An absence slip with no enrollment reference is refused',
+    noRef.statusCode === 400 && !!(noRef.body && noRef.body.fields && noRef.body.fields.reference),
+    `status ${noRef.statusCode}`
+  );
+  ok('The refusal sends no mail', sent3.length === 0, sent3.length + ' sent');
+
+  const badRef = await post({ ...base, reference: 'BCR-1' });
+  ok(
+    'A malformed reference is refused',
+    badRef.statusCode === 400 && !!(badRef.body && badRef.body.fields && badRef.body.fields.reference),
+    'BCR-1'
+  );
+
+  const lowerRef = await post({ ...base, reference: 'bcr-k4m2-9xqz' });
+  ok(
+    'A correctly shaped reference is accepted, whatever the case',
+    lowerRef.statusCode === 200 && lowerRef.body && lowerRef.body.ok === true,
+    `status ${lowerRef.statusCode}`
+  );
+  ok('The accepted slip went out', sent3.length === 1, sent3.length + ' sent');
+
+  const carried = sent3[0] && sent3[0].html ? sent3[0].html : '';
+  ok(
+    'The registrar is shown the reference to check against their records',
+    carried.includes('BCR-K4M2-9XQZ'),
+    'reference row in the school copy'
+  );
+
+  /* The gate must not replace the other rules — a good reference with a
+     Tuesday on it still fails. */
+  const badDay = await post({ ...base, reference: 'BCR-K4M2-9XQZ', absenceDate: '2027-01-19' });
+  ok(
+    'The reference does not override the class-day rule',
+    badDay.statusCode === 400 && !!(badDay.body && badDay.body.fields && badDay.body.fields.absenceDate),
+    'a Monday is still refused'
+  );
+
+  /* The form must offer the field, and the client must send it — a server
+     rule nobody can satisfy is a broken feature, not a gate. */
+  ok(
+    'The absence form asks for the enrollment reference',
+    /id="slip-ref"/.test(htmlSrc) && /name="reference"/.test(htmlSrc)
+  );
+  ok(
+    'The field is marked required',
+    /id="slip-ref"[\s\S]{0,200}required/.test(htmlSrc)
+  );
+  ok(
+    'The client sends the reference it collected',
+    /slip-ref/.test(jsSrc) && /reference:\s*\$\('#slip-ref'\)/.test(jsSrc)
+  );
+
+  EM3.sendMail = realSend3;
+  Module3._load = origLoad3;
+  delete require.cache[absencePath];
+  delete require.cache[emailPath];
 }
 
 async function runResponseChecks() {

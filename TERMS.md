@@ -149,7 +149,9 @@ enrolls in a bundle afterwards, the full ₱1,000 comes off the balance.
 - A missed session does not entitle a refund on its own — see §5.
 
 To report an absence, use the Absence slip on the Questions screen, or call a
-registrar.
+registrar. The slip is for **enrolled families**: it asks for the enrollment
+reference from your confirmation email (it starts `BCR-`) and will not send
+without one. If you cannot find your reference, call a registrar instead.
 
 ---
 

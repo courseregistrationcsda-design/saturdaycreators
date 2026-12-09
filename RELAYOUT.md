@@ -1,0 +1,252 @@
+# Mobile → Tablet → Desktop: how the relayout was solved
+
+> **STATUS — REVERTED (2026-12-09).** At the user's request the layout was
+> reverted to the old one: commit `a6fe53e` restored the centered 460px phone
+> column, the top tab bar and the un-split wizard exactly as they stood before
+> this round. What follows is kept as the honest record of what was built,
+> measured and rejected while R28 lived — every number below was true of the
+> code while it existed. The check suite is back to 275 assertions / 25
+> sections (R28's wide-layout section 26 went with the revert; so did the
+> `--muted` contrast fix that rode along in the same commit).
+
+**Program:** CSDA · Creative Digital Arts Program — Bookreative Edition
+**Round:** R28 · branch `arena/566446f1-saturdaycreators`
+**Source method:** adapted from the homeschoolads relayout record
+("Mobile → Tablet → Desktop: How the Relayout Was Solved"). The bug
+classes, the content-reflow discipline and the negative-testing rule
+transfer; the specific numbers here were re-measured on this app, never
+copied.
+
+**Scope, as the user set it (both answers recorded, in order):**
+
+1. *"I want to retain everything in this saturday creators app but I also
+   need the updates from the uploaded document, improving the app
+   significantly."* — every screen, feature and content item stays.
+2. First answer on navigation was **rail = hold** (keep the tab bar, no
+   left sidebar). When the task statement asked for navigation to adapt
+   into "rails, sidebars, or top navigation bars" on larger viewports,
+   the user was asked again and chose: **left navigation rail ≥700px**.
+   That reversal is the current scope. The bottom tab bar stays below
+   700px; the phone identity (frame, raised Enroll knob, green backdrop)
+   is untouched on phones.
+
+---
+
+## 1 · Before — what was measured
+
+Six viewports, live page, before any edit:
+
+| Viewport | Frame | Empty backdrop | Hero art |
+|---|---|---|---|
+| 768×1024 | 460px fixed | **40.1%** | aspect 1.44 vs natural 1.85 |
+| 1024×768 | 460px fixed | **55.1%** | same |
+| 1440×900 | 460px fixed | **68.1%** | same |
+| 1920×1080 | 460px fixed | **76.0%** | same |
+
+- Desktop was a 460px phone card centred on green — two thirds of a
+  laptop screen was backdrop.
+- **The hero ribbon was distorted.** `@media (min-width:700px)` forced
+  `height: 320px` on a 1400×756 image at full frame width with no
+  `object-fit`: rendered aspect 1.44 against a natural 1.85 — a 22%
+  vertical stretch (measured `ren/nat = 0.777`).
+- Prose was healthy at 460px (54–73 characters per line) — the measure
+  problem would be *created* by growing the frame, so it had to be capped
+  as part of the growth, not after it.
+- Navigation was the bottom tab bar at every width; overlays (`.stack`,
+  `.toast`) were anchored to the whole frame.
+
+## 2 · The gates — arithmetic first, one gate per decision
+
+| Gate | Decision | Arithmetic |
+|---|---|---|
+| **700px** (pre-existing frame gate) | Frame appears **and** the tab bar becomes a left rail — same gate, so the rail never shows on a phone | Shell pads 2×28, rail 92, screen pad 2×28 → **text width = viewport − 204px** (564px at 768; 1032px once capped) |
+| **900px** | Enrollment wizard splits: copy left, form right, total bar spanning both | 900 − 56 − 92 = **752px** of content → 340px copy pane + 412px form, fields never below a comfortable width |
+| **1000px** | The four at-a-glance facts go 4-up | content ≥ 796px → **~199px per fact**, wider than the 212px cells they have as a 2×2 on the phone, so nothing wraps that did not wrap before |
+| **700px + max-height 560px** | Compact rail + shorter hero band for split-screen slivers | 700×320 → frame 272px; rail needs 5×43.5 + gaps + padding = **243px ≤ 272px** (measured: last tab bottom 257 ≤ rail bottom 296) |
+
+**Frame width:** `min(1180px, 100%)` inside the shell's 28px side pads —
+fluid from the gate to 1236px viewport, capped above so an ultrawide
+monitor gets a centred container, not a stretched one. Empty backdrop
+after: **7.3% at 768 · 5.5% at 1024 · 18.1% at 1440 · 38.5% at 1920.**
+
+## 3 · The rail — same five buttons, turned on their side
+
+No new markup. `@media (min-width:700px)` re-orients the existing shell:
+
+```css
+.phone  { display: grid;
+          grid-template-columns: var(--rail) minmax(0, 1fr);  /* 92px */
+          grid-template-rows:    var(--bar)  minmax(0, 1fr);
+          width: min(1180px, 100%); }
+.tabbar { grid-column: 1; grid-row: 1 / 3;      /* full height */
+          grid-template-columns: 1fr;
+          grid-template-rows: repeat(5, min-content);
+          border-top: 0; border-right: 1px solid var(--line);
+          height: auto; }                        /* restores grid stretch */
+```
+
+- **The raised Enroll circle is a bottom-bar device.** In the rail it
+  becomes a filled berry tile **on the button element itself** — not a
+  `::before`, because a pseudo-element's background is invisible to a
+  contrast audit (the first implementation measured white-on-paper,
+  1.04:1, because of exactly that). The `::before` is removed with
+  `content: none`.
+- **Overlays re-anchor past the rail** (width-from-height bug class):
+  `.stack { left: var(--rail) }` — verified at 1440: stack x = 222 =
+  rail right edge exactly, rail still visible beside it. `.toast` moves
+  to `calc(50% + var(--rail)/2)` with its max-width reduced by the rail.
+- **`aria-orientation`** on the tablist follows the same gate in JS
+  (`matchMedia('(min-width: 700px)')`), so assistive tech is told
+  vertical, not horizontal.
+- Hover state added for pointer devices only — a bottom bar is only ever
+  touched; a rail is hovered.
+- **Print** neutralises the grid back to `display: block` — paper is a
+  column, not a rail.
+
+## 4 · Content reflow
+
+| Element | Phone | ≥700px | Why |
+|---|---|---|---|
+| `.term-grid` (4 term cards) | 1-up | **2-up** | exactly four items → two clean rows; never auto-fit (see §7) |
+| `.sessions` (8 sessions) | 1-up | **2-up** (24px column gap) | rows of two, borders align per row |
+| `.stat-grid--facts` (4 facts) | 2×2 | **4-up at ≥1000px** | cell width beats the phone's; below that it stays 2×2 |
+| `.price-hero` | full width | **560px cap** | a pricing box, not a paragraph |
+| `.acc .faq .slip .contact-card .refund-card .inquiry-card .screen-lede .footnote .td__blurb` | full width | **640px cap** (≈75 characters at 15.5px) | prose measure |
+| `.cta-note` | centred under full-width button | **460px, left edge on the button's edge** | first attempt centred it across the whole column — measured 286px right of the button it explains; fixed to the button's measure (centres now 480 vs 482) |
+| `.pad > .btn--block` (Home CTA) | full width | **460px** | a 1032px button is not a button |
+| Type | 26px titles | **30px** titles, **34px** hero title | the canvas grew; the type grows with it |
+| `.pad` | 18px | **26/28/44px** | breathing room scales with the frame |
+
+**Deliberately not reflowed (rows read as rows):** `.bundle-list`,
+`.trial-card`, `.promo-card`, `.notice`, `.inquiry-card` rows,
+`.pay-flow` (already a 5-step strip), `.plans` (radio rows inside the
+wizard — halving them makes prices wrap). Their longest single line is
+the trial card at 145 characters — **one line**, a row label, not a
+paragraph; the 75-character cap applies to multi-line prose and is
+enforced on every prose container above.
+
+## 5 · Split wizard (≥900px)
+
+`.wizard` has three children — head, form, foot — so the grid places all
+three: `340px | 1fr` over `1fr | auto`, head centred vertically in its
+pane with a right border, form scrolling in its own column (`.step`
+capped 640px and centred inside it), total bar + Continue spanning both
+columns underneath. `sizeWizard()` only sets `height:100%`, which is
+harmless under grid — verified, no JS changes were needed for the split.
+
+## 6 · Flexible media
+
+- **Hero:** `object-fit: cover; object-position: center 38%` at ≥700 —
+  crops, never stretches; the crop is vertical only, so every horizontal
+  scene in the ribbon survives. Before/after measured: distortion
+  0.777 → box-and-image no longer share an aspect requirement at all
+  (cover guarantees it). At 700×320 the compact gate drops the band to
+  150px.
+- **`sizes` updated** to `calc(100vw - 148px)` at ≥700 (frame minus
+  rail), so tablets stop fetching the 800w art for a 1088px slot.
+- **Term-card art** was already safe (`aspect-ratio: 16/10` +
+  `object-fit: cover` + `max-height: 190px`) — verified, untouched.
+- All images keep `height: auto` globally; no fixed-width images exist.
+
+## 7 · Rejected, on the record
+
+- **`auto-fit` grids over exactly-four items** — four cards in a
+  three-up leave an orphan on the last row. Two columns, stated exactly.
+- **4-up facts below 1000px** — at 700px each cell would be 124px and
+  "Juniors & Teens together" wraps to three lines.
+- **2-up for `.plans` / `.bundle-list`** — radio rows and price rows;
+  halving them makes the prices wrap.
+- **Split-pane Help screen** — contact + slip vs FAQ would halve a form
+  that already fits; its content is prose, and prose wants a measured
+  column (640px), not a second pane.
+- **Capping `.countdown`, `.trial-card`, bundle rows** — banners and
+  rows read full width by design; capping them made the right edge
+  ragged for no line-length gain.
+- **Moving the nav to a top bar** (the middle option offered) — the
+  user chose the rail.
+
+## 8 · What transferred from the source document — and what did not
+
+**Transferred:** width-and-height gate reasoning (this app already had
+`max-height` gates; the wide gates follow the same one-gate-per-decision
+rule) · content reflow §6 · tablet treatment §9 (grow the frame, cap the
+measure, keep navigation persistent) · bug classes §8 (phone shaping
+fenced to `max-width: 699px` so `.phone X` beats wide `.X`;
+width-from-height on overlays; equal-height grid rows) · verification §11
+including **negative testing — a test that never failed is not
+evidence** · §12 discipline (arithmetic before a breakpoint, rejected
+layouts recorded — §7 above).
+
+**Did not transfer:** the source app's grid shell and sidebar-knob
+dismantling details that assumed a sidebar-with-knobs architecture —
+this app's rail is the tab bar itself, re-oriented, so no knob, no
+re-anchoring of a top bar, and no second navigation system to reconcile.
+
+## 9 · Verification — what ran, what it found, what was fixed
+
+**Checks:** `npm run check` → **299/299, 26 sections** (was 275/275,
+25). Section 26 is new: 24 assertions that parse the actual media
+blocks out of `style.css` (brace-counted, not regex-guessed from
+comments) and fail if the frame stops being fluid, the rail stops being
+vertical, the overlays stop clearing the rail, the reflows disappear,
+the split vanishes, or print stops neutralising the grid.
+
+**Browser matrix:** 13 viewports × 5 screens (320×568 → 1920×1080,
+plus 700×320, 844×390, 900×500 slivers):
+
+- horizontal overflow: **0** · tap targets <24px: **0** · rail/viewport
+  overlaps: **0**
+- contrast (WCAG AA, alpha-composited): **0 failures** at 390 and 1440
+  — plus stack (both widths), wizard steps 1–4, and the done screen
+  audited separately: **clean**
+- focus rings clipped by `overflow:hidden` (4 viewports × 5 screens):
+  **0** — the rail did not reintroduce a single clip
+- keyboard: 38 stops, no trap, landmarks intact; the one
+  `noVisibleFocus` hit (`pay-note__link`) is the known
+  programmatic-`focus()` harness artifact — the global
+  `:focus-visible` ring applies to it on real Tab
+- `simulate-enroll` **24/24** · `simulate-pool` **3/7** (unchanged
+  baseline — those three are pre-existing and out of scope) · line
+  lengths: prose ≤ 88 characters (all inside the 640px cap)
+
+**Contrast finds worth recording:** the extended sweep (the earlier
+sweep only ever audited the Home screen) caught two *pre-existing* AA
+failures — `--muted #7b7270` measured **4.06:1** on `--green-soft`
+(refund card's last line) and **4.30:1** on `--cream` (slip hints).
+Fixed at the token: `--muted: #716866` clears 4.5:1 on all three
+surfaces (5.29 / 4.69 / 4.97). The email palette keeps its own
+`#7b7270` (white backgrounds there; samples are hashed). Cited copies
+in `UI-UX-SPEC.md`, `TEMPLATE.md` and `build-docs.js` were updated and
+the legal pages re-rendered — the byte-identical docs check caught the
+staleness itself.
+
+**Negative testing (§11) — each bug re-injected, each check proven able
+to fail:**
+
+| Re-injection | Result |
+|---|---|
+| Frame back to `width: 460px` | ✗ fluid-frame **and** ✗ px-cap assertions fail |
+| `.stack` left re-anchor removed | ✗ "stack opens past the rail" fails (cleanly, exactly one assertion — the first attempt at this injection dropped a closing brace and cascaded; redone properly) |
+| `object-fit: cover` removed from hero | ✗ "hero crops instead of stretching" fails |
+
+All three restored → 299/299 again. The browser-side negative for the
+hero is the §1 measurement itself: the 0.777 distortion was observed
+live before the fix.
+
+## 10 · Known limits (honest)
+
+- The **done screen keeps an empty 92px rail column** — the tab bar
+  hides itself on confirmation by design (long-standing behaviour the
+  checks enforce), and the grid keeps its track. It reads as margin.
+- **Slivers below ~300px height** would clip the fifth rail tab; the
+  compact gate covers ≥320px height (verified: 272px frame fits with
+  39px spare). Thinner split-screen windows are outside the tested
+  range.
+- The **hero kicker still tucks 4px under the art** (`margin-top: -4px`
+  predates this round) — at the wide crop the art's bottom edge is a
+  painted wave, so the kiss is visible for one line-height. Left as-is:
+  it matches the phone layout and removing it shifts every hero.
+- Help's right half is empty at 1440 — that is the 640px measure cap
+  doing its job on a prose screen, not an unfinished layout.
+- `--serif` / Fraunces remains an unused token (pre-existing, reported
+  elsewhere, deliberately untouched).

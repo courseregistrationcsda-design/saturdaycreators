@@ -1346,6 +1346,50 @@ section('23. The fonts are self-hosted, peso sign included');
   );
 }
 
+section('25. Focus rings are drawn inside the containers that clip');
+
+{
+  /* The global ring is 3px of outline at a 2px offset — 5px of reach.
+     `.acc` clips at its padding box so content cannot escape its 16px
+     corner, and the summary sits flush against it (gap 0), so a ring drawn
+     outside was cut on three sides and read as an underline rather than a
+     ring. `.tab` had the same problem along the bottom of `.phone`: the tab
+     bar only pads its bottom with env(safe-area-inset-bottom), which is 0
+     without a home indicator, leaving the tab flush with the frame. Both now
+     draw the ring inside, where offset + width lands at -1px. */
+  const ring = /:focus-visible\s*\{\s*outline:\s*([\d.]+)px\s+solid/.exec(cssSrc);
+  const ringW = ring ? parseFloat(ring[1]) : NaN;
+  ok('The global focus ring width is declared once', Number.isFinite(ringW), 'expected 3px');
+
+  /* A ring fits when its outer edge (offset + width) is at or inside the
+     element's own border box — then no ancestor can clip it. */
+  const fits = (re) => {
+    const m = re.exec(cssSrc);
+    if (!m) return { pass: false, detail: 'rule missing' };
+    const reach = parseFloat(m[1]) + ringW;
+    return { pass: reach <= 0, detail: `offset ${m[1]}px + ${ringW}px = ${reach}px` };
+  };
+
+  const acc = fits(/\.acc > summary:focus-visible\s*\{[^}]*outline-offset:\s*(-?[\d.]+)px/s);
+  ok('The accordion summary ring lands inside the clipping card', acc.pass, acc.detail);
+
+  const tab = fits(/\.tab:focus-visible\s*\{[^}]*outline-offset:\s*(-?[\d.]+)px/s);
+  ok('The tab ring lands inside .phone', tab.pass, tab.detail);
+
+  ok(
+    '.acc still clips — the summary fix is calibrated to that',
+    /\.acc\s*\{[^}]*overflow:\s*hidden/s.test(cssSrc)
+  );
+  ok(
+    '.phone still clips — the tab fix is calibrated to that',
+    /\.phone\s*\{[^}]*overflow:\s*hidden/s.test(cssSrc)
+  );
+  ok(
+    'The tab bar only pads its bottom with the safe-area inset, so without one a tab sits flush',
+    /padding-bottom:\s*env\(safe-area-inset-bottom\)/.test(cssSrc)
+  );
+}
+
 /* ── Result ──────────────────────────────────────────────────────────── */
 async function report() {
   const result = await sendPromise;

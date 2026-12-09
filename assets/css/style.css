@@ -2122,6 +2122,15 @@ p:last-child {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* `.acc` clips at its padding box so content cannot escape the 16px corner,
+   and the summary sits flush against it (gap 0). The focus ring is 3px of
+   outline at a 2px offset — 5px of reach — so drawn outside it is sliced off
+   on three sides and reads as an underline rather than a ring. Draw it
+   inside, where the 14px/15px padding has room for it. */
+.acc > summary:focus-visible {
+  outline-offset: -4px;
+}
+
 .acc > summary::-webkit-details-marker {
   display: none;
 }
@@ -4105,6 +4114,14 @@ details.session[open] .session__plus::after {
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
   transition: color 0.15s;
+}
+
+/* The tab bar's bottom padding is env(safe-area-inset-bottom), which is 0
+   without a home indicator, so a tab sits flush with the bottom of `.phone`
+   — and `.phone` clips. A ring drawn outside loses its bottom edge (and the
+   first tab loses its left edge) to the frame. Draw it inside instead. */
+.tab:focus-visible {
+  outline-offset: -4px;
 }
 
 .tab svg {

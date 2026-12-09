@@ -7,7 +7,7 @@
 > **Live site:** `https://saturdaycreators.vercel.app`
 > **Code:** `github.com/courseregistrationcsda-design/saturdaycreators`
 > **Enrollment inbox:** `horizonenrollments.csda@gmail.com`
-> **Last verified:** `npm run check` → 299 assertions, 26 sections, all passing.
+> **Last verified:** `npm run check` → 275 assertions, 25 sections, all passing.
 
 ---
 
@@ -346,9 +346,9 @@ ever disagree.
 | See enrollment proven end to end | **[ENROLLMENT-REPORT.md](ENROLLMENT-REPORT.md)** |
 | Handle a payment screenshot | **[CONTACTS-AND-PAYMENT.md](CONTACTS-AND-PAYMENT.md)** |
 | Know why each change was made | **[FIXES.md](FIXES.md)** |
-| See how the tablet/desktop relayout was solved | **[RELAYOUT.md](RELAYOUT.md)** |
 | Match the design system | **[UI-UX-SPEC.md](UI-UX-SPEC.md)** |
 | See what real users found | **[UX-REVIEW.md](UX-REVIEW.md)** |
+| See the relayout that was built and reverted | **[RELAYOUT.md](RELAYOUT.md)** |
 | Explain git to a non-programmer | **[GITHUB-GUIDE.md](GITHUB-GUIDE.md)** |
 
 **Start with TEMPLATE.md if you are building the next program site.**

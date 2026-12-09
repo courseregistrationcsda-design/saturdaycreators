@@ -64,9 +64,7 @@ Drop this block at the top of the stylesheet and never write a raw hex again.
   --ink:      #2b1622;     /* headings */
   --ink-soft: #4a3b41;     /* body emphasis */
   --body:     #3f3a38;     /* body copy */
-  --muted:    #716866;     /* labels, meta, captions — #716866 clears 4.5:1
-                              on paper, cream and green-soft alike; the old
-                              #7b7270 failed 4.06:1 on green-soft */
+  --muted:    #7b7270;     /* labels, meta, captions */
 
   /* Surfaces ---------------------------------------------------------- */
   --paper:      #fffaf4;   /* the app background — warm, never #fff */

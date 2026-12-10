@@ -24,7 +24,7 @@ Rules and Regulations, we must tell you — in language you can actually read �
 what we collect, why, who sees it, and what you can demand of us.
 
 This statement covers `saturdaycreators.vercel.app` and the forms on it:
-enrollment, pool interest, and absence notification.
+enrollment and pool interest.
 
 ---
 
@@ -37,15 +37,13 @@ data from any other source.
 |---|---|
 | **Enrollment** | Student's full name, class bracket (Juniors/Teens), age, grade; parent/guardian name, mobile number, email; student's email (optional); notes you choose to write; sibling's name and grade (optional); selected plan and payment schedule |
 | **Pool interest** | Term of interest, student's full name, parent's mobile number and email; student's email (optional) |
-| **Absence notice** | Student's full name, date of absence, reason, your email (optional) |
 
 **What we do *not* collect:**
 
 - No card or bank credentials — the site never asks for, and cannot accept,
   payment details.
 - No government identifiers (no SSS, PhilHealth, TIN, or valid ID numbers).
-- No biometric or health data. A "reason" field on the absence form is free
-  text you control; please do not put medical records in it.
+- No biometric or health data.
 - No precise location.
 
 **A note on children's information.** Students are minors (ages 8–17). The
@@ -60,7 +58,6 @@ the student's details as submitted with that consent. See §7.
 |---|---|
 | To respond to your enrollment or pool interest, and to contact you about it | Necessary to take steps at your request before entering a contract |
 | To confirm a seat, issue a reference number, and send official forms | Performance of the enrollment process you initiated |
-| To notify a parent of a student's absence, and to mark the register | Legitimate interest in running the class you enrolled in |
 | To answer questions you send us | Your request |
 
 We do **not** use your information for advertising, profiling, automated
@@ -124,7 +121,6 @@ rather than a coded schedule.
   keep afterwards.
 - **Pool interest** — kept until the term it refers to has opened and been
   processed, then removed.
-- **Absence notices** — kept for the current term.
 
 To have something removed sooner, write to
 **horizonenrollments.csda@gmail.com** with the reference number if you have

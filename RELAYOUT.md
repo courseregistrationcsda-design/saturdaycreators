@@ -399,3 +399,61 @@ badge ("Save 15%") — it went with the pill (the fees screen keeps its
 own banners); the rail's hover rule stays width-gated (harmless on a
 portrait bottom bar); `.app-bar__pill` CSS is deleted (no element uses
 it any more) while `.app-bar__title` CSS stays (stack header).
+
+---
+
+## R32 — the absence slip goes; the CTAs pair up
+
+**Four directives:** remove the absence slip; fix the landing's padding
+and distances between elements; in landscape place the two CTAs (Reserve
+and Explore) side by side, centred on the window; reword Explore to
+"Explore CSDA's 2027 Saturday Creator's Term Classes".
+
+1. **Absence slip removed end to end** — the Help form (`.slip*` markup,
+   CSS and `bindAbsenceSlip`), `POST /api/absence` + `api/absence.js` and
+   its route, the `absenceSlip` template + export, the two slip samples
+   (`3-absence-slip-school`, `4-absence-slip-family`) and their build/card
+   entries, the §12 slip tests, the whole §24 gate, the §14 structural
+   entry. What stays: the enrollment email's absence block — reworded to
+   "Email your absence to the school…" with an `Email an absence` mailto
+   (a channel that never needed the form), the text-twin `ABSENCE`
+   header (§12 keeps asserting it), `data/program.js`'s `absenceEmail`
+   (the block's fallback) and the FAQ's attendance policy (it never
+   mentioned the slip). Reporting an absence is now: call or email a
+   registrar — TERMS §7 FAQ reworded to say exactly that.
+2. **Landing rhythm** — the one real jam was Explore sitting **0px**
+   from the countdown; bands ran 10/13/0/16/20. Now
+   `#screen-home .pad > * + *` sets one 20px beat between the bands, the
+   note keeps its 10px hug under Reserve, and the pair's 16px gap carries
+   note→Explore: **10 / 16 / 20 / 20 / 20**. Side padding measured
+   consistent (18/18 phone, 28/28 wide) — deliberately untouched.
+3. **The pair** — `.cta-pair` wraps Reserve + `.cta-note` (in
+   `.cta-pair__lead`) and `#exploreTerms`. Portrait: stacked, capped at
+   460 and centred — the children get `width: 100%` so the auto margins
+   centre a capped box instead of hugging it to the label. Landscape:
+   `flex-direction: row`, top-aligned, and at ≥700
+   `margin-left: calc(-1 * var(--rail))` — the content column's centre
+   sits 46px right of the window's, so cancelling the 92px rail puts the
+   row's box at 28…W−28: centred on the **window**, as asked. The note's
+   side margins zero inside the pair so the 16px gap is exact.
+4. **Explore copy** — "Explore CSDA's 2027 Saturday Creator's Term
+   Classes"; §27's regex now pins the new string.
+
+**Verification:** 304/304 × 27 (−§24, −10 slip tests, −1 sample entry;
++§28 with nine guards: no slip form / endpoint / route / export, pair
+structure, landscape row rule, rail-cancel rule, 20px rhythm, and
+`/ABSENCE/` still riding in the enrollment mail). Browser matrix ALL
+PASS: 393×844 → 10/16/20/20/20 with the lead filling the phone width;
+844×390 and 1440×900 landscape → row, box **L=28 R=28** (centred on the
+window); 800×1280 → stacked, both CTAs centred at the 460 cap; overflow
+0 at every stop; Help screen slip-free with the FAQ (8) and the
+attendance question intact. Negatives ×2: old copy → §27 ✗; rhythm → 0 →
+§28 ✗; restores → all green.
+
+**Judgment calls, recorded:** `.btn--amber` died with the slip (no other
+element used it); `absenceEmail` stays as the email block's fallback; the
+payment docs' "deposit slip" wording is banking, not the form, and was
+left alone; historical reports (AUDIT, FIXES, PERSONA, ENROLLMENT-REPORT)
+keep their mentions; UI-UX-SPEC gains the paired-CTA pattern and its
+responsive row now says the rail is landscape-gated (it was stale from
+before R31).

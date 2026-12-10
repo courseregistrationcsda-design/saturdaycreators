@@ -20,8 +20,8 @@ horizonenrollments.csda@gmail.com · 0925 787 4791 · 0956 5977 279
 ## 1. What this site is
 
 `saturdaycreators.vercel.app` publishes information about the Creative Digital
-Arts Program — Bookreative Edition, and accepts **requests** to enroll,
-register interest in a future term, or report an absence.
+Arts Program — Bookreative Edition, and accepts **requests** to enroll and
+to register interest in a future term.
 
 **Using this site does not enroll anyone and does not reserve a seat.** See §3.
 
@@ -148,10 +148,10 @@ enrolls in a bundle afterwards, the full ₱1,000 comes off the balance.
   dates move a week later; the term still runs eight sessions.
 - A missed session does not entitle a refund on its own — see §5.
 
-To report an absence, use the Absence slip on the Questions screen, or call a
-registrar. The slip is for **enrolled families**: it asks for the enrollment
-reference from your confirmation email (it starts `BCR-`) and will not send
-without one. If you cannot find your reference, call a registrar instead.
+To report an absence, call or email a registrar — there is no absence form on
+the site. Have your enrollment reference ready (it starts `BCR-`, in your
+confirmation email); every session is recorded and posted online, so a missed
+Saturday can be caught up before the next class.
 
 ---
 

@@ -973,127 +973,6 @@
     if (messenger && S.messenger) messenger.href = S.messenger;
   }
 
-  /* ══════════════════════════════════════════════════════════════════════
-     THE ABSENCE SLIP
-     A parent picks one of the real class Saturdays, says why, and sends. The
-     date list is built from the same calendars the term screens use, so it
-     cannot offer a Tuesday or a skipped week.
-     ══════════════════════════════════════════════════════════════════════ */
-  function bindAbsenceSlip() {
-    const form = $('#slipForm');
-    if (!form) return;
-
-    /* Every scheduled class Saturday across the four terms, grouped by term,
-       and only dates that have not already passed. */
-    const select = $('#slip-date');
-    const todayISO = PH.today();
-    const groups = P.terms
-      .map((term) => {
-        const cal = Q.calendar(term.n);
-        const dates = cal.dates.filter((d) => d >= todayISO);
-        return { term, dates };
-      })
-      .filter((g) => g.dates.length);
-
-    if (!select) return;
-
-    if (!groups.length) {
-      select.innerHTML = '<option value="">No upcoming classes</option>';
-      select.disabled = true;
-    } else {
-      select.innerHTML =
-        '<option value="">Choose the Saturday…</option>' +
-        groups
-          .map(
-            (g) =>
-              `<optgroup label="Term ${g.term.n} · ${g.term.title}">` +
-              g.dates.map((d) => `<option value="${d}">${Q.longDate(d)}</option>`).join('') +
-              '</optgroup>'
-          )
-          .join('');
-    }
-
-    const out = $('#slipOk');
-    const setError = (name, bad) => {
-      const field = $(`.pool__field:has([name="${name}"])`);
-      if (field) field.classList.toggle('has-error', bad);
-    };
-
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      out.classList.remove('show', 'is-bad');
-
-      const payload = {
-        /* Uppercased here because a parent retyping from an email will not
-           preserve case, and the server normalises the same way. */
-        reference: $('#slip-ref').value.trim().toUpperCase().replace(/\s+/g, ''),
-        studentName: $('#slip-name').value.trim(),
-        absenceDate: select.value,
-        reason: $('#slip-reason').value.trim(),
-        studentEmail: $('#slip-email').value.trim(),
-        website: $('#slip-website').value
-      };
-
-      /* Same rule the server applies. Mirrored, not trusted — the server is
-         the one that actually enforces it. */
-      const REF_RE = /^BCR-[A-Z0-9]{4,6}-[A-Z0-9]{4,6}$/;
-
-      const bad = [];
-      if (!payload.reference) bad.push('reference');
-      else if (!REF_RE.test(payload.reference)) bad.push('reference');
-      if (payload.studentName.length < 2) bad.push('studentName');
-      if (!payload.absenceDate) bad.push('absenceDate');
-      if (payload.reason.length < 4) bad.push('reason');
-      if (payload.studentEmail && !EMAIL_RE.test(payload.studentEmail)) bad.push('studentEmail');
-
-      ['reference', 'studentName', 'absenceDate', 'reason', 'studentEmail'].forEach((n) =>
-        setError(n, false)
-      );
-
-      if (bad.length) {
-        bad.forEach((n) => setError(n, true));
-        const first = form.querySelector(`[name="${bad[0]}"]`);
-        if (first) first.focus({ preventScroll: false });
-        out.classList.add('show', 'is-bad');
-        out.textContent =
-          bad.length === 1 ? 'One detail needs checking.' : `${bad.length} details need checking.`;
-        return;
-      }
-
-      const button = $('#slipSubmit');
-      const label = button.textContent;
-      button.disabled = true;
-      button.textContent = 'Sending…';
-
-      try {
-        const res = await fetch('/api/absence', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.ok) {
-          if (data.fields) Object.keys(data.fields).forEach((n) => setError(n, true));
-          throw new Error(data.error || 'Could not send the slip just now.');
-        }
-
-        const who = payload.studentName.split(' ')[0];
-        form.reset();
-        out.classList.add('show');
-        out.textContent = payload.studentEmail
-          ? `Absence sent for ${who} on ${Q.longDate(payload.absenceDate)}. A copy is on its way to ${payload.studentEmail}.`
-          : `Absence sent for ${who} on ${Q.longDate(payload.absenceDate)}. The recording will be posted online.`;
-        toast('Absence slip sent');
-      } catch (error) {
-        out.classList.add('show', 'is-bad');
-        out.textContent = error.message || 'Could not send the slip just now.';
-      } finally {
-        button.disabled = false;
-        button.textContent = label;
-      }
-    });
-  }
-
   function renderFaq() {
     const lede = $('#faqLede');
     if (lede) lede.textContent = `The ${FAQ.length} questions families ask us most.`;
@@ -1641,7 +1520,6 @@
   renderPayments();
   renderFaq();
   renderPayment();
-  bindAbsenceSlip();
   renderFees();
   startCountdown();
   refresh();

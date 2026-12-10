@@ -112,20 +112,6 @@ const pool = T.poolNotification({
 });
 fs.writeFileSync(`${OUT}/2-pool-notification.html`, wrap(withPlain(pool, 'school inbox (horizonenrollments.csda@gmail.com)', 'pool'), 'school copy'));
 
-/* ── 3. Absence slip, both copies ── */
-const slip = T.absenceSlip({
-  studentName: 'Mariel Bautista',
-  absenceDate: '2027-01-16',
-  reason: 'Fever',
-  studentEmail: 'maria.bautista@example.com',
-  reference: 'BCR-K4M2-9XQZ',
-  referenceCode: 'BCA-K4M2-9XQZ',
-  classOf: 'Term 1 · Creative Writing',
-  submittedAt: 'Dec 1, 2026, 5:30 PM'
-});
-fs.writeFileSync(`${OUT}/3-absence-slip-school.html`, wrap(withPlain(slip.school, 'school inbox (horizonenrollments.csda@gmail.com)', 'absence'), 'school copy'));
-fs.writeFileSync(`${OUT}/4-absence-slip-family.html`, wrap(withPlain(slip.family, 'maria.bautista@example.com', 'absence-copy'), 'family copy'));
-
 /* ── 5. School's copy of an enrollment (registrar view) ── */
 const schoolMail = T.schoolNotification({ ...reg1, quote: q1, legacy: false });
 fs.writeFileSync(`${OUT}/5-registrar-notification.html`, wrap(withPlain(schoolMail, 'school inbox (horizonenrollments.csda@gmail.com)', 'school-notification'), 'registrar copy'));

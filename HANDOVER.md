@@ -7,7 +7,7 @@
 > **Live site:** `https://saturdaycreators.vercel.app`
 > **Code:** `github.com/courseregistrationcsda-design/saturdaycreators`
 > **Enrollment inbox:** `horizonenrollments.csda@gmail.com`
-> **Last verified:** `npm run check` → 316 assertions, 27 sections, all passing.
+> **Last verified:** `npm run check` → 304 assertions, 27 sections, all passing.
 
 ---
 
@@ -41,7 +41,7 @@ That mistake has already caused a parent to ring off.
 | Role | Handles |
 |---|---|
 | **Registrar** | Answers the phone, confirms a seat by voice, takes payment screenshots, sends the official form |
-| **Whoever reads the inbox** | `horizonenrollments.csda@gmail.com` — enrollment forms, replies, absence slips |
+| **Whoever reads the inbox** | `horizonenrollments.csda@gmail.com` — enrollment forms and replies |
 | **You (next production)** | Code, deploy, prices, dates, wording, troubleshooting |
 
 **There is no admin panel, no login, no database.** Everything is edited in the
@@ -63,7 +63,7 @@ confirmation screen. Not a long scrolling page — a parent sees one part at a t
 | **Terms** | The four terms in poster order, each its own colour; tapping pushes a term screen with all eight sessions |
 | **Fees** | Early bird, Combo, Full-Year, five discounts, walk-in, test drive, enrollment terms — in accordions |
 | **Enroll** | A four-step wizard (student → plan → payment → parent & review) with a live total pinned to the foot |
-| **Questions** | Absence slip, the seven common questions, contact card |
+| **Questions** | The seven common questions, contact card |
 | **Seat reserved** | Reference number, copy button, what happens next, and where to check for the email |
 
 ### What it does when someone enrolls
@@ -96,7 +96,6 @@ tracking ID, not a booking.
 | Endpoint | Purpose |
 |---|---|
 | `POST /api/pool` | Join the pool for a term that has not opened yet |
-| `POST /api/absence` | Send an absence slip (family + school copies). **Requires the enrollment reference** (`BCR-…`) — enrolled families only; 400 without one |
 | `POST /api/notify` | Waitlist |
 | `GET /go/discord` | 302 to the class Discord |
 | `GET /go/class` | 302 — returns 404 until a class link exists |
@@ -124,7 +123,6 @@ lib/email.js          mail plumbing (Gmail SMTP or Resend)
 lib/templates.js      the two enrollment emails
 api/enroll.js         POST /api/enroll
 api/pool.js           POST /api/pool
-api/absence.js        POST /api/absence
 api/notify.js         POST /api/notify
 api/go-discord.js     GET  /go/discord
 api/go-class.js       GET  /go/class

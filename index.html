@@ -211,23 +211,28 @@
             <div class="stat"><b id="factWho">Grades 4–10</b><span>Juniors &amp; Teens together</span></div>
           </div>
 
-          <button class="btn btn--berry btn--block btn--lg" type="button" data-screen-go="enroll">
-            Reserve a seat in Term 1
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><use href="#i-chev" /></svg>
-          </button>
+          <!-- The two CTAs live as a pair: stacked in portrait (the lead
+               keeps Reserve with its reassurance directly underneath),
+               side by side and centred on the window in landscape. -->
+          <div class="cta-pair">
+            <div class="cta-pair__lead">
+              <button class="btn btn--berry btn--block btn--lg" type="button" data-screen-go="enroll">
+                Reserve a seat in Term 1
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><use href="#i-chev" /></svg>
+              </button>
 
-          <!-- Reassurance sits under the button, where the doubt arrives. -->
-          <p class="cta-note">
-            <b>No payment here</b> — a registrar calls you first.
-            <span class="cta-note__refund">50% refund before the 3rd session.</span>
-          </p>
+              <!-- Reassurance sits under the button, where the doubt arrives. -->
+              <p class="cta-note">
+                <b>No payment here</b> — a registrar calls you first.
+                <span class="cta-note__refund">50% refund before the 3rd session.</span>
+              </p>
+            </div>
 
-          <!-- The second door out of the landing page, asked for by name:
-               straight to the dedicated Terms screen. -->
-          <button class="btn btn--ghost btn--block" id="exploreTerms" type="button" data-screen-go="terms">
-            Explore more of our 2027 Saturday Creators Term Classes
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><use href="#i-chev" /></svg>
-          </button>
+            <button class="btn btn--ghost btn--block" id="exploreTerms" type="button" data-screen-go="terms">
+              Explore CSDA's 2027 Saturday Creator's Term Classes
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><use href="#i-chev" /></svg>
+            </button>
+          </div>
 
           <!-- The way to a person, with the number and the names on screen —
                not hidden behind a tab, and not waiting for a scroll. -->
@@ -606,67 +611,9 @@
             <p class="contact-card__addr">3rd Level, 237 Avenue by GAV Bldg., Upper Bonifacio St., Holy Ghost Proper, Baguio 2600</p>
           </div>
 
-          <!-- ── Absence slip ─────────────────────────────────────────
-               Readily available on Help, not buried behind a form request.
-               Three fields, a date picker limited to real class Saturdays,
-               and an explicit promise about recorded sessions. -->
-          <section class="slip" id="slipCard" aria-labelledby="slipTitle">
-            <div class="slip__head">
-              <h2 class="slip__title" id="slipTitle">Absence slip</h2>
-              <p class="slip__lede">
-                <strong>Enrolled families only.</strong> Missing a Saturday? Give your
-                enrollment reference and tell us what happened — we will mark the register.
-                Every session is recorded and posted online, so the student can catch up
-                before the next class.
-              </p>
-            </div>
-
-            <form class="slip__form" id="slipForm" novalidate>
-              <div class="pool__field">
-                <label for="slip-ref">Enrollment reference <span class="req">*</span>
-                  <span class="slip__opt">from your confirmation email</span></label>
-                <input id="slip-ref" name="reference" type="text" autocomplete="off"
-                       spellcheck="false" autocapitalize="characters"
-                       placeholder="BCR-XXXXX-XXXX" required />
-              </div>
-
-              <div class="pool__field">
-                <label for="slip-name">Student full name <span class="req">*</span></label>
-                <input id="slip-name" name="studentName" type="text" autocomplete="name"
-                       placeholder="Juan Dela Cruz" required />
-              </div>
-
-              <div class="pool__field">
-                <label for="slip-date">Date of absence <span class="req">*</span></label>
-                <select id="slip-date" name="absenceDate" required></select>
-              </div>
-
-              <div class="pool__field">
-                <label for="slip-reason">Reason <span class="req">*</span></label>
-                <input id="slip-reason" name="reason" type="text" maxlength="600"
-                       placeholder="Fever, a family trip, a medical appointment…" required />
-              </div>
-
-              <div class="pool__field">
-                <label for="slip-email">Your email <span class="slip__opt">so we can send a copy</span></label>
-                <input id="slip-email" name="studentEmail" type="email" autocomplete="email"
-                       placeholder="parent@email.com" />
-              </div>
-
-              <p class="slip__assure" id="slipAssure">
-                <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><use href="#i-check" /></svg>
-                <span>Recorded sessions are uploaded online for reference — a missed Saturday is never a missed lesson.</span>
-              </p>
-
-              <div class="honeypot" aria-hidden="true">
-                <label for="slip-website">Website</label>
-                <input id="slip-website" name="website" type="text" tabindex="-1" autocomplete="off" />
-              </div>
-
-              <button class="btn btn--amber btn--block" type="submit" id="slipSubmit">Send absence slip</button>
-              <p class="pool__ok" id="slipOk" role="status" aria-live="polite"></p>
-            </form>
-          </section>
+          <!-- The absence slip was removed at the user's request (R32):
+               reporting an absence goes straight to a registrar by phone
+               or email — the enrollment emails still carry that route. -->
 
           <div class="faq" id="faqList"><!-- rendered --></div>
 

@@ -1439,8 +1439,16 @@ section('26. The wide layout: a fluid frame, a left rail, reflowed content');
   ok('The rail width is a token on .phone, not a magic number sprinkled around',
     !!frame && /--rail\s*:\s*\d+px/.test(frame));
 
-  /* The rail: the bottom bar, turned on its side. */
-  const tabbar = rule(wide, '\\.tabbar');
+  /* The rail: the bottom bar, turned on its side — LANDSCAPE only. The
+     width-only gate must never draw it, or a portrait tablet gets the
+     rail the brief sends to the bottom bar. */
+  const land = blocks('(min-width: 700px) and (orientation: landscape)');
+  ok('The landscape gate exists — the rail is wide-landscape, never width-only',
+    land.length > 0);
+  ok('The rail never leaks into portrait — no tabbar rules and no grid frame in the width-only gate',
+    !/\.tabbar\s*\{/.test(wide) && !phoneRules.some((r) => /display:\s*grid/.test(r)));
+
+  const tabbar = rule(land, '\\.tabbar');
   ok('The tab bar turns vertical — one column, five rows',
     !!tabbar && /grid-template-columns:\s*1fr/.test(tabbar) && /grid-template-rows:\s*repeat\(5/.test(tabbar));
   ok('The rail draws its border on the right and drops the top one',
@@ -1449,21 +1457,21 @@ section('26. The wide layout: a fluid frame, a left rail, reflowed content');
     !!tabbar && /grid-row:\s*1\s*\/\s*3/.test(tabbar));
   ok('The rail drops the bottom-bar height and the safe-area padding',
     !!tabbar && /height:\s*auto/.test(tabbar) && !/env\(safe-area-inset-bottom\)/.test(tabbar));
-  const cta = rule(wide, '\\.tab--cta');
+  const cta = rule(land, '\\.tab--cta');
   ok('The raised Enroll circle becomes a filled tile on the button itself',
     !!cta && /background:\s*var\(--berry\)/.test(cta) && /border-radius:\s*13px/.test(cta));
   ok('The raised circle is removed in the rail, so its fill is the button’s own',
-    /tab--cta::before\s*\{\s*content:\s*none/.test(wide)
+    /tab--cta::before\s*\{\s*content:\s*none/.test(land)
   );
-  const ctaLabel = rule(wide, '\\.tab--cta span');
+  const ctaLabel = rule(land, '\\.tab--cta span');
   ok('The Enroll label sits on that tile in white',
     !!ctaLabel && /color:\s*#fff/.test(ctaLabel));
 
   /* Overlays re-anchor past the rail — §8's width-from-height class. */
-  const stack = rule(wide, '\\.stack');
+  const stack = rule(land, '\\.stack');
   ok('The pushed stack opens past the rail',
     !!stack && /left:\s*var\(--rail\)/.test(stack));
-  const toast = rule(wide, '\\.toast');
+  const toast = rule(land, '\\.toast');
   ok('The toast re-centres over the content column, not the whole frame',
     !!toast && /--rail/.test(toast));
 
@@ -1506,7 +1514,7 @@ section('26. The wide layout: a fluid frame, a left rail, reflowed content');
   ok('The eight sessions go four-up with them — two rows of four',
     /\.sessions\s*\{[^}]*repeat\(4/.test(desk));
   ok('Price rows take a 1100px measure instead of stretching across the column',
-    /\.plans,\s*\.bundle-list,\s*\.term-list\s*\{\s*max-width:\s*1100px/.test(desk));
+    /\.plans,\s*\.bundle-list\s*\{\s*max-width:\s*1100px/.test(desk));
 
   /* Paper. */
   const printPhone = rule(blocks('print'), '\\.phone');
@@ -1516,8 +1524,48 @@ section('26. The wide layout: a fluid frame, a left rail, reflowed content');
   /* The calibration the rail rule depends on. */
   ok('The stack still starts from inset:0 — the rail rule narrows it deliberately',
     /\.stack\s*\{\s*position:\s*absolute;\s*inset:\s*0;/s.test(cssSrc));
-  ok('The tablist declares its orientation from the same gate the CSS uses',
-    /matchMedia\('\(min-width: 700px\)'\)/.test(jsSrc) && /aria-orientation/.test(jsSrc));
+  ok('The tablist declares its orientation from the same gate the CSS uses — wide AND landscape',
+    /matchMedia\('\(min-width: 700px\) and \(orientation: landscape\)'\)/.test(jsSrc) && /aria-orientation/.test(jsSrc));
+}
+
+/* ── The landing page, per the R31 brief ───────────────────────────────── */
+
+section('27. The landing page: header, home content, portrait');
+
+{
+  /* Header: logo and back only. The pushed stack header keeps its own
+     kicker/title (the term detail must say what it is) — the assertion
+     is scoped to the MAIN header element. */
+  const mainBar = (/<header class="app-bar">[\s\S]*?<\/header>/.exec(htmlSrc) || [''])[0];
+  ok('The header keeps the school logo', /class="app-bar__logo"/.test(mainBar));
+  ok('The main header carries no title, eyebrow or 2027 pill',
+    !/app-bar__title|app-bar__pill/.test(mainBar));
+  ok('The app no longer writes to the removed header elements',
+    !/appBarTitle|appBarKicker|appBarPill/.test(jsSrc));
+
+  /* The landing page's two removals. */
+  ok('The term boxes are off the landing page — the Terms tab is the dedicated link',
+    !/id="homeTerms"/.test(htmlSrc) && !/The year, term by term/.test(htmlSrc));
+  ok('The inquiry card is off the landing page — Help keeps the registrars',
+    !/id="inquiryHome"/.test(htmlSrc) && /id="contactWho"/.test(htmlSrc));
+
+  /* The new second door. */
+  ok('Under the Reserve button: an Explore button straight to the Terms screen',
+    /id="exploreTerms"[^>]*data-screen-go="terms"/.test(htmlSrc) &&
+    /Explore more of our 2027 Saturday Creators Term Classes/.test(htmlSrc));
+
+  /* Art-to-title distance. */
+  const intro = /\.hero__intro\s*\{([^}]*)\}/.exec(cssSrc);
+  ok('The artwork and the title keep a 24px gap — the old -4px kiss is gone',
+    !!intro && /margin-top:\s*0/.test(intro[1]) && /padding:\s*24px/.test(intro[1]));
+
+  /* Portrait centres the landing, at any width. */
+  const portrait = (/@media\s*\(orientation:\s*portrait\)\s*\{([\s\S]*?)\n\}/.exec(cssSrc) || [, ''])[1];
+  ok('A portrait gate exists — held upright, the landing centres',
+    portrait.length > 0);
+  ok('In portrait every landing element aligns to the centre column',
+    /#screen-home\s*\{[^}]*text-align:\s*center/.test(portrait) &&
+    /#screen-home\s*\.cta-note[^{}]*\{[^}]*margin-inline:\s*auto/.test(portrait));
 }
 
 /* ── Result ──────────────────────────────────────────────────────────── */

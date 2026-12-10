@@ -10,8 +10,12 @@
 > 12.5% at 1920. **R30** then removed the card itself — full bleed at
 > ≥700 (frame = viewport, radius/shadow/caption gone, shell padding 0),
 > so the backdrop is 0% at every width and the 1680px cap is retired.
-> Suite: 305/305 across 26 sections. Both deltas are appended at the
-> end of this file.
+> **R31** re-gated the rail to landscape only (portrait keeps the bottom
+> bar at any width) and rewrote the landing page per brief: logo-only
+> header, no term boxes or inquiry card on Home, a 24px art–title gap, an
+> Explore button to Terms, and a centre-aligned portrait landing.
+> Suite: 316/316 across 27 sections. All deltas are appended at the end
+> of this file.
 
 **Program:** CSDA · Creative Digital Arts Program — Bookreative Edition
 **Round:** R28 · branch `arena/566446f1-saturdaycreators`
@@ -342,3 +346,56 @@ radius → 34px → exactly 1 ✗ (card); restores → 305/305.
 ultra-wide with a centred container") — the user traded it for full
 bleed explicitly. Reading comfort now rests entirely on the measure caps
 (640 prose, 1100 price rows, 460 CTA note), not on boxing the page.
+
+---
+
+## R31 — the landing page brief
+
+**Ask, in the user's terms (seven points):**
+
+1. **Icons/quick links at the bottom of the screen for portrait.** The
+   rail is now **landscape-only** — `≥700px AND orientation: landscape`.
+   Portrait, at any width, keeps the bottom tab bar (phones always did;
+   this is for portrait tablets and tall windows). The CSS moved verbatim
+   out of the width-only gate into the landscape gate, and §26 now guards
+   that split: no tabbar rules and no grid frame may exist in the
+   width-only gate.
+2. **Term boxes off the landing page** — the Terms tab is the dedicated
+   link. Removed: the "The year, term by term" block, the `#homeTerms`
+   render in `renderHome`, and the now-dead `.term-list` / `.term-row` /
+   `.dot-live` CSS (the Terms screen's `.term-card` grid is untouched and
+   still feeds the `[data-term]` handler).
+3. **Inquiry card off the landing page** — Help keeps the registrars
+   (`#contactWho` etc. untouched; the fill loop was already null-guarded).
+4. **Artwork → title gap ≥20px** — the −4px kiss became **24px**
+   (`margin-top: 0; padding-top: 24px` on `.hero__intro`).
+5. **Second button under "Reserve a seat in Term 1"** — "Explore more of
+   our 2027 Saturday Creators Term Classes", `#exploreTerms`, goes to the
+   Terms screen; `white-space: normal; text-wrap: balance` because the
+   `.btn` base would hold the long label on one nowrap line.
+6. **Portrait: all landing elements centre-aligned** — one
+   `@media (orientation: portrait)` block scoped to `#screen-home`:
+   `text-align: center` plus `margin-inline: auto` on the capped blocks
+   (buttons at 460, prose at 640 — no-ops on full-width elements).
+7. **Header: title and 2027 removed, logo retained** — the main bar is
+   back + logo only; `appBarTitle/Kicker/Pill` writes are gone from
+   app.js. The **stack header keeps its kicker/title** (the term detail
+   must say what it is) — `.app-bar__title` CSS stays for it, and the
+   §27 assertion is scoped to the main `<header class="app-bar">`.
+
+**Verification:** 316/316 × 27 — §26 re-reads every rail assertion from
+the landscape gate, adds the leak guard and the new matchMedia string;
+new §27 pins the whole brief. Browser: 393 portrait → bottom bar,
+centred, gap 24, explore wraps, header logo-only; **768×1024 portrait →
+bottom strip (0/768, frame flex, aria horizontal)** — the rail does not
+leak; 1024 and 1440 landscape → rail 92×full, aria vertical; stack opens
+at x=92 in landscape and x=0 on a phone, still titled; wizard still
+splits in two; overflow 0 at every stop. Negatives ×2: a tabbar rule
+injected into the width-only gate → exactly 1 ✗ (the guard); gap → −4px
+→ exactly 1 ✗; restores → 316/316.
+
+**Judgment calls, recorded:** the header pill also carried the live fees
+badge ("Save 15%") — it went with the pill (the fees screen keeps its
+own banners); the rail's hover rule stays width-gated (harmless on a
+portrait bottom bar); `.app-bar__pill` CSS is deleted (no element uses
+it any more) while `.app-bar__title` CSS stays (stack header).

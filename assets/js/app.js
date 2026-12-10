@@ -110,13 +110,9 @@
       if (active) el.scrollTop = 0;
     });
 
-    // App bar
-    const meta = SCREENS[screen];
-    $('#appBarTitle').textContent = meta.title;
-    $('#appBarKicker').textContent = meta.kicker;
-    // The fees badge states the live offer rather than printing a peso glyph.
-    $('#appBarPill').textContent =
-      screen === 'fees' ? (Q.earlyBirdOpen() ? 'Save 15%' : 'Per term') : meta.pill;
+    // App bar: back button only. The title, kicker and pill elements were
+    // removed from the header (the logo is the bar's only identity now);
+    // every screen carries its own heading in the content instead.
     $('#appBack').hidden = screen === 'home' || screen === 'done';
 
     // Tab bar
@@ -686,28 +682,9 @@
   function renderHome() {
     renderFacts();
     renderNotice();
-    $('#homeTerms').innerHTML = P.terms
-      .map((t) => {
-        const ph = phaseOf(t);
-        const live = ph.enrollable ? '<span class="dot-live"><i></i>Open</span>' : '';
-        return `
-        <button class="term-row term-row--${t.n} ${ph.enrollable ? '' : 'term-row--locked'}"
-                type="button" data-term="${t.n}" style="--tone:${t.accent};--soft:${t.accent}14"
-                aria-label="Term ${t.n}, ${t.title}, ${t.dates}. ${ph.enrollable ? 'Open.' : 'Not open yet.'}">
-          <span class="term-row__art">
-            <img src="${t.thumb}" srcset="${t.thumb} 320w, ${t.image} 480w" sizes="58px"
-                 alt="" width="768" height="1376" loading="lazy" decoding="async" />
-            <span class="term-row__n">T${t.n}</span>
-          </span>
-          <span class="term-row__body">
-            <span class="term-row__t">${t.title} ${live}</span>
-            <span class="term-row__d">${t.dates}</span>
-            <span class="term-row__o">★ ${t.output}</span>
-          </span>
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><use href="#i-chev" /></svg>
-        </button>`;
-      })
-      .join('');
+    // The home term boxes are gone — the Terms screen is the dedicated
+    // calendar, and renderHome now keeps only the facts, the notice and
+    // the promo teaser below.
 
     // Promo teaser mirrors the live early-bird state.
     const eb = P.fees.earlyBird;
@@ -1702,11 +1679,12 @@
     routeHash(hash);
   });
 
-  // The tab bar becomes a left rail at the wide gate (≥700px). A
+  // The tab bar becomes a left rail only in landscape at the wide gate
+  // (≥700px AND landscape — in portrait the bar stays at the bottom). A
   // role="tablist" defaults to aria-orientation="horizontal", so the
   // declared orientation has to follow the layout or assistive tech
   // announces the rail the wrong way round.
-  const wideGate = window.matchMedia('(min-width: 700px)');
+  const wideGate = window.matchMedia('(min-width: 700px) and (orientation: landscape)');
   const syncTabOrientation = () => {
     $('#tabbar').setAttribute(
       'aria-orientation',

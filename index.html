@@ -170,11 +170,9 @@
           <use href="#i-out" />
         </svg>
       </a>
-      <div class="app-bar__title">
-        <span id="appBarKicker">Bookreative Edition</span>
-        <strong id="appBarTitle">Creative Digital Arts</strong>
-      </div>
-      <span class="app-bar__pill" id="appBarPill">2027</span>
+      <!-- The bar is the logo and the way back, nothing else: the per-screen
+           title, the eyebrow and the 2027 pill were removed at the user's
+           request — every screen carries its own heading in the content. -->
     </header>
 
     <!-- Scroll region -->
@@ -224,6 +222,13 @@
             <span class="cta-note__refund">50% refund before the 3rd session.</span>
           </p>
 
+          <!-- The second door out of the landing page, asked for by name:
+               straight to the dedicated Terms screen. -->
+          <button class="btn btn--ghost btn--block" id="exploreTerms" type="button" data-screen-go="terms">
+            Explore more of our 2027 Saturday Creators Term Classes
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><use href="#i-chev" /></svg>
+          </button>
+
           <!-- The way to a person, with the number and the names on screen —
                not hidden behind a tab, and not waiting for a scroll. -->
           <!-- The late-enrollment window. Hidden by default; app.js reveals it
@@ -237,22 +242,9 @@
             <svg class="notice__chev" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><use href="#i-chev" /></svg>
           </button>
 
-          <!-- Two registrars, two numbers, each its own tap target: a parent
-               who wants Noelle should not have to dial Jofel first. -->
-          <div class="inquiry-card" id="inquiryHome">
-            <span class="inquiry__ico" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="18" height="18"><use href="#i-phone" /></svg>
-            </span>
-            <span class="inquiry__k">For inquiries, call</span>
-            <a class="inquiry__pair" id="inquiryLine1" href="tel:+639565977279">
-              <span class="inquiry__n" id="inquiryPhone">0956 5977 279</span>
-              <span class="inquiry__of" id="inquiryWho1">Noelle Quitos</span>
-            </a>
-            <a class="inquiry__pair" id="inquiryLine2" href="tel:+639257874791">
-              <span class="inquiry__n" id="inquiryPhone2">0925 787 4791</span>
-              <span class="inquiry__of" id="inquiryWho2">Jofel Valencia</span>
-            </a>
-          </div>
+          <!-- The inquiry card is gone from the landing page: the Help
+               section is the dedicated place for the registrars' numbers
+               (its contact cards keep their own ids and are untouched). -->
 
           <div class="countdown" id="countdown">
             <div class="countdown__head">
@@ -267,13 +259,9 @@
             </div>
           </div>
 
-          <section class="block">
-            <div class="block__head">
-              <h2>The year, term by term</h2>
-              <button class="block__link" type="button" data-screen-go="terms">All four</button>
-            </div>
-            <div class="term-list" id="homeTerms"><!-- rendered --></div>
-          </section>
+          <!-- The term boxes that used to live here are gone: the Terms tab
+               is the dedicated place for the calendar, and the Explore
+               button above is the landing page's door to it. -->
 
           <button class="promo-card" type="button" data-screen-go="fees">
             <span class="promo-card__tag">Early bird 15% off</span>

@@ -7,7 +7,7 @@
 > **Live site:** `https://saturdaycreators.vercel.app`
 > **Code:** `github.com/courseregistrationcsda-design/saturdaycreators`
 > **Enrollment inbox:** `horizonenrollments.csda@gmail.com`
-> **Last verified:** `npm run check` → 305 assertions, 26 sections, all passing.
+> **Last verified:** `npm run check` → 316 assertions, 27 sections, all passing.
 
 ---
 

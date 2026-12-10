@@ -834,90 +834,6 @@ p:last-child {
   color: var(--ink);
 }
 
-/* A select must match the text inputs around it. Left unstyled it keeps the
-   browser chrome and looks like a different form. */
-.slip__form select {
-  width: 100%;
-  min-height: 44px;
-  padding: 10px 34px 10px 13px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-sm);
-  background: var(--white)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%234a3b41' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
-    no-repeat right 12px center;
-  font: 500 14px/1.4 var(--sans);
-  color: var(--ink);
-  appearance: none;
-  -webkit-appearance: none;
-}
-
-.slip__form select:focus-visible {
-  outline: 2px solid var(--green);
-  outline-offset: 1px;
-}
-
-/* ── The absence slip ──────────────────────────────────────────────────────
-   On Help, above the FAQ. Three required fields and an optional email, plus
-   one line of assurance about recorded sessions. Uses the pool form's field
-   shell so the two forms behave identically.
-   ───────────────────────────────────────────────────────────────────────── */
-.slip {
-  margin: 0 0 18px;
-  padding: 16px;
-  border-radius: var(--r-lg);
-  border: 1px solid var(--line-strong);
-  background: var(--cream);
-}
-
-.slip__head {
-  margin: 0 0 14px;
-}
-
-.slip__title {
-  margin: 0 0 5px;
-  font: 800 18px/1.2 var(--display);
-  letter-spacing: -0.01em;
-  color: var(--ink);
-}
-
-.slip__lede {
-  margin: 0;
-  font: 500 12.5px/1.55 var(--sans);
-  color: var(--body);
-}
-
-.slip__form {
-  display: flex;
-  flex-direction: column;
-  gap: 11px;
-}
-
-.slip__opt {
-  font: 500 11px/1 var(--sans);
-  letter-spacing: 0.02em;
-  text-transform: none;
-  color: var(--muted);
-}
-
-.slip__assure {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  margin: 2px 0 0;
-  padding: 9px 11px;
-  border-radius: var(--r-sm);
-  background: var(--green-soft);
-  font: 500 12px/1.5 var(--sans);
-  color: var(--green-deep);
-}
-
-.slip__assure svg {
-  flex: 0 0 auto;
-  margin-top: 2px;
-  color: var(--green);
-}
-
-
 /* ── The late-enrollment notice ────────────────────────────────────────────
    Shown for the 7 days before a term's first session, then gone. One line,
    the whole row is the button, and the copy is deliberately terse: the
@@ -3816,18 +3732,6 @@ details.session[open] .session__plus::after {
   font-size: 12.5px;
 }
 
-/* The amber button — used only for an absence slip, so it reads as a
-   different task from the berry enrollment action. It must come after .btn,
-   which sets --bg, or the green default wins. */
-.btn--amber {
-  --bg: var(--amber);
-  --fg: #fff;
-}
-
-.btn--amber:hover {
-  --bg: #8f5303;
-}
-
 .pool__ok {
   display: none;
   font-size: 12.5px;
@@ -4260,7 +4164,6 @@ details.session[open] .session__plus::after {
   .td__blurb,
   .acc,
   .faq,
-  .slip,
   .contact-card,
   .inquiry-card,
   .refund-card {
@@ -4437,6 +4340,69 @@ details.session[open] .session__plus::after {
   text-wrap: balance;
 }
 
+/* ── The landing's two CTAs, as a pair ───────────────────────────────────
+   Portrait: stacked — the lead keeps Reserve with its reassurance
+   directly underneath, Explore follows. Landscape: side by side, the
+   row centred on the WINDOW (the negative left margin cancels the rail,
+   so the pair's box is symmetric against the viewport). The 20px rhythm
+   below replaces the accidental 0px gap Explore used to leave against
+   the countdown. */
+.cta-pair {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cta-pair__lead {
+  display: flex;
+  flex-direction: column;
+}
+
+.cta-pair .cta-note {
+  margin-inline: 0;   /* flush to the buttons, so the pair's gap is exact */
+  margin-bottom: 0;   /* the pair's gap carries the distance to Explore */
+}
+
+@media (min-width: 700px) {
+  .cta-pair__lead,
+  #screen-home .cta-pair #exploreTerms {
+    max-width: 460px;
+  }
+}
+
+@media (orientation: landscape) {
+  #screen-home .cta-pair {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 16px;
+  }
+
+  #screen-home .cta-pair__lead {
+    flex: 0 1 460px;
+  }
+
+  #screen-home .cta-pair #exploreTerms {
+    flex: 0 1 auto;
+    width: auto;
+    max-width: 420px;
+  }
+}
+
+@media (min-width: 700px) and (orientation: landscape) {
+  #screen-home .cta-pair {
+    /* centre on the window: cancel the 92px rail so the row's box runs
+       28…W−28 — the same padding the other side already has. */
+    margin-left: calc(-1 * var(--rail));
+  }
+}
+
+/* The landing's vertical rhythm: every band in .pad clears the next by
+   the same 20px. Explore used to sit 0px from the countdown. */
+#screen-home .pad > * + * {
+  margin-top: 20px;
+}
+
 /* ── Portrait: the landing page reads as one centred column ──────────────
    Held upright, at any width, every element of the home screen centres —
    the user's R31 brief. Landscape keeps the left-aligned measure. The
@@ -4457,8 +4423,17 @@ details.session[open] .session__plus::after {
   #screen-home .promo-card,
   #screen-home .notice,
   #screen-home .stat-grid,
-  #screen-home .pad > .btn--block {
+  #screen-home .cta-pair__lead,
+  #screen-home #exploreTerms {
     margin-inline: auto;
+  }
+
+  /* The pair's children are flex items: auto margins would size them to
+     their content instead of the 460 cap. A definite width lets the cap
+     and the centring both do their job. */
+  #screen-home .cta-pair__lead,
+  #screen-home #exploreTerms {
+    width: 100%;
   }
 }
 

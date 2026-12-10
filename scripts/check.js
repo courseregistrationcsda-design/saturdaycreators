@@ -589,10 +589,8 @@ ok('The late notice has its guard', guarded.has('notice'));
 ok('The term stack has its guard', guarded.has('stack'));
 ok('The screens have their guard', guarded.has('screen'));
 
-/* ── 12. The confirmation email and the absence slip ─────────────────── */
+/* ── 12. The confirmation email ───────────────────────────────────────── */
 section('12. The confirmation email carries what was chosen and what was computed');
-
-const { absenceSlip } = require('../lib/templates.js'); // studentConfirmation is required above
 
 const reg = {
   reference: 'BCR-K4M2-9XQZ',
@@ -685,41 +683,6 @@ ok('The plain-text twin carries the total', mailText.includes(Quote.peso(reg.quo
 ok('The plain-text twin carries the hotline', mailText.includes(PROGRAM.school.phoneDisplay));
 ok('The plain-text twin carries the resources', /Class link:/.test(mailText));
 ok('The plain-text twin carries the absence route', /ABSENCE/.test(mailText));
-
-/* ── The absence slip ── */
-const slip = absenceSlip({
-  studentName: 'Mariel Bautista',
-  absenceDate: '2027-01-16',
-  reason: 'Fever',
-  studentEmail: 'maria.bautista@example.com',
-  reference: 'BCR-K4M2-9XQZ',
-  classOf: 'Term 1 · Creative Writing · January 16, 2027',
-  submittedAt: 'Dec 1, 2026'
-});
-
-ok('The absence slip renders both copies', !!slip.school.html && !!slip.family.html);
-ok('The slip has its own reference prefix', /^BCA-/.test(slip.reference), slip.reference);
-ok('The slip names the student and the date', slip.school.html.includes('Mariel Bautista') && slip.school.html.includes('January 16, 2027'));
-ok('The slip carries the reason', slip.school.html.includes('Fever'));
-ok(
-  'The family copy promises recorded sessions',
-  /recorded/i.test(slip.family.html) && /posted online/i.test(slip.family.html)
-);
-ok(
-  'The slip links the date back to its term',
-  slip.school.html.includes('Creative Writing')
-);
-
-/* The date rule: only a real class Saturday. */
-function isClassDay(dateISO) {
-  const d = new Date(dateISO + 'T00:00:00Z');
-  if (d.getUTCDay() !== 6) return false;
-  return PROGRAM.terms.some((t) => Quote.calendar(t.n).dates.includes(dateISO));
-}
-ok('A real class Saturday is accepted', isClassDay('2027-01-16'));
-ok('A Wednesday is rejected', !isClassDay('2027-01-13'));
-ok('A skipped week is rejected', !isClassDay('2027-04-03'));
-ok('A mid-term break is rejected', !isClassDay('2027-02-27'));
 
 /* ── 13. The kicker is never wrapped twice ───────────────────────────── */
 section('13. Term kickers carry their own parentheses');
@@ -863,15 +826,6 @@ const structural = [
     studentEmail: '',
     submittedAt: 'x'
   }).html],
-  ['absence', require('../lib/templates.js').absenceSlip({
-    studentName: 'A B',
-    absenceDate: '2027-01-16',
-    reason: 'Fever',
-    studentEmail: 'a@b.com',
-    reference: 'BCR-1',
-    classOf: 'Term 1',
-    submittedAt: 'x'
-  }).school.html]
 ];
 
 structural.forEach(([name, body]) => {
@@ -1552,7 +1506,7 @@ section('27. The landing page: header, home content, portrait');
   /* The new second door. */
   ok('Under the Reserve button: an Explore button straight to the Terms screen',
     /id="exploreTerms"[^>]*data-screen-go="terms"/.test(htmlSrc) &&
-    /Explore more of our 2027 Saturday Creators Term Classes/.test(htmlSrc));
+    /Explore CSDA's 2027 Saturday Creator's Term Classes/.test(htmlSrc));
 
   /* Art-to-title distance. */
   const intro = /\.hero__intro\s*\{([^}]*)\}/.exec(cssSrc);
@@ -1569,6 +1523,30 @@ section('27. The landing page: header, home content, portrait');
 }
 
 /* ── Result ──────────────────────────────────────────────────────────── */
+/* ── 28. The absence slip is gone; the CTAs stand as a pair ─────────────
+   R32: the slip was removed end to end — UI, endpoint, template, samples.
+   The enrollment emails still carry the absence route (§12 keeps the
+   /ABSENCE/ assertion), so nothing earlier is weakened: the gate simply
+   no longer exists to bypass. The landing's two CTAs are now a pair —
+   stacked in portrait, side by side and centred on the window in
+   landscape, on one 20px rhythm. */
+section('28. The absence slip is gone and the CTAs stand as a pair');
+
+ok('No absence slip form on the page', !/id="slipCard"/.test(htmlSrc));
+ok('No absence endpoint file', !fs.existsSync(path.join(ROOT, 'api', 'absence.js')));
+ok('No absence route on the server',
+  !/api[\\/]absence/.test(fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8')));
+ok('No absence template is exported', !require('../lib/templates.js').absenceSlip);
+ok('The landing wraps its two CTAs in the pair',
+  /class="cta-pair"[\s\S]*?class="cta-pair__lead"[\s\S]*?id="exploreTerms"/.test(htmlSrc));
+ok('Landscape puts the pair side by side',
+  /@media \(orientation: landscape\)[\s\S]*?#screen-home \.cta-pair\s*\{[^}]*flex-direction:\s*row/.test(cssSrc));
+ok('The window-centred pair cancels the rail at wide landscape',
+  /min-width: 700px\) and \(orientation: landscape\)[\s\S]*?margin-left:\s*calc\(-1 \* var\(--rail\)\)/.test(cssSrc));
+ok('The landing keeps a 20px rhythm between bands',
+  /#screen-home \.pad > \* \+ \*[\s\S]{0,160}margin-top:\s*20px/.test(cssSrc));
+ok('The absence route still rides in the enrollment email', /ABSENCE/.test(mailText));
+
 async function report() {
   const result = await sendPromise;
   const env = captured.smtp[0] || {};
@@ -1587,134 +1565,7 @@ async function report() {
      copy, not the school's — otherwise a parent holding a confirmation is
      told it may not have arrived. */
   await runResponseChecks();
-  await runAbsenceChecks();
   printResult();
-}
-
-/* ── The absence gate ─────────────────────────────────────────────────────
-   "Absence slips are for enrolled families" has to be enforced where it
-   cannot be talked out of: the handler, not the form. These drive the real
-   POST /api/absence with a recorder standing in for SMTP, so a validation
-   bug could not fire a genuine send even if one slipped through. */
-async function runAbsenceChecks() {
-  section('24. An absence slip needs an enrollment reference');
-
-  const Module3 = require('module');
-  const origLoad3 = Module3._load;
-  const absencePath = require.resolve('../api/absence.js');
-  const emailPath = require.resolve('../lib/email.js');
-
-  /* Absence destructures sendMail when it loads, so the recorder has to be
-     in place before the require — not after. */
-  delete require.cache[emailPath];
-  const EM3 = require('../lib/email.js');
-  const realSend3 = EM3.sendMail;
-  const sent3 = [];
-  EM3.sendMail = async (msg) => {
-    sent3.push(msg);
-    return { ok: true };
-  };
-  delete require.cache[absencePath];
-  const absence3 = require(absencePath);
-
-  let ipCounter = 0;
-  async function post(body) {
-    ipCounter += 1;
-    const res = {
-      statusCode: 200,
-      headers: {},
-      body: null,
-      setHeader(k, v) {
-        this.headers[k.toLowerCase()] = v;
-      },
-      status(code) {
-        this.statusCode = code;
-        return this;
-      },
-      json(b) {
-        this.body = b;
-        return this;
-      },
-      end() {
-        this.finished = true;
-      }
-    };
-    /* A fresh IP each call: the 5/min limiter must not decide these results. */
-    const req = {
-      method: 'POST',
-      headers: { origin: '', 'x-forwarded-for': `203.177.0.${10 + ipCounter}` },
-      socket: { remoteAddress: `203.177.0.${10 + ipCounter}` },
-      body
-    };
-    await absence3(req, res);
-    return res;
-  }
-
-  const base = {
-    studentName: 'Mariel Bautista',
-    absenceDate: '2027-01-16',
-    reason: 'Fever',
-    website: ''
-  };
-
-  const noRef = await post({ ...base });
-  ok(
-    'An absence slip with no enrollment reference is refused',
-    noRef.statusCode === 400 && !!(noRef.body && noRef.body.fields && noRef.body.fields.reference),
-    `status ${noRef.statusCode}`
-  );
-  ok('The refusal sends no mail', sent3.length === 0, sent3.length + ' sent');
-
-  const badRef = await post({ ...base, reference: 'BCR-1' });
-  ok(
-    'A malformed reference is refused',
-    badRef.statusCode === 400 && !!(badRef.body && badRef.body.fields && badRef.body.fields.reference),
-    'BCR-1'
-  );
-
-  const lowerRef = await post({ ...base, reference: 'bcr-k4m2-9xqz' });
-  ok(
-    'A correctly shaped reference is accepted, whatever the case',
-    lowerRef.statusCode === 200 && lowerRef.body && lowerRef.body.ok === true,
-    `status ${lowerRef.statusCode}`
-  );
-  ok('The accepted slip went out', sent3.length === 1, sent3.length + ' sent');
-
-  const carried = sent3[0] && sent3[0].html ? sent3[0].html : '';
-  ok(
-    'The registrar is shown the reference to check against their records',
-    carried.includes('BCR-K4M2-9XQZ'),
-    'reference row in the school copy'
-  );
-
-  /* The gate must not replace the other rules — a good reference with a
-     Tuesday on it still fails. */
-  const badDay = await post({ ...base, reference: 'BCR-K4M2-9XQZ', absenceDate: '2027-01-19' });
-  ok(
-    'The reference does not override the class-day rule',
-    badDay.statusCode === 400 && !!(badDay.body && badDay.body.fields && badDay.body.fields.absenceDate),
-    'a Monday is still refused'
-  );
-
-  /* The form must offer the field, and the client must send it — a server
-     rule nobody can satisfy is a broken feature, not a gate. */
-  ok(
-    'The absence form asks for the enrollment reference',
-    /id="slip-ref"/.test(htmlSrc) && /name="reference"/.test(htmlSrc)
-  );
-  ok(
-    'The field is marked required',
-    /id="slip-ref"[\s\S]{0,200}required/.test(htmlSrc)
-  );
-  ok(
-    'The client sends the reference it collected',
-    /slip-ref/.test(jsSrc) && /reference:\s*\$\('#slip-ref'\)/.test(jsSrc)
-  );
-
-  EM3.sendMail = realSend3;
-  Module3._load = origLoad3;
-  delete require.cache[absencePath];
-  delete require.cache[emailPath];
 }
 
 async function runResponseChecks() {

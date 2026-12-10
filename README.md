@@ -20,7 +20,7 @@ detail view that slides over the top. A parent only ever sees one part at a time
 | **Terms** | The poster order — Creative Writing, Illustration, Bookreative!, Graphic Design — each in its own colour. Tapping a card pushes that term's own screen with all eight sessions; a term that has not opened yet offers the pool. |
 | **Fees** | Early bird, 2-Term Combo, Full-Year Journey, the five special discounts, walk-in and test-drive options, and the enrollment terms — folded into accordions. |
 | **Enroll** | A four-step wizard (student → plan → payment → parent & review) with one ticket pinned to the foot that always shows the live total. |
-| **Questions** | An absence slip, the seven things families actually ask, and the contact card. |
+| **Questions** | The seven things families actually ask, and the contact card. |
 | **Seat reserved** | Its own closing screen with the reference number, a copy button, and what happens next. |
 
 Everything works without a build step, a database, or a framework — one HTML page,
@@ -123,9 +123,8 @@ lib/email.js             mail plumbing (Resend or Gmail SMTP)
 lib/templates.js         the two emails
 api/enroll.js            POST /api/enroll
 api/notify.js            POST /api/notify (waitlist)
-api/pool.js              POST /api/pool (a term that has not opened)
-api/absence.js           POST /api/absence (an absence slip)
-api/go-discord.js        GET  /go/discord (302 to the class server)
+api/pool.js           POST /api/pool (a term that has not opened)
+api/go-discord.js     GET  /go/discord (302 to the class server)
 api/go-class.js          GET  /go/class   (302, or 404 until a link exists)
 server.js                local dev server that mirrors Vercel
 scripts/check.js         npm run check

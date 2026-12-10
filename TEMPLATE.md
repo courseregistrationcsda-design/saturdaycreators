@@ -373,7 +373,7 @@ change the check.
 
 ### Rules
 - **E1** — The reference prefix is meaningful. `BCR-` for an enrollment,
-  `BCP-` for the pool, `BCA-` for an absence. A registrar can tell them apart
+  `BCP-` for the pool. A registrar can tell them apart
   at a glance.
 - **E1b** — **Separate "what you chose" from "what we computed".** One table is
   the record of the parent's decisions; the other is the arithmetic performed
@@ -697,7 +697,7 @@ pass.
 | 9 | The early-bird clock switches itself off after the deadline |
 | 10 | The enrollment clock — the 7-day window is exactly 7 days, session 3 closes the term, the next term is published on the day the previous closes, the early bird lasts 15 days, and no closed term is enrollable or poolable |
 | 11 | Every element carrying `hidden` that also gets a `display` from a class rule has a matching `[hidden]` guard |
-| 12 | The confirmation carries what was selected and what was computed, agrees with the quote to the peso and the percentage, degrades every blank resource, the absence slip only accepts a real class Saturday, and the slip is refused without a well-formed enrollment reference because it is for enrolled families |
+| 12 | The confirmation carries what was selected and what was computed, agrees with the quote to the peso and the percentage, degrades every blank resource, and its plain-text twin carries the absence route a registrar acts on |
 | 13 | No term kicker is wrapped in parentheses twice |
 | 14 | The published email samples in `samples/` still match the live templates |
 | 15 | Money reaches the right account: the bank details appear in the confirmation and the page, identically; the call to the registrar precedes every payment step; the Discord invite is reached through `/go/discord`, never pasted raw; and no emailed table nests directly inside another |

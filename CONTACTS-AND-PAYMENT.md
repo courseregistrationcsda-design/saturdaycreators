@@ -157,7 +157,6 @@ they replied to the confirmation) or on the deposit slip. It looks like
 |---|---|
 | `BCR-` | an enrollment |
 | `BCP-` | a place in the pool for a term that has not opened |
-| `BCA-` | an absence slip |
 
 **2. Check the screenshot against the quoted amount.** Open the registrar's
 copy of the same reference — its subject carries the reference, the plan, the

@@ -543,7 +543,7 @@
     /* The class Discord server. Emailed as /go/discord, not this raw URL, so
        the invite can be revoked or replaced without editing sent mail. */
     discord: 'https://discord.gg/auw6AT5pXV',
-    /* Absence slips come back to the same inbox as enrollments. */
+    /* Absence reports come back to the same inbox as enrollments. */
     absenceEmail: ''
   };
 

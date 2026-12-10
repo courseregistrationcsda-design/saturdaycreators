@@ -557,6 +557,27 @@ reads as an `×` (close), which is a different idea.
 
 Real radios, visually restyled: keyboard and screen readers keep working.
 
+### Paired CTAs (stack → row)
+
+Two actions that belong together — a lead (button + its reassurance note)
+and a second door — ship as one `.cta-pair`:
+
+```css
+.cta-pair { display: flex; flex-direction: column; gap: 16px; }
+@media (orientation: landscape) {
+  .cta-pair { flex-direction: row; justify-content: center; align-items: flex-start; }
+}
+```
+
+Portrait: stacked, capped at 460 and centred (give the flex children
+`width: 100%`, or the auto margins size them to their label instead of
+the cap). The note hugs its button at 10px; the pair's 16px gap carries
+the distance to the second action. Landscape: side by side and centred
+on the **window** — at ≥700 the left rail is cancelled with
+`margin-left: calc(-1 * var(--rail))`, so the row's box stays symmetric
+against the viewport rather than the content column. Bands below clear
+the next by one shared beat (`#screen-home .pad > * + * { margin-top: 20px }`).
+
 ### Toast
 
 One line, top of the shell, never over the action:
@@ -699,7 +720,7 @@ Three widths, no in-between fiddling.
 
 | Range | Behaviour |
 |---|---|
-| **≥ 700px** | Full-bleed: the app fills the viewport edge to edge — `padding: 0`, `width: 100%`, `height: 100dvh`, no radius, no shadow, no caption. The relayout rides on top: left rail ≥700, wizard split ≥900, four-up grids ≥1400, prose keeps its measure caps. |
+| **≥ 700px** | Full-bleed: the app fills the viewport edge to edge — `padding: 0`, `width: 100%`, `height: 100dvh`, no radius, no shadow, no caption. The relayout rides on top: left rail ≥700 landscape (portrait keeps the bottom bar), wizard split ≥900, four-up grids ≥1400, prose keeps its measure caps. |
 | **< 700px** | Full-bleed: no frame, no radius, no shadow, `height: 100dvh`, `padding: 0`. |
 | **≤ 360px** | App bar drops the logo to 52px and hides the eyebrow line, so the screen title never truncates. Test at 320px. |
 

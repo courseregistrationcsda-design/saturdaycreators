@@ -1390,6 +1390,131 @@ section('25. Focus rings are drawn inside the containers that clip');
   );
 }
 
+section('26. The wide layout: a fluid frame, a left rail, reflowed content');
+
+{
+  /* The relayout (≥700px) ships as a handful of media blocks. Collect
+     every block whose prelude matches a query exactly, so these
+     assertions test the rules that actually ship — not a comment. */
+  const blocks = (query) => {
+    const out = [];
+    const re = /@media([^{]*)\{/g;
+    let m;
+    while ((m = re.exec(cssSrc))) {
+      let depth = 1;
+      let i = re.lastIndex;
+      while (i < cssSrc.length && depth > 0) {
+        if (cssSrc[i] === '{') depth++;
+        else if (cssSrc[i] === '}') depth--;
+        i++;
+      }
+      if (m[1].trim() === query) out.push(cssSrc.slice(re.lastIndex, i - 1));
+      re.lastIndex = i;
+    }
+    return out.join('\n');
+  };
+
+  const rule = (src, sel) => {
+    const m = new RegExp(sel + '\\s*\\{([^}]*)\\}').exec(src);
+    return m ? m[1] : null;
+  };
+
+  const wide = blocks('(min-width: 700px)');
+  ok('The wide gate exists — 700px, the same gate the frame has always had', wide.length > 0);
+
+  /* The frame: fluid between the gate and the cap, capped above it. */
+  const phoneRules = [...wide.matchAll(/\.phone\s*\{([^}]*)\}/g)].map((m) => m[1]);
+  const frame = phoneRules.find((r) => /width\s*:/.test(r));
+  ok('The frame width is fluid inside the gate — min(…, 100%), not a fixed px',
+    !!frame && /min\([^)]*100%/.test(frame),
+    frame ? frame.replace(/\s+/g, ' ').trim().slice(0, 90) : 'no width rule in the gate'
+  );
+  ok('The frame is capped at 1680px — a 1920 desktop shows 12.5% backdrop, an ultrawide still gets a centred container',
+    !!frame && /min\(\s*1680px/.test(frame));
+  ok('The rail width is a token on .phone, not a magic number sprinkled around',
+    !!frame && /--rail\s*:\s*\d+px/.test(frame));
+
+  /* The rail: the bottom bar, turned on its side. */
+  const tabbar = rule(wide, '\\.tabbar');
+  ok('The tab bar turns vertical — one column, five rows',
+    !!tabbar && /grid-template-columns:\s*1fr/.test(tabbar) && /grid-template-rows:\s*repeat\(5/.test(tabbar));
+  ok('The rail draws its border on the right and drops the top one',
+    !!tabbar && /border-right:/.test(tabbar) && /border-top:\s*0/.test(tabbar));
+  ok('The rail spans both grid rows — full height, not pinned under the app bar',
+    !!tabbar && /grid-row:\s*1\s*\/\s*3/.test(tabbar));
+  ok('The rail drops the bottom-bar height and the safe-area padding',
+    !!tabbar && /height:\s*auto/.test(tabbar) && !/env\(safe-area-inset-bottom\)/.test(tabbar));
+  const cta = rule(wide, '\\.tab--cta');
+  ok('The raised Enroll circle becomes a filled tile on the button itself',
+    !!cta && /background:\s*var\(--berry\)/.test(cta) && /border-radius:\s*13px/.test(cta));
+  ok('The raised circle is removed in the rail, so its fill is the button’s own',
+    /tab--cta::before\s*\{\s*content:\s*none/.test(wide)
+  );
+  const ctaLabel = rule(wide, '\\.tab--cta span');
+  ok('The Enroll label sits on that tile in white',
+    !!ctaLabel && /color:\s*#fff/.test(ctaLabel));
+
+  /* Overlays re-anchor past the rail — §8's width-from-height class. */
+  const stack = rule(wide, '\\.stack');
+  ok('The pushed stack opens past the rail',
+    !!stack && /left:\s*var\(--rail\)/.test(stack));
+  const toast = rule(wide, '\\.toast');
+  ok('The toast re-centres over the content column, not the whole frame',
+    !!toast && /--rail/.test(toast));
+
+  /* Measure and the button's note. */
+  const measure = /screen-lede[^{]*\{([^}]*)\}/.exec(wide);
+  ok('Prose is capped at the wide gate (640px ≈ 75 characters)',
+    !!measure && /max-width:\s*640px/.test(measure[1]));
+  const note = rule(wide, '\\.cta-note');
+  ok('The CTA note takes the button’s measure so it stays under the button',
+    !!note && /max-width:\s*460px/.test(note));
+
+  /* Reflows. */
+  ok('Term cards reflow to two columns — never auto-fit, four cards orphan in a three-up',
+    /\.term-grid\s*\{[^}]*repeat\(2/.test(wide));
+  ok('The eight sessions reflow to two columns',
+    /\.sessions\s*\{[^}]*repeat\(2/.test(wide));
+  const heroRules = [...wide.matchAll(/\.hero__art\s*\{([^}]*)\}/g)].map((m) => m[1]);
+  ok('The hero artwork crops instead of stretching (object-fit: cover)',
+    heroRules.some((r) => /object-fit:\s*cover/.test(r)),
+    heroRules.length ? `${heroRules.length} rule(s) in the gate` : 'no rule in the gate'
+  );
+
+  /* The other gates. */
+  const wizard = blocks('(min-width: 900px)');
+  ok('At ≥900px the wizard splits into copy | form',
+    /\.wizard\s*\{[^}]*display:\s*grid/.test(wizard) && /grid-template-columns:\s*minmax\(260px/.test(wizard));
+  const foot = rule(wizard, '\\.wizard__foot');
+  ok('The running total spans both panes under the split',
+    !!foot && /grid-column:\s*1\s*\/\s*3/.test(foot));
+  const facts = blocks('(min-width: 1000px)');
+  ok('The four facts go 4-up only at ≥1000px, where each cell beats the phone’s 2×2',
+    /\.stat-grid\s*\{[^}]*repeat\(4/.test(facts));
+
+  /* R29: the wide column gets used — four-ups and a measure for rows. */
+  const desk = blocks('(min-width: 1400px)');
+  ok('The desktop gate exists at ≥1400px — where content first passes 1196px',
+    desk.length > 0);
+  ok('Term cards go four-up on desktop — ~287px per card, exactly four cells',
+    /\.term-grid\s*\{[^}]*repeat\(4/.test(desk));
+  ok('The eight sessions go four-up with them — two rows of four',
+    /\.sessions\s*\{[^}]*repeat\(4/.test(desk));
+  ok('Price rows take a 1100px measure instead of stretching across the column',
+    /\.plans,\s*\.bundle-list,\s*\.term-list\s*\{\s*max-width:\s*1100px/.test(desk));
+
+  /* Paper. */
+  const printPhone = rule(blocks('print'), '\\.phone');
+  ok('Print neutralises the rail grid back to a plain column',
+    !!printPhone && /display:\s*block/.test(printPhone));
+
+  /* The calibration the rail rule depends on. */
+  ok('The stack still starts from inset:0 — the rail rule narrows it deliberately',
+    /\.stack\s*\{\s*position:\s*absolute;\s*inset:\s*0;/s.test(cssSrc));
+  ok('The tablist declares its orientation from the same gate the CSS uses',
+    /matchMedia\('\(min-width: 700px\)'\)/.test(jsSrc) && /aria-orientation/.test(jsSrc));
+}
+
 /* ── Result ──────────────────────────────────────────────────────────── */
 async function report() {
   const result = await sendPromise;

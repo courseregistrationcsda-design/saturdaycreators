@@ -1702,6 +1702,20 @@
     routeHash(hash);
   });
 
+  // The tab bar becomes a left rail at the wide gate (≥700px). A
+  // role="tablist" defaults to aria-orientation="horizontal", so the
+  // declared orientation has to follow the layout or assistive tech
+  // announces the rail the wrong way round.
+  const wideGate = window.matchMedia('(min-width: 700px)');
+  const syncTabOrientation = () => {
+    $('#tabbar').setAttribute(
+      'aria-orientation',
+      wideGate.matches ? 'vertical' : 'horizontal'
+    );
+  };
+  syncTabOrientation();
+  wideGate.addEventListener('change', syncTabOrientation);
+
   // Keep the shell honest when the on-screen keyboard opens on a phone.
   if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', () => {

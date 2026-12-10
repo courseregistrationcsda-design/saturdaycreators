@@ -7,8 +7,11 @@
 > and fixes exactly that — frame cap 1180 → 1680px, a ≥1400px gate that
 > sends term cards and sessions four-up, and an 1100px measure on price
 > rows so nothing stretches. Emptiness: 18.1% → 3.9% at 1440, 38.5% →
-> 12.5% at 1920. Suite: 303/303 across 26 sections. The R29 delta is
-> appended at the end of this file.
+> 12.5% at 1920. **R30** then removed the card itself — full bleed at
+> ≥700 (frame = viewport, radius/shadow/caption gone, shell padding 0),
+> so the backdrop is 0% at every width and the 1680px cap is retired.
+> Suite: 305/305 across 26 sections. Both deltas are appended at the
+> end of this file.
 
 **Program:** CSDA · Creative Digital Arts Program — Bookreative Edition
 **Round:** R28 · branch `arena/566446f1-saturdaycreators`
@@ -301,3 +304,41 @@ term-grid → 2-up fails exactly the four-up assertion; both restores →
 for price rows, 4-up facts below 1000, the help two-column split, an
 uncapped `.cta-note`. The `--muted` contrast fix rode in the original
 R28 commit and survived both the revert and the rebuild.
+
+---
+
+## R30 — full bleed: the box goes away
+
+**Ask:** "retain the mobile layout for small screens, apply the new ones
+for tablet and desktop monitors. also, i want a full bleed viewport, the
+large square box that is clipping all elements is distracting."
+
+The first half was already true — the relayout gates at ≥700 and nothing
+below the gate was modified in this round; at 393 the frame is still
+`display: flex` with a row tab bar (verified, so the rail grid cannot
+leak onto a phone). The second half is R30, all of it inside ≥700 blocks:
+
+| | R29 | R30 |
+|---|---|---|
+| `.app-shell` | `padding: 24px 28px` over the green gradient | `padding: 0`, paper background |
+| `.phone` width | `min(1680px, 100%)` — a capped card | `100%` — the viewport, no cap |
+| `.phone` height | `min(920px, 100dvh − 48px)` — the "square" | `100dvh` |
+| Card chrome | `border-radius: 34px` + shadow — the clipping corners | `border-radius: 0`, `box-shadow: none` |
+| Caption | `.shell-note` fixed at the bottom from ≥700 | hidden (base `display: none`) |
+
+**Measured:** frame W×H equals viewport W×H exactly at 700 / 768 / 1024
+/ 1440 / 1920 / 2560 — **emptiness 0% at every width**, the metric that
+drove R28 and R29 now gone by construction. Zero horizontal overflow on
+all five screens at six widths (30 combinations). Gates still gate:
+term-grid 2-up at 1024, 4-up at 1920.
+
+**Suite:** 305/305 × 26. The old cap assertion became a full-bleed
+assertion (`width: 100%`, no `min()`), plus three new ones: the card is
+gone (radius/shadow/height), the shell stops padding, the caption stays
+hidden. **Negatives × 2:** cap re-added → exactly 1 ✗ (full bleed);
+radius → 34px → exactly 1 ✗ (card); restores → 305/305.
+
+**Superseded:** R29's 1680px cap, and brief principle 4 ("constrain
+ultra-wide with a centred container") — the user traded it for full
+bleed explicitly. Reading comfort now rests entirely on the measure caps
+(640 prose, 1100 price rows, 460 CTA note), not on boxing the page.

@@ -172,23 +172,9 @@ p:last-child {
     0 2px 0 rgba(255, 255, 255, 0.05) inset;
 }
 
-@media (min-width: 700px) {
-  .shell-note {
-    display: block;
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 10px;
-    text-align: center;
-    font-size: 11.5px;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.28);
-    font-family: var(--display);
-    font-weight: 700;
-    pointer-events: none;
-  }
-}
+/* The card caption died with the card (R30, full bleed): .shell-note
+   keeps its base display:none — a fixed note would now only float over
+   the rail and content. It was written for the green below the card. */
 
 /* Full-bleed on real phones */
 @media (max-width: 699px) {
@@ -4321,9 +4307,14 @@ details.session[open] .session__plus::after {
 }
 
 @media (min-width: 700px) {
-  /* A taller desktop window gets a slightly bigger frame, still phone-shaped. */
+  /* Full bleed at the gate: the app IS the viewport — the same contract
+     the phone layout has below it (100dvh, no radius, no shadow), plus
+     the rail grid this gate exists for. The card is gone outright: no
+     cap, no shell padding, no caption. */
   .phone {
-    height: min(920px, calc(100dvh - 48px));
+    height: 100dvh;
+    border-radius: 0;
+    box-shadow: none;
   }
 
   .hero__art {
@@ -4345,19 +4336,21 @@ details.session[open] .session__plus::after {
 
    Gates, each with its arithmetic stated once — one gate per decision:
      700px  the frame appears — the same gate as before, so the rail never
-            shows on a phone. Shell pads 2×28, rail 92, screen pad 2×28:
-            text width = viewport − 204px (564px at a 768 tablet, 1476px
-            once the frame caps). Empty backdrop at 1440 falls 68% → 4%,
-            at 1920 76% → 12.5% — R29 raised the cap from 1180, which
-            left 38% of a 1920 desktop blank (the complaint that got the
-            first relayout reverted and rebuilt).
-     900px  the enrollment wizard splits: (900 − 56 − 92) = 752px of
+            shows on a phone, and it is full bleed from here up (R30):
+            shell pads 0, frame = viewport, card and caption gone. Rail 92,
+            screen pad 2×28: text width = viewport − 148px (620px at a
+            768 tablet, 1292px at 1440, 1772px at 1920). Empty backdrop
+            is 0% at every width — the metric that drove R28 (76% at
+            1440) and R29 (18.1% → 3.9%) is gone by construction; the
+            box itself was the remaining complaint ("the large square
+            box that is clipping all elements").
+     900px  the enrollment wizard splits: (900 − 92) = 808px of
             content is two comfortable panes without the fields narrowing.
-     1000px the four at-a-glance facts go 4-up: content ≥796px, ~199px
+     1000px the four at-a-glance facts go 4-up: content ≥852px, ~213px
             per fact — wider than the 212px cells they have as a 2×2 on
             the phone, so nothing wraps that did not wrap before.
      1400px the term cards and the eight sessions go 4-up and the price
-            rows take a measure: content ≥1196px, four cells of ~287px —
+            rows take a measure: content ≥1252px, four cells of ~301px —
             and without the 1100px cap a label would sit ~1000px from
             its price, which is the "stretched" look in the complaint.
 
@@ -4372,20 +4365,25 @@ details.session[open] .session__plus::after {
    ═════════════════════════════════════════════════════════════════════ */
 @media (min-width: 700px) {
   .app-shell {
-    padding: 24px 28px;
+    /* Full bleed: nothing between the app and the viewport edge. The
+       shell padding and the gradient were the visible "large square
+       box" the user wanted gone; paper goes behind everything so an
+       overscroll bounce never flashes the old green. */
+    padding: 0;
+    background: var(--paper);
   }
 
-  /* The frame: still a card on the green backdrop, but fluid from here
-     up and capped at 1680px — wide enough that a 1920 desktop shows
-     12.5% backdrop instead of the 38.5% the 1180 cap left, while an
-     ultrawide still gets a centred container with a sensible measure
-     instead of a stretched one. */
+  /* The frame is the viewport: edge to edge, no cap. R29 capped it at
+     1680px to shrink the backdrop; R30 removed the backdrop entirely —
+     the user's call, and it supersedes the old "constrain ultra-wide"
+     rule. Line lengths stay comfortable because prose keeps its own
+     measure caps below, not because the page is boxed in. */
   .phone {
     --rail: 92px;
     display: grid;
     grid-template-columns: var(--rail) minmax(0, 1fr);
     grid-template-rows: var(--bar) minmax(0, 1fr);
-    width: min(1680px, 100%);
+    width: 100%;
   }
 
   .app-bar {

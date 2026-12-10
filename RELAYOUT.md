@@ -1,5 +1,15 @@
 # Mobile → Tablet → Desktop: how the relayout was solved
 
+> **STATUS — REBUILT (R29).** This record was written in R28, reverted at
+> the user's request (PR #28 — "revert the layout to the old one!"), then
+> rebuilt to the same brief once they pointed at the real complaint: too
+> much empty backdrop on wide screens. The rebuild keeps everything below
+> and fixes exactly that — frame cap 1180 → 1680px, a ≥1400px gate that
+> sends term cards and sessions four-up, and an 1100px measure on price
+> rows so nothing stretches. Emptiness: 18.1% → 3.9% at 1440, 38.5% →
+> 12.5% at 1920. Suite: 303/303 across 26 sections. The R29 delta is
+> appended at the end of this file.
+
 **Program:** CSDA · Creative Digital Arts Program — Bookreative Edition
 **Round:** R28 · branch `arena/566446f1-saturdaycreators`
 **Source method:** adapted from the homeschoolads relayout record
@@ -241,3 +251,53 @@ live before the fix.
   doing its job on a prose screen, not an unfinished layout.
 - `--serif` / Fraunces remains an unused token (pre-existing, reported
   elsewhere, deliberately untouched).
+
+---
+
+## R29 — the rebuild: same brief, emptiness fixed
+
+**Ask:** the original relayout brief again, after the revert. Recorded
+dislike of the first version: **"too much empty space / too wide"** — the
+1180px frame's blank backdrop on desktop, and content reading as
+stretched. Everything above still describes the architecture that was
+rebuilt; this section is only the delta.
+
+**What changed vs R28:**
+
+| | R28 | R29 |
+|---|---|---|
+| Frame cap | `min(1180px, 100%)` | `min(1680px, 100%)` |
+| Term cards at ≥1400 | 2-up | **4-up** — 297px/card at 1440, 371px at 1920 |
+| Eight sessions at ≥1400 | 2-up | **4-up** — 8 cells, two rows, all visible |
+| Price rows (`.plans`, `.bundle-list`, `.term-list`) | full column | **max-width 1100px** from ≥1400 |
+
+**Emptiness — viewport area outside the frame, measured in-browser:**
+
+| vp | pre-R28 | R28 | R29 |
+|---|---|---|---|
+| 393 | 40.1% | 0% | 0% |
+| 768 | 55.1% | 7.3% | 7.3% |
+| 1024 | 68.1% | 5.5% | 5.5% |
+| 1440 | 76% | 18.1% | **3.9%** |
+| 1920 | — | 38.5% | **12.5%** |
+| 2560 | — | — | 34.4% — deliberate: ultrawide stays a centred container (principle 4) |
+
+**Gate arithmetic (§12, one gate per decision):** at 1400px the frame is
+1344px; minus rail 92 and pads 56 → content 1196px → four cells of
+~287px with 16px gaps, each wider than the 2-up cards they replace.
+Row measure: at the full 1476px column a plan's label would sit ~1000px
+from its price — the cap brings it back to a table you can scan.
+
+**Verification:** suite **303/303 × 26** (§26 grew: the cap is now
+pinned at 1680, plus the ≥1400 gate, both four-ups and the row measure).
+Browser: no horizontal overflow on any of the five screens at 1440 and
+1920; `.term-grid` and `.sessions` resolve to 4 tracks with all 8
+session cells visible; `.plans` computes `max-width: 1100px`.
+Negatives × 2 (§11): cap → 1180 fails exactly the cap assertion;
+term-grid → 2-up fails exactly the four-up assertion; both restores →
+303/303.
+
+**Still rejected (carried from R28):** auto-fit on four-item grids, 2-up
+for price rows, 4-up facts below 1000, the help two-column split, an
+uncapped `.cta-note`. The `--muted` contrast fix rode in the original
+R28 commit and survived both the revert and the rebuild.

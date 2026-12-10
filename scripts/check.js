@@ -1429,8 +1429,8 @@ section('26. The wide layout: a fluid frame, a left rail, reflowed content');
     !!frame && /min\([^)]*100%/.test(frame),
     frame ? frame.replace(/\s+/g, ' ').trim().slice(0, 90) : 'no width rule in the gate'
   );
-  ok('The frame is capped for ultra-wide — a px ceiling inside the min()',
-    !!frame && /min\(\s*\d[\d.]*px/.test(frame));
+  ok('The frame is capped at 1680px — a 1920 desktop shows 12.5% backdrop, an ultrawide still gets a centred container',
+    !!frame && /min\(\s*1680px/.test(frame));
   ok('The rail width is a token on .phone, not a magic number sprinkled around',
     !!frame && /--rail\s*:\s*\d+px/.test(frame));
 
@@ -1491,6 +1491,17 @@ section('26. The wide layout: a fluid frame, a left rail, reflowed content');
   const facts = blocks('(min-width: 1000px)');
   ok('The four facts go 4-up only at ≥1000px, where each cell beats the phone’s 2×2',
     /\.stat-grid\s*\{[^}]*repeat\(4/.test(facts));
+
+  /* R29: the wide column gets used — four-ups and a measure for rows. */
+  const desk = blocks('(min-width: 1400px)');
+  ok('The desktop gate exists at ≥1400px — where content first passes 1196px',
+    desk.length > 0);
+  ok('Term cards go four-up on desktop — ~287px per card, exactly four cells',
+    /\.term-grid\s*\{[^}]*repeat\(4/.test(desk));
+  ok('The eight sessions go four-up with them — two rows of four',
+    /\.sessions\s*\{[^}]*repeat\(4/.test(desk));
+  ok('Price rows take a 1100px measure instead of stretching across the column',
+    /\.plans,\s*\.bundle-list,\s*\.term-list\s*\{\s*max-width:\s*1100px/.test(desk));
 
   /* Paper. */
   const printPhone = rule(blocks('print'), '\\.phone');

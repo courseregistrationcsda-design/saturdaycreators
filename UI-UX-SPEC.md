@@ -160,11 +160,9 @@ Rules:
     <header class="app-bar">
       <button class="app-bar__back" hidden aria-label="Go back">‹</button>
       <img class="app-bar__logo" src="logo.webp" alt="Brand" />
-      <div class="app-bar__title">
-        <span>Bookreative Edition</span>   <!-- eyebrow: changes per screen -->
-        <strong>Fees</strong>              <!-- title: changes per screen -->
-      </div>
-      <span class="app-bar__pill">Save 15%</span>
+      <!-- R31: no title, eyebrow or 2027 pill — the logo is the bar.
+           Every screen carries its own heading in the content.
+           (The pushed stack header keeps its own kicker + title.) -->
     </header>
 
     <main class="viewport">

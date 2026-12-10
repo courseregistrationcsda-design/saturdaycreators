@@ -1,14 +1,5 @@
 # Mobile → Tablet → Desktop: how the relayout was solved
 
-> **STATUS — REVERTED (2026-12-09).** At the user's request the layout was
-> reverted to the old one: commit `a6fe53e` restored the centered 460px phone
-> column, the top tab bar and the un-split wizard exactly as they stood before
-> this round. What follows is kept as the honest record of what was built,
-> measured and rejected while R28 lived — every number below was true of the
-> code while it existed. The check suite is back to 275 assertions / 25
-> sections (R28's wide-layout section 26 went with the revert; so did the
-> `--muted` contrast fix that rode along in the same commit).
-
 **Program:** CSDA · Creative Digital Arts Program — Bookreative Edition
 **Round:** R28 · branch `arena/566446f1-saturdaycreators`
 **Source method:** adapted from the homeschoolads relayout record

@@ -1422,15 +1422,20 @@ section('26. The wide layout: a fluid frame, a left rail, reflowed content');
   const wide = blocks('(min-width: 700px)');
   ok('The wide gate exists — 700px, the same gate the frame has always had', wide.length > 0);
 
-  /* The frame: fluid between the gate and the cap, capped above it. */
+  /* The frame: full bleed at the gate — the viewport, not a card. */
   const phoneRules = [...wide.matchAll(/\.phone\s*\{([^}]*)\}/g)].map((m) => m[1]);
   const frame = phoneRules.find((r) => /width\s*:/.test(r));
-  ok('The frame width is fluid inside the gate — min(…, 100%), not a fixed px',
-    !!frame && /min\([^)]*100%/.test(frame),
+  ok('Full bleed: the frame is the viewport — width: 100%, no px cap',
+    !!frame && /width:\s*100%/.test(frame) && !/min\(/.test(frame),
     frame ? frame.replace(/\s+/g, ' ').trim().slice(0, 90) : 'no width rule in the gate'
   );
-  ok('The frame is capped at 1680px — a 1920 desktop shows 12.5% backdrop, an ultrawide still gets a centred container',
-    !!frame && /min\(\s*1680px/.test(frame));
+  ok('The card is gone at the gate — no radius, no shadow, height fills the dvh',
+    phoneRules.some((r) => /border-radius:\s*0/.test(r) && /box-shadow:\s*none/.test(r)) &&
+    phoneRules.some((r) => /height:\s*100dvh/.test(r)));
+  ok('The shell stops padding at the gate — nothing between the app and the viewport edge',
+    (() => { const s = rule(wide, '\\.app-shell'); return !!s && /padding:\s*0/.test(s) && /background:\s*var\(--paper\)/.test(s); })());
+  ok('The card caption stays hidden — no fixed note floating over the full-bleed app',
+    !/\.shell-note\s*\{\s*display:\s*block/.test(wide));
   ok('The rail width is a token on .phone, not a magic number sprinkled around',
     !!frame && /--rail\s*:\s*\d+px/.test(frame));
 
@@ -1489,14 +1494,14 @@ section('26. The wide layout: a fluid frame, a left rail, reflowed content');
   ok('The running total spans both panes under the split',
     !!foot && /grid-column:\s*1\s*\/\s*3/.test(foot));
   const facts = blocks('(min-width: 1000px)');
-  ok('The four facts go 4-up only at ≥1000px, where each cell beats the phone’s 2×2',
+  ok('The four facts go 4-up only at ≥1000px, where each cell beats the phone’s 2×2 (~213px once the shell stops padding)',
     /\.stat-grid\s*\{[^}]*repeat\(4/.test(facts));
 
   /* R29: the wide column gets used — four-ups and a measure for rows. */
   const desk = blocks('(min-width: 1400px)');
-  ok('The desktop gate exists at ≥1400px — where content first passes 1196px',
+  ok('The desktop gate exists at ≥1400px — where content first passes 1252px',
     desk.length > 0);
-  ok('Term cards go four-up on desktop — ~287px per card, exactly four cells',
+  ok('Term cards go four-up on desktop — ~301px per card, exactly four cells',
     /\.term-grid\s*\{[^}]*repeat\(4/.test(desk));
   ok('The eight sessions go four-up with them — two rows of four',
     /\.sessions\s*\{[^}]*repeat\(4/.test(desk));

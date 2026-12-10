@@ -701,7 +701,7 @@ Three widths, no in-between fiddling.
 
 | Range | Behaviour |
 |---|---|
-| **≥ 700px** | Centred 460px "phone" on a deep gradient, `border-radius: 34px`, `height: min(900px, 100dvh - 48px)`. A caption under the frame names the project. |
+| **≥ 700px** | Full-bleed: the app fills the viewport edge to edge — `padding: 0`, `width: 100%`, `height: 100dvh`, no radius, no shadow, no caption. The relayout rides on top: left rail ≥700, wizard split ≥900, four-up grids ≥1400, prose keeps its measure caps. |
 | **< 700px** | Full-bleed: no frame, no radius, no shadow, `height: 100dvh`, `padding: 0`. |
 | **≤ 360px** | App bar drops the logo to 52px and hides the eyebrow line, so the screen title never truncates. Test at 320px. |
 
@@ -710,8 +710,9 @@ Three widths, no in-between fiddling.
   .app-shell { padding: 0; display: block; background: var(--paper); }
   .phone { width: 100%; height: 100dvh; border-radius: 0; box-shadow: none; }
 }
-@media (width >= 700px) and (height >= 780px) {
-  .phone { height: min(920px, calc(100dvh - 48px)); }
+@media (min-width: 700px) {
+  .app-shell { padding: 0; background: var(--paper); }
+  .phone { width: 100%; height: 100dvh; border-radius: 0; box-shadow: none; }
 }
 ```
 

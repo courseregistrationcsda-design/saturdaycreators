@@ -7,7 +7,7 @@
 > **Live site:** `https://saturdaycreators.vercel.app`
 > **Code:** `github.com/courseregistrationcsda-design/saturdaycreators`
 > **Enrollment inbox:** `horizonenrollments.csda@gmail.com`
-> **Last verified:** `npm run check` → 304 assertions, 27 sections, all passing.
+> **Last verified:** `npm run check` → 325 assertions, 29 sections, all passing.
 
 ---
 
@@ -59,7 +59,7 @@ confirmation screen. Not a long scrolling page — a parent sees one part at a t
 
 | Screen | What a parent sees |
 |---|---|
-| **Home** | Paper-cut artwork, program title, tagline, live countdown to Term 1, four key facts, one button |
+| **Home** | Paper-cut artwork, program title, tagline, four key facts, both CTAs, live countdown, promo card and footnote — all inside `100dvh` with **no scroll** (the artwork flexes to absorb slack); landscape splits art left / content right; a floating toggle and the first gesture go fullscreen |
 | **Terms** | The four terms in poster order, each its own colour; tapping pushes a term screen with all eight sessions |
 | **Fees** | Early bird, Combo, Full-Year, five discounts, walk-in, test drive, enrollment terms — in accordions |
 | **Enroll** | A four-step wizard (student → plan → payment → parent & review) with a live total pinned to the foot |
@@ -215,7 +215,7 @@ terminal** instead of sending them. That is the safest way to try the flow.
 ### Verify before you ship
 
 ```bash
-npm run check        # 219 assertions, 20 sections — the whole contract
+npm run check        # 325 assertions, 29 sections — the whole contract
 npm run simulate     # drives the REAL /api/enroll handler, 24/24
 ```
 
@@ -329,6 +329,10 @@ ever disagree.
    the transport envelope.
 8. **The confirmation screen hides the spam note when nothing was sent** —
    telling a parent to hunt Spam for mail that never left is worse than silence.
+9. **Home never scrolls — compress, don't append.** If you add a block to the
+   Home screen, tighten the `clamp()`s or the height tiers in the R33 block of
+   `style.css` first; §29 and the browser matrix will fail the moment content
+   pushes past `100dvh`.
 
 ---
 

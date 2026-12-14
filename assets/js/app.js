@@ -1525,6 +1525,72 @@
   refresh();
   setStep(1);
 
+  /* ── Fullscreen (R33) ──────────────────────────────────────────────────
+     The app behaves like a dashboard: the first real gesture anywhere
+     asks for fullscreen (browsers require the gesture — a bare timer
+     would be rejected), the floating pill is the manual counterpart,
+     and once the user leaves on purpose we never force them back in.
+     Every request may fail silently: embedded frames and browsers
+     without the API simply stay windowed. */
+  const fsBtn = $('#fsToggle');
+
+  function fsPaint() {
+    if (!fsBtn) return;
+    const on = !!document.fullscreenElement;
+    fsBtn.setAttribute('aria-pressed', String(on));
+    fsBtn.setAttribute('aria-label', on ? 'Exit fullscreen' : 'Enter fullscreen');
+    const use = fsBtn.querySelector('use');
+    if (use) use.setAttribute('href', on ? '#i-min' : '#i-max');
+  }
+
+  let fsEntered = false; // fullscreen was reached at least once
+  let fsByUser = false;  // the user left on purpose — never re-force
+
+  function fsRequest() {
+    const el = document.documentElement;
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!req) return;
+    try {
+      Promise.resolve(req.call(el)).then(() => { fsEntered = true; }).catch(() => {});
+    } catch (e) { /* no gesture, no API, an iframe that says no — stay windowed */ }
+  }
+
+  function fsExit() {
+    const exit = document.exitFullscreen || document.webkitExitFullscreen;
+    if (!exit) return;
+    try {
+      Promise.resolve(exit.call(document)).catch(() => {});
+    } catch (e) { /* nothing to exit */ }
+  }
+
+  // The first gesture arms the auto-entry; later gestures only re-ask
+  // until the first success, and never after a manual exit.
+  function fsAuto() {
+    if (fsEntered || fsByUser) return;
+    fsRequest();
+  }
+  document.addEventListener('pointerdown', fsAuto, { passive: true });
+  document.addEventListener('keydown', fsAuto, { passive: true });
+
+  function fsChanged() {
+    if (!document.fullscreenElement && (fsEntered || fsByUser)) fsByUser = true;
+    fsPaint();
+  }
+  document.addEventListener('fullscreenchange', fsChanged);
+  document.addEventListener('webkitfullscreenchange', fsChanged);
+
+  if (fsBtn) {
+    fsBtn.addEventListener('click', () => {
+      if (document.fullscreenElement) {
+        fsByUser = true;
+        fsExit();
+      } else {
+        fsRequest();
+      }
+    });
+  }
+  fsPaint();
+
   /* ── Deep links: #fees, #terms, #term-3 ────────────────────────────────
      Handled once at boot for a cold load, and again on every `hashchange`
      so that a link shared into an already-open tab still lands. The share
@@ -1557,20 +1623,10 @@
     routeHash(hash);
   });
 
-  // The tab bar becomes a left rail only in landscape at the wide gate
-  // (≥700px AND landscape — in portrait the bar stays at the bottom). A
-  // role="tablist" defaults to aria-orientation="horizontal", so the
-  // declared orientation has to follow the layout or assistive tech
-  // announces the rail the wrong way round.
-  const wideGate = window.matchMedia('(min-width: 700px) and (orientation: landscape)');
-  const syncTabOrientation = () => {
-    $('#tabbar').setAttribute(
-      'aria-orientation',
-      wideGate.matches ? 'vertical' : 'horizontal'
-    );
-  };
-  syncTabOrientation();
-  wideGate.addEventListener('change', syncTabOrientation);
+  // The tab bar's orientation: always horizontal now — it is a bottom bar
+  // up to 768px and a top bar above it (R34; the landscape rail it used
+  // to announce is gone). role="tablist" defaults to horizontal, so
+  // there is nothing to declare.
 
   // Keep the shell honest when the on-screen keyboard opens on a phone.
   if (window.visualViewport) {

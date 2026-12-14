@@ -27,6 +27,9 @@
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23025e46'/%3E%3Ctext x='50' y='72' font-size='60' font-family='Arial,Helvetica,sans-serif' font-weight='bold' text-anchor='middle' fill='%23fffaf4'%3EC%3C/text%3E%3C/svg%3E" />
 <link rel="apple-touch-icon" href="/assets/csda-logo.webp" />
+<!-- R33: the app installs as a fullscreen dashboard (the toggle and the
+     first-gesture request both ride on this manifest). -->
+<link rel="manifest" href="/manifest.webmanifest" />
 
 <link rel="preload" as="image" href="/assets/hero-bookreative.webp" type="image/webp" />
 <link rel="stylesheet" href="/assets/fonts/fonts.css" />
@@ -78,6 +81,12 @@
     <g id="i-enroll" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <path d="M4 20h3.4L19.7 7.7a2 2 0 0 0 0-2.8l-1.2-1.2a2 2 0 0 0-2.8 0L3.4 16.1V20z" />
       <path d="M14.4 5.4l4.2 4.2" />
+    </g>
+    <g id="i-max" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M15 3h6v6" /><path d="M9 21H3v-6" /><path d="M21 3l-7 7" /><path d="M3 21l7-7" />
+    </g>
+    <g id="i-min" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 14h6v6" /><path d="M20 10h-6V4" /><path d="M14 10l7-7" /><path d="M3 21l7-7" />
     </g>
     <g id="i-help" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <circle cx="12" cy="12" r="8.6" />
@@ -180,9 +189,10 @@
 
       <!-- ═══ HOME ═══════════════════════════════════════════════════════ -->
       <section class="screen is-active" id="screen-home" data-screen="home" aria-labelledby="homeTitle">
-        <div class="hero">
-          <!-- A paper-cut ribbon: the artwork carries the title, so the words sit
-               underneath it rather than on top of it. -->
+        <!-- A paper-cut ribbon: the artwork carries the title, so the words sit
+             underneath it rather than on top of it. The art and the intro are
+             direct children of the screen (R33): the art is the flex/grid
+             shock absorber, the intro never shrinks, so they cannot overlap. -->
           <!-- 800w covers a 390px phone at 2x; the full 1400w is only
                fetched by tablets and desktops. 131KB became 49KB on a phone. -->
           <img class="hero__art" src="/assets/hero-bookreative.webp"
@@ -197,7 +207,6 @@
               <span class="c1">Write it</span><span class="c2">Paint it</span><span class="c3">Book it</span><span class="c4">Design it</span>
             </div>
           </div>
-        </div>
 
         <div class="pad">
           <!-- The four answers an impatient visitor needs, before anything else
@@ -267,7 +276,13 @@
           <!-- The term boxes that used to live here are gone: the Terms tab
                is the dedicated place for the calendar, and the Explore
                button above is the landing page's door to it. -->
+        </div>
 
+        <!-- The closing bands live outside .pad so the landscape split can
+             park them under the artwork (left column) while the working
+             set keeps the right column. Portrait: they flow last, at the
+             same rhythm. -->
+        <div class="home-foot">
           <button class="promo-card" type="button" data-screen-go="fees">
             <span class="promo-card__tag">Early bird 15% off</span>
             <span class="promo-card__body">
@@ -567,6 +582,10 @@
               <span class="total-bar__v" id="totalBarValue">₱0</span>
               <span class="total-bar__save" id="totalBarSave" hidden></span>
               <span class="total-bar__why" id="totalBarWhy" hidden></span>
+              <!-- The summary card's reassurance (≥900px only — the badge
+                   is display:none in the mobile foot, so the original
+                   vertical flow below 900 is byte-identical). -->
+              <span class="total-bar__reassure"><b>No payment here</b> — a registrar calls you first.</span>
             </div>
             <div class="wizard-nav">
               <button class="btn btn--ghost" type="button" id="wizardBack" hidden>Back</button>
@@ -727,6 +746,14 @@
         <span>Help</span>
       </button>
     </nav>
+
+    <!-- ── Floating fullscreen toggle (R33) ────────────────────────────
+         Lower-right, just above the bottom nav: the manual counterpart
+         to the first-gesture auto-entry. Icon follows fullscreenchange. -->
+    <button class="fs-toggle" id="fsToggle" type="button"
+            aria-label="Enter fullscreen" aria-pressed="false">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><use href="#i-max" /></svg>
+    </button>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </div>

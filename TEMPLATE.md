@@ -680,7 +680,7 @@ the phrase that lost this project three rounds.
 
 ## 19. The check suite
 
-`npm run check` — 219 assertions in 20 sections. It is the project's immune system.
+`npm run check` — 325 assertions in 29 sections. It is the project's immune system.
 Add a section for every new invariant, and never weaken an assertion to make it
 pass.
 

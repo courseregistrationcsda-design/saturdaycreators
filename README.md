@@ -16,7 +16,7 @@ detail view that slides over the top. A parent only ever sees one part at a time
 
 | Screen | What a parent sees |
 |---|---|
-| **Home** | The paper-cut artwork, the program title, the four-word tagline, a live countdown to Term 1, four key facts and one clear button. |
+| **Home** | The paper-cut artwork, the program title, the four-word tagline, four key facts, both CTAs, a live countdown, the promo card and the footnote — all packed into one screen with **no scrolling** (the artwork flexes to fit); in landscape the art sits left and the content stacks right; the first tap or the floating button goes fullscreen. |
 | **Terms** | The poster order — Creative Writing, Illustration, Bookreative!, Graphic Design — each in its own colour. Tapping a card pushes that term's own screen with all eight sessions; a term that has not opened yet offers the pool. |
 | **Fees** | Early bird, 2-Term Combo, Full-Year Journey, the five special discounts, walk-in and test-drive options, and the enrollment terms — folded into accordions. |
 | **Enroll** | A four-step wizard (student → plan → payment → parent & review) with one ticket pinned to the foot that always shows the live total. |
@@ -24,7 +24,8 @@ detail view that slides over the top. A parent only ever sees one part at a time
 | **Seat reserved** | Its own closing screen with the reference number, a copy button, and what happens next. |
 
 Everything works without a build step, a database, or a framework — one HTML page,
-one stylesheet, two JavaScript files, and two serverless functions. Each screen has
+one stylesheet, two JavaScript files, a web-app manifest, and two serverless
+functions. Each screen has
 its own address (`#terms`, `#fees`, `#enroll`, `#term-2`), so a link can point
 straight at a part of the app and the phone's back button behaves as expected.
 
@@ -116,6 +117,9 @@ assets/
   term-1…4-320.webp      the same photo for the 58px home row
   term-1…4-wide.webp     the same photo for the pushed term band
   og.jpg                 1200×630 social share card (typographic, no artwork)
+  icons/icon-192.png     PWA icons (generated from the logo, alpha kept)
+  icons/icon-512.png
+manifest.webmanifest     install as a fullscreen app (display: "fullscreen")
 data/program.js          ← every price, date and paragraph
 lib/quote.js             the fee engine (browser + server)
 lib/phase.js             the enrollment clock — open / late / closed, per term
@@ -195,4 +199,8 @@ Editing the account number in `data/program.js` updates every surface and
 - Respects `prefers-reduced-motion` — the splash and every animation are skipped.
 - Images are WebP; the whole page weighs less than 1 MB.
 - Works with JavaScript disabled as far as the static content goes; the form needs JS.
+- Home never scrolls: it is locked to `100dvh` and the artwork flexes instead, so the
+  primary button is always on screen — the fold is measured, not guessed.
+- Fullscreen is a gesture, not a trap: the first tap may request it, the floating
+  toggle (lower-right, above the nav) always shows the way out.
 - Prints cleanly: the fee sheet is laid out for A4 with the buttons and art removed.

@@ -1392,8 +1392,8 @@ section('26. The wide layout: full-bleed frame, top navigation, tablet & desktop
     !/\.shell-note\s*\{\s*display:\s*block/.test(wide));
 
   /* Navigation (R34): bottom bar ≤768, ONE sticky top bar >768, no rail. */
-  const top = blocks('(min-width: 769px)');
-  ok('The top-navigation gate exists at 769px — width-only, no orientation', top.length > 0);
+  const top = blocks('(min-width: 768px)');
+  ok('The top-navigation gate exists at 768px — width-only, no orientation (R35)', top.length > 0);
   const topPhone = rule(top, '\\.phone');
   ok('At >768 the frame becomes a two-cell grid — brand | nav on one row',
     !!topPhone && /display:\s*grid/.test(topPhone) &&
@@ -1408,11 +1408,11 @@ section('26. The wide layout: full-bleed frame, top navigation, tablet & desktop
     !/env\(safe-area-inset-bottom\)/.test(topTab));
   ok('The viewport spans both cells below the bar',
     /\.viewport\s*\{[^}]*grid-column:\s*1\s*\/\s*3[^}]*grid-row:\s*2/.test(top));
-  ok('The Enroll tile flattens on the top bar — berry tile, no raised circle, white label',
-    /tab--cta\s*\{[^}]*background:\s*var\(--berry\)/.test(top) &&
-    /tab--cta::before\s*\{\s*content:\s*none/.test(top) &&
-    /tab--cta span\s*\{[^}]*color:\s*#fff/.test(top));
-  ok('The bottom bar keeps its base below the gate — 66px + safe area, the only bar ≤768',
+  ok('The Enroll tile is flat in both bars — berry tile, no raised circle, white label',
+    /tab--cta\s*\{[^}]*background:\s*var\(--berry\)/.test(cssSrc) &&
+    !/tab--cta::before/.test(cssSrc) &&
+    /tab--cta span\s*\{[^}]*color:\s*#fff/.test(cssSrc));
+  ok('The bottom bar keeps its base below the gate — 60px + safe area, the only bar ≤767 (R35)',
     /\.tabbar\s*\{[^}]*height:\s*calc\(var\(--tabs\) \+ env\(safe-area-inset-bottom\)\)/.test(cssSrc));
   ok('No rail anywhere — the landscape rail gate and its var(--rail) grid are gone',
     !/@media \(min-width: 700px\) and \(orientation: landscape\)/.test(cssSrc) &&
@@ -1515,9 +1515,9 @@ section('27. The landing page: header, home content, portrait');
     !/id="inquiryHome"/.test(htmlSrc) && /id="contactWho"/.test(htmlSrc));
 
   /* The new second door. */
-  ok('Under the Reserve button: an Explore button straight to the Terms screen',
-    /id="exploreTerms"[^>]*data-screen-go="terms"/.test(htmlSrc) &&
-    /Explore CSDA's 2027 Saturday Creator's Term Classes/.test(htmlSrc));
+  ok('Under the Reserve button: a text link straight to the Terms screen (R35)',
+    /class="text-link"[^>]*id="exploreTerms"[^>]*data-screen-go="terms"/.test(htmlSrc) &&
+    /Explore the 4 terms/.test(htmlSrc));
 
   /* Art-to-title distance. */
   const intro = /\.hero__intro\s*\{([^}]*)\}/.exec(cssSrc);
@@ -1571,16 +1571,17 @@ ok('Home lays out as a flex column inside the frame dvh chain',
   /\.app-shell\s*\{[^}]*min-height:\s*100dvh/.test(cssSrc));
 ok('The artwork is the shock absorber — flex:1, min-height:0, object-cover',
   /#screen-home \.hero__art\s*\{[^}]*flex:\s*1 1 auto[^}]*min-height:\s*0[^}]*object-fit:\s*cover/.test(cssSrc));
-ok('Landscape splits into art | content — the art is pinned to its grid area',
-  /grid-template-areas:\s*"art intro"\s*"art pad"/.test(cssSrc) &&
+ok('Landscape splits copy | art (R35: text left, art right) — the art is pinned to its grid area',
+  /grid-template-areas:\s*"intro art"\s*"pad\s+art"/.test(cssSrc) &&
   /@media \(orientation: landscape\)[\s\S]*?#screen-home \.hero__art\s*\{[^}]*grid-area:\s*art/.test(cssSrc));
-/* R34: at ≥1024 the landing becomes the desktop hero — 52/48, text
-   left, art + countdown + Early-Bird right, footnote band below. */
-ok('The desktop hero splits 52/48 — text left, art right, band below',
-  /@media \(min-width: 1024px\)[\s\S]*?grid-template-columns:\s*52fr 48fr/.test(cssSrc) &&
+/* R35: the hero split starts at ≥768 (the tablet gets it too) — 52/48,
+   text left (headline, stats, CTA, countdown, Early Bird), art right,
+   footnote band below. */
+ok('The tablet+desktop hero splits 52/48 — text left, art right, band below (R35)',
+  /@media \(min-width: 768px\)[\s\S]*?grid-template-columns:\s*52fr 48fr/.test(cssSrc) &&
   /grid-template-areas:[\s\S]*?"intro\s+art"[\s\S]*?"footnote\s+footnote"/.test(cssSrc));
-ok('The desktop art is capped at 500px and contains instead of cropping',
-  /@media \(min-width: 1024px\)[\s\S]*?#screen-home \.hero__art\s*\{[^}]*max-width:\s*500px[^}]*height:\s*auto[^}]*object-fit:\s*contain/.test(cssSrc));
+ok('The hero art is capped at 500px and contains instead of cropping (R35)',
+  /@media \(min-width: 768px\)[\s\S]*?#screen-home \.hero__art\s*\{[^}]*max-width:\s*500px[^}]*height:\s*auto[^}]*object-fit:\s*contain/.test(cssSrc));
 ok('At ≥1024 the pad and the closing band dissolve into the grid — no DOM moved',
   /#screen-home > \.pad\s*\{\s*display:\s*contents/.test(cssSrc) &&
   /#screen-home > \.home-foot\s*\{\s*display:\s*contents/.test(cssSrc));
@@ -1746,6 +1747,117 @@ async function runResponseChecks() {
     .filter((k) => /lib[\\/](email|templates)\.js|api[\\/]enroll\.js/.test(k))
     .forEach((k) => delete require.cache[k]);
 }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   31. R35 — the unified contract: gates, copy, floors, a11y, draft
+   ═══════════════════════════════════════════════════════════════════════ */
+section('31. R35 — the unified contract ships: copy, floors, a11y, draft');
+
+/* Copy the contract names. */
+ok('The logo links home (#home), not out to Facebook',
+  /id="logoLink"[^>]*href="#home"/.test(htmlSrc) &&
+  !/id="logoLink"[^>]*target="_blank"/.test(htmlSrc) &&
+  !/logoLink'\)\.href = S\.facebook/.test(jsSrc) &&
+  !/on Facebook \(opens Facebook in a new tab\)/.test(htmlSrc));
+ok('The hero CTA is "Request this seat" with the one-working-day helper',
+  /Request this seat/.test(htmlSrc) &&
+  /a registrar contacts you within 1 working day/.test(htmlSrc) &&
+  /Send my enrolment request/.test(jsSrc));
+ok('The Explore door is the 4-terms text link',
+  /Explore the 4 terms/.test(htmlSrc));
+ok('The modality line stands on Home and Fees — 20 F2F seats · unlimited online · Grades 4–10',
+  (htmlSrc.match(/class="hero__modality"|class="fees-modality"/g) || []).length === 2 &&
+  /20 F2F seats \u00b7 unlimited online \u00b7 Grades 4\u201310/.test(htmlSrc));
+ok('Bring-a-friend spells the arithmetic — ₱500 + ₱650 = ₱1,150 (save ₱150)',
+  /₱500 \+ ₱650 = ₱1,150/.test(htmlSrc) && /save ₱150/.test(htmlSrc));
+ok('The age helper states the typical range without tightening the bracket',
+  /typical ages 8\u201316 for Grades 4\u201310/.test(htmlSrc) &&
+  /Age must be 6\u201319/.test(htmlSrc) &&
+  /Number\(age\.value\) >= 6 && Number\(age\.value\) <= 19/.test(jsSrc));
+ok('Payment is a preference, not a fee gate',
+  /Preferred payment option \(confirmed with registrar\)/.test(htmlSrc));
+ok('Consent carries the zero-upfront promise',
+  /Zero upfront charge here/.test(htmlSrc));
+ok('The parent-email helper asks for the address the receipt goes to',
+  /f-email-hint/.test(htmlSrc));
+ok('Terms, OFW and trust copy all stand',
+  /class="terms-note"/.test(htmlSrc) &&
+  (htmlSrc.match(/class="ofw-note"/g) || []).length === 2 &&
+  /class="trust-strip"/.test(htmlSrc));
+ok('Fees pairs up — feature card left, bundles right (R35 answer: pair)',
+  /class="fees-pair"/.test(htmlSrc) &&
+  /\.fees-pair\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) minmax\(0, 1fr\)/.test(cssSrc));
+ok('The Legacy pair is renamed and folded into the drawer',
+  /Legacy · 2 terms/.test(jsSrc) && /Legacy · full year/.test(jsSrc) &&
+  /id="planMoreOptions"/.test(htmlSrc));
+
+/* The plan default and the bar's empty state. */
+ok('No silent plan default — the bar reads "Select a plan" until one is chosen',
+  /planId: null/.test(jsSrc) &&
+  /'Select a plan'/.test(jsSrc) &&
+  /if \(step === 2\)[\s\S]*?wizard\.planId \|\| wizard\.testDrive/.test(jsSrc));
+
+/* Siblings: one field-set per child, up to four, itemised total. */
+ok('Sibling fields render one card per child — name, grade and bracket each',
+  /sib-card/.test(jsSrc) && /siblingBracket\$\{k\}|siblingBracket' \+ k|siblingBracket\${k}/.test(jsSrc) ||
+  (/sib-card/.test(jsSrc) && /siblingBracket/.test(jsSrc)));
+ok('The stepper runs to four and the payload keeps every child',
+  /Math\.min\(4, n\)/.test(jsSrc) &&
+  /\[name="siblingName"\][\s\S]*?\.join\(', '\)/.test(jsSrc));
+ok('The bar itemises the sibling arithmetic — 10% sibling rate, named children',
+  /10% sibling rate/.test(jsSrc));
+
+/* The draft. */
+ok('The wizard draft is keyed and saved on this device',
+  /csda_saturday_draft_v1/.test(jsSrc) &&
+  /localStorage\.setItem\(\s*DRAFT_KEY/.test(jsSrc) &&
+  /id="draftNote"/.test(htmlSrc));
+ok('The draft clears on reset and is never written after a submit',
+  /localStorage\.removeItem\(DRAFT_KEY\)/.test(jsSrc) &&
+  /if \(state\.submitted\) return;/.test(jsSrc));
+
+/* Accessibility wiring. */
+ok('Every invalid field flips aria-invalid, with the error wired by describedby',
+  /aria-invalid.*bad \? 'true' : 'false'|bad \? 'true' : 'false'/.test(jsSrc) &&
+  /aria-describedby/.test(jsSrc) &&
+  /role="status"/.test(htmlSrc));
+ok('The tab bar is a real tablist — role, aria-selected and aria-current follow the screen',
+  /role="tablist"/.test(htmlSrc) &&
+  /aria-selected/.test(jsSrc) &&
+  /document\.body\.dataset\.screen = screen/.test(jsSrc) &&
+  /aria-current/.test(jsSrc));
+ok('All six screens are tabpanels', (htmlSrc.match(/role="tabpanel"/g) || []).length === 6);
+ok('Escape closes a pushed view through history.back()',
+  /key === 'Escape'[\s\S]*?history\.back\(\)/.test(jsSrc));
+
+/* Type floors and non-colour indicators. */
+ok('The 13px floor covers labels, hints and errors; inputs sit at 16; legal at 12',
+  /\.field label,[\s\S]*?\.consent \{[\s\S]*?font-size:\s*13px/.test(cssSrc) &&
+  /\.field input,\s*\.field select,\s*\.field textarea\s*\{[^}]*font-size:\s*16px/.test(cssSrc) &&
+  !/\.field input,[^}]*font-size:\s*1[0-5]px/.test(cssSrc) &&
+  /\.footnote,[\s\S]*?\.footnote--legal \{[\s\S]*?font-size:\s*12px/.test(cssSrc) &&
+  /\.tab \{[\s\S]*?font-size:\s*13px/.test(cssSrc));
+ok('Selection never rides on colour alone — 2px ring plus a check badge',
+  /border-width:\s*2px/.test(cssSrc) &&
+  /:has\(input:checked\)::after[\s\S]*?\\2713/.test(cssSrc));
+ok('The Enroll bar steps aside inside the wizard (≤767)',
+  /body\[data-screen="enroll"\] \.tabbar \{[\s\S]*?display:\s*none/.test(cssSrc));
+
+/* The countdown hydrates inline — no "—" flash before the script boots. */
+ok('The countdown paints from an inline sync script before the app boots',
+  (() => {
+    const at = htmlSrc.indexOf('2027-01-09T09:00:00+08:00');
+    return at > 0 && /textContent = /.test(htmlSrc.slice(at, at + 900));
+  })());
+
+/* One refund rule, three bullets, rendered from the single source. */
+ok('The refund ships as three bold-trigger bullets from PROGRAM.refund',
+  Array.isArray(PROGRAM.refund.bullets) &&
+  PROGRAM.refund.bullets.length === 3 &&
+  PROGRAM.refund.bullets.map((b) => b.t).join('|') ===
+    'Before Session 3|On or after Session 3|Zero upfront charge here' &&
+  /refundBullets\(P\.refund\)/.test(jsSrc) &&
+  /refundBullets\(R\)/.test(jsSrc));
 
 function printResult() {
 console.log('');

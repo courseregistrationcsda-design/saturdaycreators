@@ -628,3 +628,93 @@ hero 50/50 → §29 ✗; wizard 50/50 → §26 ✗; sticky `top: 0` → §26 ✗
 terms three-up → §26 ✗; `var(--rail)` reintroduced → §26 ✗; the wide-gate matchMedia
 reintroduced in js → §26 ✗; restore → green. Screenshots eyeballed at 1440×900,
 768×1024, 1024×768 (enroll), 1024×768 (terms detail), 844×390.
+
+
+## R35 · The unified contract — gates at 768, one flat bar, the copy pass
+
+Both pasted contracts executed as written, with the four binding answers from
+the scope check: **gates = new** (nav + hero from ≥768, not 769/1024), **ages = p2**
+(brackets unchanged, helper softened), **mobar = both** (raised FAB gone AND the bar
+hides inside Enroll ≤767), **fees = pair** (Early Bird + Test Drive left, bundles
+right at ≥768 — prompt2's 62/38 sticky rejected).
+
+### Layout
+
+- **One sticky top bar ≥768** — same five buttons, same `.tabbar` element, 64px,
+  grid row 1 beside the brand; `body[data-screen="enroll"] .tabbar { display: none }`
+  ≤767 so nothing stacks under Continue. `--tabs` 66 → **60**; the Enroll tile is a
+  flat berry tile in both bars (the raised circle and its `::before` are deleted).
+- **Hero split 52/48 from ≥768** (tablet included): intro/facts/CTA/countdown/promo
+  left, art right (capped 500, `contain`), footnote = full-width band; pad and
+  home-foot dissolve via `display: contents` — no DOM moved. Landscape flips to
+  copy-left/art-right (`1.2fr 0.8fr`, `"intro art" / "pad art"`) below 768 as well,
+  and the parked footnote moves to the right edge over the art.
+- **Home scrolls itself when the contract's copy outgrows a short frame**
+  (`overflow-y: auto` under the existing `overflow: hidden` x-clip) — the page
+  never scrolls; the footnote band stays reachable at 844×390 and 900×500.
+- **Fees pair** (`.fees-pair`, ≥768): feature column (price hero + Test Drive) left,
+  bundles right; the `.friend-note` spells ₱500 + ₱650 = ₱1,150 (save ₱150).
+- Containers keep **960/24 ≥768 and 1140/32 ≥1024** (prompt2's 1180 rejected —
+  noted, not applied).
+
+### Copy & data (one source each)
+
+- CTA **"Request this seat"** (+ helper "…a registrar contacts you within 1
+  working day."), step 4 **"Send my enrolment request"**, term-detail CTA the same;
+  explore → text link **"Explore the 4 terms"**; modality line **"20 F2F seats ·
+  unlimited online · Grades 4–10."** on Home (hidden ≤600px tall — Fees always
+  states it) and Fees; age helper "Optional (typical ages 8–16 for Grades 4–10)";
+  consent carries the zero-upfront promise; payment label "Preferred payment
+  option (confirmed with registrar)"; `.terms-note`, two `.ofw-note`s, `.trust-strip`,
+  parent-email hint.
+- **Refund = three bullets** in `PROGRAM.refund.bullets` (Before Session 3 /
+  On or after Session 3 / Zero upfront charge here), rendered by one
+  `refundBullets()` into Fees, the Help FAQ and `#enrollRefund`.
+- **Plans**: one Single-Term card (Early Bird ₱4,420 while open, regular ₱5,200
+  after), Combo + Full-Year primary; Legacy renamed **"Legacy · 2 terms" /
+  "Legacy · full year"** and folded into the **"More discounts & trials"**
+  drawer with the Test Drive switch. `planId` defaults to **null** — the bar
+  reads **"Select a plan"** and step 2 blocks until a plan (or Test Drive) is chosen.
+- **Siblings**: one `.sib-card` per child (name, grade, Junior/Teen bracket),
+  stepper to **4**, payload joins every `siblingName`/`siblingGrade`/bracket;
+  the total bar itemises "Child 1 + … (10% sibling rate)".
+- **Draft**: `csda_saturday_draft_v1` in localStorage, saved on input and step
+  moves, restored on load (fields, siblings, plan, step), noted by `#draftNote`,
+  cleared on reset and after submit.
+- **Escape** closes a pushed term view through `history.back()` (popstate stays
+  the single source of truth). Logo → `#home` (no `target="_blank"`, no Facebook
+  residue). `body.dataset.screen` drives the wizard-isolation CSS.
+
+### A11y & floors
+
+- `aria-invalid` through `markField` (+ bracket/consent), boot-time
+  `aria-describedby` wiring for every field's hint/error, `#formAlert role="status"`,
+  `role="tablist|tab|tabpanel"` (six panels) with `aria-selected`/`aria-current`
+  following the screen.
+- Type floors: labels/legends/hints/errors/nav **13px**, inputs **16px**
+  (iOS zoom), legal/footnote **12px** (id-scoped home band included; the ≤480
+  deep floor keeps a visible 10px over a clipped 12px). Selection indicators:
+  **2px ring + berry ✓ badge** on plans and bracket cards, 2px border on pills —
+  never colour alone. Touch: 44px targets kept, focus-visible unchanged (teal 3px).
+
+### Verification
+
+**352/352 × 30 sections.** Browser matrix **18 sizes ALL PASS** (320×568, 360×640,
+390×844, 375×667, 414×896, 360×780, 640×360, 844×390, 768×1024, 820×1180,
+834×1112, 768×600, 1024×768, 1280×800, 1440×900, **720×450 = 200% zoom**,
+700×320, 900×500) — zero page scroll, CTA above the fold, art floors (≥20 with
+room, ≥8 where the absorber yields), footnote band reachable, 52/48 + art-right
+≥768, landscape copy-left/art-right, top bar ≥768 / bottom ≤767 / hidden in the
+wizard, flat Enroll tile, floors 13/16/12, countdown never "—", tabpanels ×6;
+flows: Select-a-plan → step-2 block → plan + 2px/✓ indicators → sibling cards to
+4 → itemised why-line → draft restore + note → Escape closes the stack → logo home.
+EB cutoff 5/5 (PH midnight: open through 2026-12-27T23:59:59+08:00, closed
+2026-12-28T00:00:30+08:00; EB ₱4,420 while open / regular ₱5,200 after).
+**Negatives ×12, all caught**: body data-screen, plan default, aria-invalid,
+draft key, Escape, explore class, tabpanel ×6, input floor (both rules),
+hero 52/48, wizard tabbar hide, refund bullet, check glyph → restore → green.
+
+**Known trade-offs (honest):** the hero modality line hides below 600px of
+height (Fees still states it); the home footnote drops to 10px only at ≤480px of
+height where a visible 10 beats a clipped 12; the art shock-absorber yields to
+8px on shorter phones so the contract's copy and the footnote always fit.

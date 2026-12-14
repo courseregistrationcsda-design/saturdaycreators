@@ -55,7 +55,7 @@
 
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --bar: 60px;
-  --tabs: 66px;
+  --tabs: 60px;
   --maxw: 460px; /* the width of a comfortable phone app */
 }
 
@@ -209,7 +209,7 @@ p:last-child {
   z-index: 30;
 }
 
-/* The logo is the link out to Facebook, so it needs to behave like a target:
+/* The logo is the way home (#home), so it needs to behave like a target:
    a real 44px hit area around a 74px mark, with a visible focus ring. */
 .app-bar__home {
   flex: none;
@@ -3845,9 +3845,8 @@ details.session[open] .session__plus::after {
   padding: 5px 2px 4px;
   color: var(--muted);
   font-family: var(--display);
-  /* 9.5px was a caption, not a primary nav label. 10.5px is the smallest
-     size that still reads at arm's length on a 360px phone. */
-  font-size: 10.5px;
+  /* Nav labels carry the R35 13px floor — a caption is not a label. */
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.02em;
   line-height: 1;
@@ -3877,54 +3876,33 @@ details.session[open] .session__plus::after {
   transform: translateY(-1px) scale(1.06);
 }
 
-/* The centre action rides in its own circle above the bar. */
+/* The Enroll tile is a flat berry tile in both bars — the raised circle
+   that used to poke above the bottom bar is gone (R35: flat 60px bar). */
+.tab--cta {
+  background: var(--berry);
+  border-radius: 13px;
+  color: #fff;
+}
+
 .tab--cta svg {
-  position: absolute;
-  top: -6px;
-  left: 50%;
-  margin-left: -11px;
-  z-index: 2;
   width: 22px;
   height: 22px;
   color: #fff;
-  transition: transform 0.16s var(--ease);
-}
-
-.tab--cta::before {
-  content: '';
-  position: absolute;
-  top: -19px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: var(--berry);
-  box-shadow: 0 8px 18px -8px rgba(153, 3, 64, 0.9), 0 0 0 4px var(--paper);
-  transition: transform 0.16s var(--ease), background 0.2s;
 }
 
 .tab--cta span {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 8px;
-  z-index: 2;
-  color: var(--berry);
+  color: #fff;
   font-weight: 800;
   text-align: center;
 }
 
-.tab--cta.is-active::before {
+.tab--cta.is-active {
   background: var(--berry-deep);
+  color: #fff;
 }
 
-.tab--cta.is-active svg {
-  transform: scale(1.06) translateY(-1px);
-}
-
-.tab--cta:active::before {
-  transform: translateX(-50%) scale(0.94);
+.tab--cta:active {
+  transform: scale(0.96);
 }
 
 /* ══ Toast ══════════════════════════════════════════════════════════════ */
@@ -4593,6 +4571,10 @@ details.session[open] .session__plus::after {
 #screen-home {
   height: 100%;
   overflow: hidden;
+  /* R35: the contract's added copy can outgrow a short frame — the screen
+     scrolls itself (the page never does), so the footnote band stays
+     reachable. overflow:hidden still wins the x-axis and the clip pins. */
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
 }
@@ -4716,11 +4698,11 @@ details.session[open] .session__plus::after {
 @media (orientation: landscape) {
   #screen-home {
     display: grid;
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
     grid-template-rows: auto minmax(0, 1fr);
     grid-template-areas:
-      "art intro"
-      "art pad";
+      "intro art"
+      "pad    art";
   }
 
   #screen-home .hero__art {
@@ -4728,7 +4710,7 @@ details.session[open] .session__plus::after {
     width: 100%;
     height: 100%;
     min-height: 0;
-    object-fit: cover;
+    object-fit: contain;
   }
 
   #screen-home .hero__intro {
@@ -4746,7 +4728,7 @@ details.session[open] .session__plus::after {
 
   #screen-home .home-foot {
     position: absolute;
-    left: 0;
+    right: 0;
     bottom: 0;
     width: min(46%, 420px);
     padding: 0 clamp(8px, 1.6dvh, 16px) clamp(6px, 1.4dvh, 14px);
@@ -5041,18 +5023,320 @@ details.session[open] .session__plus::after {
   display: block;
 }
 
+/* ══ R35 · the unified contract — copy anchors, floors, indicators ═══════
+   New copy blocks, the 13/16/12 type floors, and the non-colour
+   selection indicators. Palette, asset names, dates and fees untouched. */
+
+/* Class-size & modality — stated where families decide (hero + fees). */
+.hero__modality,
+.fees-modality {
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.hero__modality {
+  margin-top: 4px;
+  line-height: 1.4;
+  max-width: 54ch;
+}
+
+/* Short screens (≤600px tall) spend the pixels on the CTA and the band:
+   the hero line steps aside — Fees still states the modality, always. */
+@media (max-height: 600px) {
+  .hero__modality {
+    display: none;
+  }
+}
+
+.fees-modality {
+  margin-top: 6px;
+  max-width: 64ch;
+}
+
+/* Mid-term joiners + software, on Terms. */
+.terms-note {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--cream);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+/* OFW / remote enrolment — Enroll Step 3 and Help. */
+.ofw-note {
+  margin-top: 14px;
+  padding: 10px 14px;
+  border-left: 3px solid var(--teal);
+  border-radius: var(--r-sm);
+  background: var(--cream);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+
+/* The trust strip above the Help footer. */
+.trust-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 18px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+  text-align: center;
+}
+
+.trust-strip a {
+  color: var(--berry);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* Bring-a-friend, spelled out once in Fees. */
+.friend-note {
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--cream);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+/* The home secondary action is a text link now — one primary CTA. */
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 4px;
+  border: 0;
+  background: none;
+  font-family: var(--display);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--berry);
+  cursor: pointer;
+  text-align: left;
+}
+
+.text-link svg {
+  transition: transform 0.16s var(--ease);
+}
+
+.text-link:hover svg {
+  transform: translateX(3px);
+}
+
+/* Step 2's "More discounts & trials" drawer. */
+.plans-more {
+  margin-top: 14px;
+  padding: 0;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r);
+  background: transparent;
+}
+
+.plans-more > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 12px 14px;
+  list-style: none;
+  cursor: pointer;
+  font-family: var(--display);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.plans-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.plans-more > summary::after {
+  content: '+';
+  margin-left: auto;
+  font-size: 16px;
+  color: var(--berry);
+}
+
+.plans-more[open] > summary {
+  border-bottom: 1px dashed var(--line-strong);
+}
+
+.plans-more[open] > summary::after {
+  content: '\2013';
+}
+
+.plans-more .plans {
+  margin-top: 0;
+  padding: 12px;
+}
+
+/* The one refund rule, rendered from PROGRAM.refund wherever it shows. */
+.refund-bullets {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--cream);
+}
+
+.refund-bullets ul {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 8px;
+}
+
+.refund-bullets li {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.refund-bullets li b {
+  color: var(--ink);
+}
+
+/* Wizard draft note. */
+.draft-note {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--teal);
+}
+
+/* Sibling field-sets — one card per added child. */
+.sibling-set {
+  display: grid;
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.sibling-set[hidden] {
+  display: none;
+}
+
+.sib-card {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--cream);
+}
+
+.sib-card__k {
+  font-family: var(--display);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+/* ── Type floors (R35): labels/hints/errors ≥13, inputs 16, legal 12 ──── */
+.field label,
+.field legend,
+.field__k,
+.field__hint,
+.field__error,
+.stepper__label small,
+.consent {
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.field input,
+.field select,
+.field textarea {
+  font-size: 16px;   /* 16px stops iOS zooming on focus */
+}
+
+.footnote,
+.footnote--legal {
+  font-size: 12px;
+}
+
+/* The home band's own id-scoped rule wins on specificity — meet the 12px
+   floor here too (R35). The deep-floor tiers below keep the band ON
+   SCREEN at ≤480px of height, where a visible 10px beats a clipped 12. */
+#screen-home .home-foot .footnote {
+  font-size: 12px;
+}
+
+@media (max-height: 480px) {
+  #screen-home .home-foot .footnote {
+    font-size: 10px;
+  }
+}
+
+/* ── Non-colour selection indicators (R35): a thicker ring plus a check
+   badge, so "selected" never rides on hue alone. ─────────────────────── */
+.choice,
+.plan {
+  position: relative;
+}
+
+.choice input:checked + span {
+  border-width: 2px;
+}
+
+.choice:has(input:checked),
+.plan:has(input:checked) {
+  border-width: 2px;
+  border-color: var(--berry);
+}
+
+.pill input:checked + span {
+  border-width: 2px;
+}
+
+.plan:has(input:checked)::after,
+.choice:has(input:checked)::after {
+  content: '\2713';
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--berry);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
 /* ═══════════════════════════════════════════════════════════════════════
-   R34 — the tablet & desktop grid layout
-   The user's 6-point brief, with three answers asked first: navigation
-   follows the task fully (bottom ≤768, one sticky top bar >768, the
-   left rail is gone); the hero splits 52/48 text | art at width ≥1024
-   (R33's art-left landscape split keeps everything below it); and at
-   ≥1024 the promo card parks under the countdown as the Early-Bird
-   line while the footnote stays a bottom band. Colour, type, copy and
-   the mobile flow are untouched — this block is layout only.
+   R34 → R35 — the tablet & desktop contract
+   The gates moved with the R35 answers: navigation is a bottom bar
+   ≤767 and ONE sticky top bar ≥768 (the left rail is gone); the hero
+   splits 52/48 copy | art from ≥768 with the countdown and the
+   Early-Bird card under the copy on the left; containers are 960/24
+   ≥768 and 1140/32 ≥1024. Below 768 the R33 split keeps working —
+   copy left / art right in landscape (1.2fr/0.8fr), stacked portrait.
+   Colour, copy and the type floors live in the R35 base section above;
+   this block is layout only.
    ═══════════════════════════════════════════════════════════════════════ */
 
-/* ── Tablet container (≥768px) ─────────────────────────────────────────── */
+/* ── Tablet container + top bar + hero split (≥768px) ──────────────────── */
 @media (min-width: 768px) {
   /* Main content container: 960 cap, centred, 24px sides. Vertical
      padding keeps whatever the base rules set. */
@@ -5074,47 +5358,11 @@ details.session[open] .session__plus::after {
     padding-inline: 0;   /* the container owns the side inset now */
   }
 
-  /* The landing carries its own container so the art band and the text
-     blocks share one measure. The art stays full-box (a band), the text
-     blocks take the 24px inset. */
-  #screen-home {
-    max-width: 960px;
-    margin-inline: auto;
-  }
-
-  #screen-home .hero__intro {
-    padding-inline: 24px;
-  }
-
-  #screen-home > .pad {
-    padding-inline: 24px;
-  }
-
-  #screen-home > .home-foot {
-    padding-inline: 24px;
-  }
-
-  /* Term cards 2×2 — exactly two columns, never auto-fit (four cards
-     orphan in a three-up). The bundles take their 2-up with a 24px
-     gutter: card-sized rows now, the rejection note was for radio rows. */
-  .term-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .bundle-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 24px;
-  }
-}
-
-/* ── Navigation moves to the top (>768px) ────────────────────────────────
-   One bar, never two: the SAME five buttons in the same .tabbar element,
-   restyled into the top row beside the brand. Sticky/z50/bar-height per
-   the brief — the shell never scrolls, so the props are honest bookkeeping
-   for a bar that is already pinned. Mobile (≤768) is untouched: the base
-   flex column keeps the bottom bar with its 66px + safe-area height. */
-@media (min-width: 769px) {
+  /* One bar, never two: the SAME five buttons in the same .tabbar
+     element, restyled into the top row beside the brand. The bar grows
+     to the brief's 64px; ≤767 keeps the flat 60px bottom bar. */
   .phone {
+    --bar: 64px;
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     grid-template-rows: var(--bar) minmax(0, 1fr);
@@ -5148,88 +5396,25 @@ details.session[open] .session__plus::after {
     grid-row: 2;
   }
 
-  /* The Enroll tile flattens on the top bar — the raised circle was
-     drawn to poke above a BOTTOM bar; up here it would clip against
-     the frame. Berry tile, white label (the rail's treatment, kept). */
-  .tab--cta {
-    background: var(--berry);
-    border-radius: 13px;
-    color: #fff;
-  }
-
-  .tab--cta::before {
-    content: none;
-  }
-
-  .tab--cta.is-active {
-    background: var(--berry-deep);
-    color: #fff;
-  }
-
-  .tab--cta:active {
-    transform: scale(0.96);
-  }
-
-  .tab--cta svg {
-    position: static;
-    top: auto;
-    left: auto;
-    margin-left: 0;
-  }
-
-  .tab--cta span {
-    position: static;
-    left: auto;
-    right: auto;
-    bottom: auto;
-    color: #fff;
-  }
-}
-
-/* ── Desktop container + hero (≥1024px) ────────────────────────────────── */
-@media (min-width: 1024px) {
-  /* Main content container: 1140 cap, 32px sides. */
-  .pad {
-    max-width: 1140px;
-    padding-inline: 32px;
-  }
-
-  .wizard {
-    max-width: 1140px;
-    padding-inline: 32px;
-  }
-
-  /* The term cards go four-up here — the tablet 2×2 gives way, exactly
-     four cells, never auto-fit. */
-  .term-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  /* The term detail reads as a column, not a wide sheet — centred at
-     600px without touching the background grid (it is an overlay). */
-  .stack .pad {
-    max-width: 600px;
-  }
-
-  /* The landing becomes the desktop hero: 52/48, text left, art +
-     countdown + Early-Bird right, footnote as the bottom band. The pad
-     and the closing band dissolve (display: contents) so their children
-     become grid items — no DOM moved, the portrait order below 1024 is
-     byte-identical. align-items: center per the brief; the grid's gap
-     is the rhythm now (capped at the brief's 40px, scaled by dvh so a
-     1024×600 window still locks to zero scroll). */
+  /* The landing becomes the hero: 52/48, copy left (headline, stats,
+     CTA, countdown, Early Bird), art right, footnote as the bottom band.
+     The pad and the closing band dissolve (display: contents) so their
+     children become grid items — no DOM moved. align-items: center per
+     the brief; the gap is the rhythm (clamp = 32px at an 800px-tall
+     window, shrinking with dvh so short screens still lock to zero
+     scroll). Container padding is the text inset now. */
   #screen-home {
-    max-width: 1140px;
+    max-width: 960px;
     margin-inline: auto;
-    padding-inline: 32px;
+    padding-inline: 24px;
     display: grid;
     grid-template-columns: 52fr 48fr;
-    grid-template-rows: auto auto auto auto auto;
     grid-template-areas:
       "intro    art"
       "facts    art"
-      "pair     cd"
-      "pair     promo"
+      "pair     art"
+      "cd       art"
+      "promo    art"
       "footnote footnote";
     gap: clamp(16px, 4dvh, 40px);
     align-items: center;
@@ -5266,6 +5451,7 @@ details.session[open] .session__plus::after {
 
   #screen-home #countdown {
     grid-area: cd;
+    margin-top: 0;
   }
 
   #screen-home > .home-foot {
@@ -5274,14 +5460,15 @@ details.session[open] .session__plus::after {
 
   #screen-home .promo-card {
     grid-area: promo;
+    margin-top: 0;
   }
 
   #screen-home .home-foot .footnote {
     grid-area: footnote;
     margin-top: 0;
     /* The portrait centre-cap and the 640 prose measure would shrink-wrap
-       the band; at the desktop hero it spans both columns with its words
-       centred inside (text-align: center from the base rule). */
+       the band; here it spans both columns with its words centred inside
+       (text-align: center from the base rule). */
     margin-inline: 0;
     max-width: none;
     width: 100%;
@@ -5292,8 +5479,92 @@ details.session[open] .session__plus::after {
     margin-top: 0;
   }
 
-  #screen-home #countdown {
+  /* Term cards 2×2 — exactly two columns, never auto-fit (four cards
+     orphan in a three-up). The bundles take their 2-up with a 24px
+     gutter. */
+  .term-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .bundle-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+
+  /* Fees pairs up: the featured Early Bird + Test Drive on the left,
+     the bundles that save more on the right (R35 answer). */
+  .fees-pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+
+  .fees-pair__feat {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+  }
+
+  .fees-pair__side {
+    min-width: 0;
+  }
+
+  .fees-pair__side .block {
     margin-top: 0;
+  }
+
+  /* The term cards are buttons: they point like it. */
+  .term-card {
+    cursor: pointer;
+  }
+}
+
+@media (min-width: 768px) and (hover: hover) {
+  .term-card:hover {
+    transform: translateY(-2px);
+  }
+}
+
+/* ── Desktop container (≥1024px) ───────────────────────────────────────── */
+@media (min-width: 1024px) {
+  /* Main content container: 1140 cap, 32px sides. */
+  .pad {
+    max-width: 1140px;
+    padding-inline: 32px;
+  }
+
+  .wizard {
+    max-width: 1140px;
+    padding-inline: 32px;
+  }
+
+  /* The term cards go four-up here — the tablet 2×2 gives way, exactly
+     four cells, never auto-fit. */
+  .term-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  /* The term detail reads as a column, not a wide sheet — centred at
+     600px without touching the background grid (it is an overlay). */
+  .stack .pad {
+    max-width: 600px;
+  }
+
+  /* The hero's own container widens with the rest. */
+  #screen-home {
+    max-width: 1140px;
+    padding-inline: 32px;
+  }
+}
+
+/* ── The wizard owns the bottom of the phone (≤767px) ────────────────────
+   Inside the 4-step Enroll wizard only the Total + Back/Continue row
+   shows — the tab bar steps aside so nothing stacks under Continue. */
+@media (max-width: 767px) {
+  body[data-screen="enroll"] .tabbar {
+    display: none;
   }
 }
 

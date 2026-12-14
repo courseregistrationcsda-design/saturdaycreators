@@ -113,6 +113,22 @@
     lastCoveredSession: 2, // sessions 1 and 2 — "before the 3rd session"
     refundPercent: 50,
     headline: '50% refund before the 3rd session',
+    /* The one scannable rule (R35): three bullets, bold triggers, the same
+       words on Fees, in the Help FAQ and above the consent line. */
+    bullets: [
+      {
+        t: 'Before Session 3',
+        b: '50% tuition refund — withdraw in writing during the first two Saturdays and half your tuition comes back (recomputed at ₱650/session regular rate, promo discounts waived; Test Drive less the ₱350 non-refundable admin slot fee).'
+      },
+      {
+        t: 'On or after Session 3',
+        b: 'Non-refundable — it covers the committed term studio & materials costs.'
+      },
+      {
+        t: 'Zero upfront charge here',
+        b: 'A registrar (Noelle Quitos or Jofel Valencia) confirms your seat by phone and email (horizonenrollments.csda@gmail.com) before any payment is due.'
+      }
+    ],
     short:
       'Withdraw before the 3rd session and we refund 50% of the tuition paid. ' +
       'From the 3rd session onward, the term is non-refundable.',

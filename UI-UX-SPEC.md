@@ -753,7 +753,7 @@ Three widths, no in-between fiddling.
 
 | Range | Behaviour |
 |---|---|
-| **≥ 700px** | Full-bleed: the app fills the viewport edge to edge — `padding: 0`, `width: 100%`, `height: 100dvh`, no radius, no shadow, no caption. The relayout rides on top: bottom bar ≤768 in both orientations and a single sticky top bar ≥769 (the left rail is gone), containers 960/24 ≥768 and 1140/32 ≥1024, terms 2×2 ≥768 → four-up ≥1024, hero split 52/48 ≥1024, wizard split ≥900, prose keeps its measure caps. |
+| **≥ 700px** | Full-bleed: the app fills the viewport edge to edge — `padding: 0`, `width: 100%`, `height: 100dvh`, no radius, no shadow, no caption. The relayout rides on top: **R35 gates** — bottom bar 60px ≤767 (hidden entirely inside the Enroll wizard) and ONE sticky top bar ≥768 with the Enroll tile flattened to a berry tile (the left rail stays gone), containers 960/24 ≥768 and 1140/32 ≥1024, terms 2×2 ≥768 → four-up ≥1024, **hero split 52/48 from ≥768** (copy left incl. countdown + Early Bird, art right, footnote band below; landscape flips copy-left/art-right below 768 too), fees pair Early Bird + Test Drive left / bundles right ≥768, wizard split ≥900, prose keeps its measure caps. Type floors: labels/hints/errors/nav ≥13px, inputs 16px, legal 12px; selection = 2px ring + check badge, never colour alone. |
 | **< 700px** | Full-bleed: no frame, no radius, no shadow, `height: 100dvh`, `padding: 0`. |
 | **≤ 360px** | App bar drops the logo to 52px and hides the eyebrow line, so the screen title never truncates. Test at 320px. |
 

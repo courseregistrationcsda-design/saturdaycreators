@@ -7,7 +7,7 @@
 > **Live site:** `https://saturdaycreators.vercel.app`
 > **Code:** `github.com/courseregistrationcsda-design/saturdaycreators`
 > **Enrollment inbox:** `horizonenrollments.csda@gmail.com`
-> **Last verified:** `npm run check` → 325 assertions, 29 sections, all passing.
+> **Last verified:** `npm run check` → 352 assertions, 30 sections, all passing.
 
 ---
 
@@ -215,7 +215,7 @@ terminal** instead of sending them. That is the safest way to try the flow.
 ### Verify before you ship
 
 ```bash
-npm run check        # 325 assertions, 29 sections — the whole contract
+npm run check        # 352 assertions, 30 sections — the whole contract
 npm run simulate     # drives the REAL /api/enroll handler, 24/24
 ```
 

@@ -7,7 +7,7 @@
 > **Live site:** `https://saturdaycreators.vercel.app`
 > **Code:** `github.com/courseregistrationcsda-design/saturdaycreators`
 > **Enrollment inbox:** `horizonenrollments.csda@gmail.com`
-> **Last verified:** `npm run check` → 352 assertions, 30 sections, all passing.
+> **Last verified:** `npm run check` → 354 assertions, 30 sections, all passing.
 
 ---
 
@@ -215,7 +215,7 @@ terminal** instead of sending them. That is the safest way to try the flow.
 ### Verify before you ship
 
 ```bash
-npm run check        # 352 assertions, 30 sections — the whole contract
+npm run check        # 354 assertions, 30 sections — the whole contract
 npm run simulate     # drives the REAL /api/enroll handler, 24/24
 ```
 
@@ -268,8 +268,8 @@ deploys — always redeploy after changing one.**
 | `EMAIL_PROVIDER` | optional | `smtp` (default) or `resend` |
 | `EMAIL_DRY_RUN` | local | `true` prints mail instead of sending |
 | `MAIL_FROM_NAME` | optional | Defaults to `Cordillera School of Digital Arts` |
-| `TERMINAL_CATCH_URL` | optional | Full URL of The Terminal's `POST /api/catch` — enrollments are forwarded there after the emails; unset skips the forward |
-| `TERMINAL_INGEST_KEY` | optional | Sent as the `x-terminal-key` header The Terminal requires; failures log to `console.error` and never block the confirmation |
+| `TERMINAL_CATCH_URL` | optional | Full URL of The Terminal's `POST /api/catch` — enrollments are forwarded there after the emails; unset falls back to `https://theterminal-lake.vercel.app/api/catch` |
+| `TERMINAL_INGEST_KEY` | optional | Sent as both `x-terminal-key` and `Authorization: Bearer …` headers The Terminal accepts; failures log to `console.error` and never block the confirmation |
 
 > `SMTP_USER` and `SCHOOL_EMAIL` are **not** the same setting. `SMTP_USER`
 > *sends*; `SCHOOL_EMAIL` *receives*. Keeping both on

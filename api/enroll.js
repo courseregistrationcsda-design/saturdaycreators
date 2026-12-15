@@ -14,6 +14,7 @@
 const { isValidEmail, clean, getConfig, sendMail, deliverabilityReport } = require('../lib/email');
 const { schoolNotification, studentConfirmation } = require('../lib/templates');
 const Quote = require('../lib/quote');
+const PROGRAM = require('../data/program');
 
 const AGE_BRACKETS = ['Juniors (8–11 yrs old)', 'Teens (12 and up)'];
 const VALID_GRADES = ['Grade 4', 'Grade 5', 'Grade 6', 'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10'];
@@ -72,45 +73,39 @@ function nowManila() {
 }
 
 /**
- * Forward the enrollment to The Terminal — POST TERMINAL_CATCH_URL with
- * TERMINAL_INGEST_KEY in the `x-terminal-key` header, the auth format
- * `/api/catch` expects (see The-Terminal/app/api/catch/route.ts).
+ * Forward the enrollment to The Terminal — POST TERMINAL_CATCH_URL
+ * (fallback: the shared catcher) with TERMINAL_INGEST_KEY in BOTH the
+ * `x-terminal-key` header and an `Authorization: Bearer` token, so
+ * whichever one `/api/catch` checks succeeds (see
+ * The-Terminal/app/api/catch/route.ts).
+ *
+ * Body: the schema keys, the mapped standard contact fields (the parent
+ * who submitted — name/email/phone), the program under both `program` and
+ * `course`, and the full raw `payload` of every submitted form field.
  *
  * Runs right after the emails are out, awaited with a short timeout so the
  * forward (and its logs) complete before the response returns — Vercel can
  * freeze a function the moment the response is sent. Any failure — a
- * non-2xx status with its error body, or a network error — is logged to
+ * non-2xx status with its text, or a network error — is logged to
  * console.error for the Runtime Logs and then swallowed: the family's
  * confirmation must never depend on the registrar's workspace being
- * reachable. Unconfigured env vars simply skip the forward.
+ * reachable.
  */
-async function forwardToTerminal(registration, quote, siblings, testDrive) {
-  const url = process.env.TERMINAL_CATCH_URL;
-  const key = process.env.TERMINAL_INGEST_KEY;
-  if (!url || !key) return;
+async function forwardToTerminal(formFields, reference) {
+  const url = process.env.TERMINAL_CATCH_URL || 'https://theterminal-lake.vercel.app/api/catch';
+  const key = process.env.TERMINAL_INGEST_KEY || '';
+  const programLabel = `${PROGRAM.program.name} — ${PROGRAM.program.edition}`;
 
-  const payload = {
+  const submission = {
     app_source: 'saturdaycreators',
     submission_type: 'enrollment',
-    reference: registration.reference,
-    studentName: registration.studentName,
-    ageBracket: registration.ageBracket,
-    age: registration.age,
-    grade: registration.grade,
-    parentName: registration.parentName,
-    parentPhone: registration.parentPhone,
-    parentEmail: registration.parentEmail,
-    studentEmail: registration.studentEmail,
-    notes: registration.notes,
-    siblingName: registration.siblingName,
-    siblingGrade: registration.siblingGrade,
-    legacy: registration.legacy,
-    planId: registration.planId,
-    paymentPlanId: registration.paymentPlanId,
-    siblings,
-    testDrive,
-    total: quote.total,
-    submittedAt: registration.submittedAt
+    full_name: clean(formFields.parentName, 100),
+    name: clean(formFields.parentName, 100),
+    email: clean(formFields.parentEmail, 254),
+    phone: clean(formFields.parentPhone, 30),
+    program: programLabel,
+    course: programLabel,
+    payload: formFields
   };
 
   const controller = new AbortController();
@@ -120,29 +115,30 @@ async function forwardToTerminal(registration, quote, siblings, testDrive) {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'x-terminal-key': key
+        'x-terminal-key': key,
+        Authorization: `Bearer ${key}`
       },
-      body: JSON.stringify(payload),
+      body: JSON.stringify(submission),
       signal: controller.signal
     });
 
     if (!response.ok) {
-      const errorBody = await response.text().catch(() => '');
+      const text = await response.text().catch(() => '');
       console.error('[enroll] terminal forward failed', {
-        reference: registration.reference,
+        reference,
         status: response.status,
-        body: errorBody.slice(0, 2000)
+        text: text.slice(0, 2000)
       });
       return;
     }
 
     console.log('[enroll] terminal forward ok', {
-      reference: registration.reference,
+      reference,
       status: response.status
     });
   } catch (error) {
     console.error('[enroll] terminal forward error', {
-      reference: registration.reference,
+      reference,
       error: (error && error.message) || String(error)
     });
   } finally {
@@ -325,8 +321,8 @@ module.exports = async function handler(req, res) {
 
   /* The registrar's workspace gets the same enrollment as JSON — alongside
      the emails, right after the enrollment is processed, and never able to
-     break the flow above. */
-  await forwardToTerminal(registration, quote, siblings, testDrive);
+     break the flow above. `body` is the raw form submission, verbatim. */
+  await forwardToTerminal(body, registration.reference);
 
   /* The family's copy is what the browser's wording is about, so the browser
      tells the truth about that one. Judging it by the school's copy was wrong:

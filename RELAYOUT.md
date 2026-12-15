@@ -699,7 +699,7 @@ right at ≥768 — prompt2's 62/38 sticky rejected).
 
 ### Verification
 
-**352/352 × 30 sections.** Browser matrix **18 sizes ALL PASS** (320×568, 360×640,
+**354/354 × 30 sections.** Browser matrix **18 sizes ALL PASS** (320×568, 360×640,
 390×844, 375×667, 414×896, 360×780, 640×360, 844×390, 768×1024, 820×1180,
 834×1112, 768×600, 1024×768, 1280×800, 1440×900, **720×450 = 200% zoom**,
 700×320, 900×500) — zero page scroll, CTA above the fold, art floors (≥20 with

@@ -1687,10 +1687,12 @@ async function runResponseChecks() {
         },
         json(b) {
           this.body = b;
+          restore();
           resolve(b);
           return this;
         },
         end() {
+          restore();
           resolve({ ok: false });
         }
       };
@@ -1713,15 +1715,23 @@ async function runResponseChecks() {
           terms: ['creative-writing', 'illustration']
         }
       };
-      /* Silence the handler's logging inside the suite. */
+      /* Silence the handler's logging for exactly this run: restore the
+         moment its last act (res.json / end) lands. A `.finally` here
+         raced the next simulation and un-silenced it mid-flight, leaking
+         handler logs (and, since R35's Terminal forward, its fetch
+         errors) into the suite output. */
       const log = console.log;
       const warn = console.warn;
       const err = console.error;
-      console.log = console.warn = console.error = () => {};
-      Promise.resolve(handler(req, res)).finally(() => {
+      const restore = () => {
         console.log = log;
         console.warn = warn;
         console.error = err;
+      };
+      console.log = console.warn = console.error = () => {};
+      Promise.resolve(handler(req, res)).catch(() => {
+        restore();
+        resolve({ ok: false });
       });
     });
 

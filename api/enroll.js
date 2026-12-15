@@ -14,7 +14,6 @@
 const { isValidEmail, clean, getConfig, sendMail, deliverabilityReport } = require('../lib/email');
 const { schoolNotification, studentConfirmation } = require('../lib/templates');
 const Quote = require('../lib/quote');
-const PROGRAM = require('../data/program');
 
 const AGE_BRACKETS = ['Juniors (8–11 yrs old)', 'Teens (12 and up)'];
 const VALID_GRADES = ['Grade 4', 'Grade 5', 'Grade 6', 'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10'];
@@ -79,14 +78,20 @@ function nowManila() {
  * whichever one `/api/catch` checks succeeds (see
  * The-Terminal/app/api/catch/route.ts).
  *
- * Body: the schema keys, the mapped standard contact fields (the parent
- * who submitted — name/email/phone), the program under both `program` and
- * `course`, and the full raw `payload` of every submitted form field.
+ * Columns verified against The-Terminal first — README ("id, app_id,
+ * is_read, status, created_at, registrar_notes … raw_payload plus any
+ * submission-specific fields"), app/page.tsx (rows filter on `app_id`,
+ * the drawer renders `raw_payload`) and the catch route (reads
+ * `payload.email` for its auto-reply) — so the flat keys are only:
+ * `app_id`, `full_name`, `email`, `phone`, `message`. Everything else
+ * (the full raw form dump, submission_type, the BCR reference) rides
+ * inside the `raw_payload` JSONB, which accepts any shape and therefore
+ * cannot 400 the insert on an unknown column.
  *
  * Runs right after the emails are out, awaited with a short timeout so the
  * forward (and its logs) complete before the response returns — Vercel can
  * freeze a function the moment the response is sent. Any failure — a
- * non-2xx status with its text, or a network error — is logged to
+ * non-2xx status with its `res.text()`, or a network error — is logged to
  * console.error for the Runtime Logs and then swallowed: the family's
  * confirmation must never depend on the registrar's workspace being
  * reachable.
@@ -94,18 +99,22 @@ function nowManila() {
 async function forwardToTerminal(formFields, reference) {
   const url = process.env.TERMINAL_CATCH_URL || 'https://theterminal-lake.vercel.app/api/catch';
   const key = process.env.TERMINAL_INGEST_KEY || '';
-  const programLabel = `${PROGRAM.program.name} — ${PROGRAM.program.edition}`;
+  const student = clean(formFields.studentName, 100) || 'student';
 
   const submission = {
-    app_source: 'saturdaycreators',
-    submission_type: 'enrollment',
+    app_id: 'saturdaycreators',
     full_name: clean(formFields.parentName, 100),
-    name: clean(formFields.parentName, 100),
     email: clean(formFields.parentEmail, 254),
     phone: clean(formFields.parentPhone, 30),
-    program: programLabel,
-    course: programLabel,
-    payload: formFields
+    message: formFields.notes
+      ? `Enrollment request — ${student} · ${clean(formFields.notes, 400)}`
+      : `Enrollment request — ${student}`,
+    raw_payload: {
+      ...formFields,
+      app_source: 'saturdaycreators',
+      submission_type: 'enrollment',
+      reference
+    }
   };
 
   const controller = new AbortController();

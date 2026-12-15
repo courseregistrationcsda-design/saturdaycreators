@@ -71,6 +71,85 @@ function nowManila() {
   });
 }
 
+/**
+ * Forward the enrollment to The Terminal — POST TERMINAL_CATCH_URL with
+ * TERMINAL_INGEST_KEY in the `x-terminal-key` header, the auth format
+ * `/api/catch` expects (see The-Terminal/app/api/catch/route.ts).
+ *
+ * Runs right after the emails are out, awaited with a short timeout so the
+ * forward (and its logs) complete before the response returns — Vercel can
+ * freeze a function the moment the response is sent. Any failure — a
+ * non-2xx status with its error body, or a network error — is logged to
+ * console.error for the Runtime Logs and then swallowed: the family's
+ * confirmation must never depend on the registrar's workspace being
+ * reachable. Unconfigured env vars simply skip the forward.
+ */
+async function forwardToTerminal(registration, quote, siblings, testDrive) {
+  const url = process.env.TERMINAL_CATCH_URL;
+  const key = process.env.TERMINAL_INGEST_KEY;
+  if (!url || !key) return;
+
+  const payload = {
+    app_source: 'saturdaycreators',
+    submission_type: 'enrollment',
+    reference: registration.reference,
+    studentName: registration.studentName,
+    ageBracket: registration.ageBracket,
+    age: registration.age,
+    grade: registration.grade,
+    parentName: registration.parentName,
+    parentPhone: registration.parentPhone,
+    parentEmail: registration.parentEmail,
+    studentEmail: registration.studentEmail,
+    notes: registration.notes,
+    siblingName: registration.siblingName,
+    siblingGrade: registration.siblingGrade,
+    legacy: registration.legacy,
+    planId: registration.planId,
+    paymentPlanId: registration.paymentPlanId,
+    siblings,
+    testDrive,
+    total: quote.total,
+    submittedAt: registration.submittedAt
+  };
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5000);
+  try {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-terminal-key': key
+      },
+      body: JSON.stringify(payload),
+      signal: controller.signal
+    });
+
+    if (!response.ok) {
+      const errorBody = await response.text().catch(() => '');
+      console.error('[enroll] terminal forward failed', {
+        reference: registration.reference,
+        status: response.status,
+        body: errorBody.slice(0, 2000)
+      });
+      return;
+    }
+
+    console.log('[enroll] terminal forward ok', {
+      reference: registration.reference,
+      status: response.status
+    });
+  } catch (error) {
+    console.error('[enroll] terminal forward error', {
+      reference: registration.reference,
+      error: (error && error.message) || String(error)
+    });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 module.exports = async function handler(req, res) {
   const config = getConfig();
 
@@ -243,6 +322,11 @@ module.exports = async function handler(req, res) {
     adminsCopied: config.adminEmails.length,
     dryRun: config.dryRun
   });
+
+  /* The registrar's workspace gets the same enrollment as JSON — alongside
+     the emails, right after the enrollment is processed, and never able to
+     break the flow above. */
+  await forwardToTerminal(registration, quote, siblings, testDrive);
 
   /* The family's copy is what the browser's wording is about, so the browser
      tells the truth about that one. Judging it by the school's copy was wrong:

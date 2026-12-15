@@ -268,6 +268,8 @@ deploys — always redeploy after changing one.**
 | `EMAIL_PROVIDER` | optional | `smtp` (default) or `resend` |
 | `EMAIL_DRY_RUN` | local | `true` prints mail instead of sending |
 | `MAIL_FROM_NAME` | optional | Defaults to `Cordillera School of Digital Arts` |
+| `TERMINAL_CATCH_URL` | optional | Full URL of The Terminal's `POST /api/catch` — enrollments are forwarded there after the emails; unset skips the forward |
+| `TERMINAL_INGEST_KEY` | optional | Sent as the `x-terminal-key` header The Terminal requires; failures log to `console.error` and never block the confirmation |
 
 > `SMTP_USER` and `SCHOOL_EMAIL` are **not** the same setting. `SMTP_USER`
 > *sends*; `SCHOOL_EMAIL` *receives*. Keeping both on

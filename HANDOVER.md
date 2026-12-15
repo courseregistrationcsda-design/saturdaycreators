@@ -268,8 +268,8 @@ deploys — always redeploy after changing one.**
 | `EMAIL_PROVIDER` | optional | `smtp` (default) or `resend` |
 | `EMAIL_DRY_RUN` | local | `true` prints mail instead of sending |
 | `MAIL_FROM_NAME` | optional | Defaults to `Cordillera School of Digital Arts` |
-| `TERMINAL_CATCH_URL` | optional | Full URL of The Terminal's `POST /api/catch`; the forward runs right after the emails whenever `TERMINAL_INGEST_KEY` is set, falling back to `https://theterminal-lake.vercel.app/api/catch` when this is unset. With no key, the forward is skipped and enrollment runs exactly as before |
-| `TERMINAL_INGEST_KEY` | optional | Sent as the `x-terminal-key` header; a non-2xx response logs status + body via `console.error('[enroll] terminal forward failed', …)` for Vercel Runtime Logs, and any failure (5 s cap) never blocks the confirmation |
+| `TERMINAL_CATCH_URL` | optional | Full URL of The Terminal's `POST /api/catch`; falls back to `https://theterminal-lake.vercel.app/api/catch`. The forward runs after the emails on **production deployments only** (`VERCEL_ENV=production`) with **no secret** — The Terminal authenticates via `app_id` + `source_email` |
+| `TERMINAL_INGEST_KEY` | unused here | **Not read or sent by this app anymore** (kept only as The-Terminal's legacy key for other partners). Failures still log `console.error('[enroll] terminal forward failed', status, body)` and never block the confirmation (5 s cap) |
 
 > `SMTP_USER` and `SCHOOL_EMAIL` are **not** the same setting. `SMTP_USER`
 > *sends*; `SCHOOL_EMAIL` *receives*. Keeping both on

@@ -245,28 +245,31 @@ module.exports = async function handler(req, res) {
   });
 
   // ── Forward to The Terminal ───────────────────────────────────────────
-  if (process.env.TERMINAL_CATCH_URL && process.env.TERMINAL_INGEST_KEY) {
+  if (process.env.TERMINAL_INGEST_KEY) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 5000);
     try {
-      const terminalRes = await fetch(process.env.TERMINAL_CATCH_URL, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-terminal-key': process.env.TERMINAL_INGEST_KEY
-        },
-        body: JSON.stringify({
-          reference_id: registration.reference,
-          app_source: 'saturdaycreators',
-          submission_type: 'enrollment',
-          client_name: `${registration.parentName} (Student: ${registration.studentName})`,
-          client_email: registration.parentEmail,
-          client_phone: registration.parentPhone,
-          registrar_notes: registration.notes || null,
-          raw_payload: registration
-        }),
-        signal: controller.signal
-      });
+      const terminalRes = await fetch(
+        process.env.TERMINAL_CATCH_URL || 'https://theterminal-lake.vercel.app/api/catch',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-terminal-key': process.env.TERMINAL_INGEST_KEY
+          },
+          body: JSON.stringify({
+            reference_id: registration.reference,
+            app_source: 'saturdaycreators',
+            submission_type: 'enrollment',
+            client_name: `${registration.parentName} (Student: ${registration.studentName})`,
+            client_email: registration.parentEmail,
+            client_phone: registration.parentPhone,
+            registrar_notes: registration.notes || null,
+            raw_payload: registration
+          }),
+          signal: controller.signal
+        }
+      );
 
       if (!terminalRes.ok) {
         const errBody = await terminalRes.text();

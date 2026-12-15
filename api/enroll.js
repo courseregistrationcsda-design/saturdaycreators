@@ -14,6 +14,7 @@
 const { isValidEmail, clean, getConfig, sendMail, deliverabilityReport } = require('../lib/email');
 const { schoolNotification, studentConfirmation } = require('../lib/templates');
 const Quote = require('../lib/quote');
+const PROGRAM = require('../data/program');
 
 const AGE_BRACKETS = ['Juniors (8–11 yrs old)', 'Teens (12 and up)'];
 const VALID_GRADES = ['Grade 4', 'Grade 5', 'Grade 6', 'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10'];
@@ -245,7 +246,12 @@ module.exports = async function handler(req, res) {
   });
 
   // ── Forward to The Terminal ───────────────────────────────────────────
-  if (process.env.TERMINAL_INGEST_KEY) {
+  /* No secret travels with this request: The Terminal authenticates the
+     source via `app_id` + `source_email` (APPROVED_SOURCE_EMAILS). Only
+     production deployments forward — the local verification suite must
+     never create real Terminal rows. A slow or broken receiver costs at
+     most the 5 s abort below and can never delay the confirmation. */
+  if (process.env.VERCEL_ENV === 'production') {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 5000);
     try {
@@ -253,19 +259,22 @@ module.exports = async function handler(req, res) {
         process.env.TERMINAL_CATCH_URL || 'https://theterminal-lake.vercel.app/api/catch',
         {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-terminal-key': process.env.TERMINAL_INGEST_KEY
-          },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            reference_id: registration.reference,
-            app_source: 'saturdaycreators',
-            submission_type: 'enrollment',
-            client_name: `${registration.parentName} (Student: ${registration.studentName})`,
-            client_email: registration.parentEmail,
-            client_phone: registration.parentPhone,
-            registrar_notes: registration.notes || null,
-            raw_payload: registration
+            app_id: 'saturdaycreators',
+            source_email: 'courseregistration.csda@gmail.com',
+            full_name: registration.parentName,
+            email: registration.parentEmail,
+            phone: registration.parentPhone,
+            program: `${PROGRAM.program.name} — ${PROGRAM.program.edition}`,
+            message: registration.notes
+              ? `Enrollment request — ${registration.studentName} · ${registration.notes}`
+              : `Enrollment request — ${registration.studentName}`,
+            ...body,
+            reference: registration.reference,
+            quote: registration.quote,
+            submittedAt: registration.submittedAt,
+            submission_type: 'enrollment'
           }),
           signal: controller.signal
         }

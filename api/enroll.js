@@ -71,93 +71,6 @@ function nowManila() {
   });
 }
 
-/**
- * Forward the enrollment to The Terminal — POST TERMINAL_CATCH_URL
- * (fallback: the shared catcher) with TERMINAL_INGEST_KEY in BOTH the
- * `x-terminal-key` header and an `Authorization: Bearer` token, so
- * whichever one `/api/catch` checks succeeds (see
- * The-Terminal/app/api/catch/route.ts).
- *
- * Columns verified against The-Terminal first — README ("id, app_id,
- * is_read, status, created_at, registrar_notes … raw_payload plus any
- * submission-specific fields"), app/page.tsx (rows filter on `app_id`,
- * the drawer renders `raw_payload`) and the catch route (reads
- * `payload.email` for its auto-reply) — so the flat keys are only:
- * `app_id`, `full_name`, `email`, `phone`, `message`. Everything else
- * — every submitted form field, submission_type, and the registration
- * extras (BCR reference, server-computed quote, submittedAt) — rides
- * inside the `raw_payload` JSONB, which accepts any shape and therefore
- * cannot 400 the insert on an unknown column.
- *
- * Runs right after the emails are out, awaited with a short timeout so the
- * forward (and its logs) complete before the response returns — Vercel can
- * freeze a function the moment the response is sent. Any failure — a
- * non-2xx status with its `res.text()`, or a network error — is logged to
- * console.error for the Runtime Logs and then swallowed: the family's
- * confirmation must never depend on the registrar's workspace being
- * reachable.
- */
-async function forwardToTerminal(formFields, registration) {
-  const url = process.env.TERMINAL_CATCH_URL || 'https://theterminal-lake.vercel.app/api/catch';
-  const key = process.env.TERMINAL_INGEST_KEY || '';
-  const student = clean(formFields.studentName, 100) || 'student';
-
-  const submission = {
-    app_id: 'saturdaycreators',
-    full_name: clean(formFields.parentName, 100),
-    email: clean(formFields.parentEmail, 254),
-    phone: clean(formFields.parentPhone, 30),
-    message: formFields.notes
-      ? `Enrollment request — ${student} · ${clean(formFields.notes, 400)}`
-      : `Enrollment request — ${student}`,
-    raw_payload: {
-      ...formFields,
-      app_source: 'saturdaycreators',
-      submission_type: 'enrollment',
-      reference: registration.reference,
-      quote: registration.quote,
-      submittedAt: registration.submittedAt
-    }
-  };
-
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 5000);
-  try {
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-terminal-key': key,
-        Authorization: `Bearer ${key}`
-      },
-      body: JSON.stringify(submission),
-      signal: controller.signal
-    });
-
-    if (!response.ok) {
-      const text = await response.text().catch(() => '');
-      console.error('[enroll] terminal forward failed', {
-        reference: registration.reference,
-        status: response.status,
-        text: text.slice(0, 2000)
-      });
-      return;
-    }
-
-    console.log('[enroll] terminal forward ok', {
-      reference: registration.reference,
-      status: response.status
-    });
-  } catch (error) {
-    console.error('[enroll] terminal forward error', {
-      reference: registration.reference,
-      error: (error && error.message) || String(error)
-    });
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
 module.exports = async function handler(req, res) {
   const config = getConfig();
 
@@ -331,10 +244,42 @@ module.exports = async function handler(req, res) {
     dryRun: config.dryRun
   });
 
-  /* The registrar's workspace gets the same enrollment as JSON — alongside
-     the emails, right after the enrollment is processed, and never able to
-     break the flow above. `body` is the raw form submission, verbatim. */
-  await forwardToTerminal(body, registration);
+  // ── Forward to The Terminal ───────────────────────────────────────────
+  if (process.env.TERMINAL_CATCH_URL && process.env.TERMINAL_INGEST_KEY) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    try {
+      const terminalRes = await fetch(process.env.TERMINAL_CATCH_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-terminal-key': process.env.TERMINAL_INGEST_KEY
+        },
+        body: JSON.stringify({
+          reference_id: registration.reference,
+          app_source: 'saturdaycreators',
+          submission_type: 'enrollment',
+          client_name: `${registration.parentName} (Student: ${registration.studentName})`,
+          client_email: registration.parentEmail,
+          client_phone: registration.parentPhone,
+          registrar_notes: registration.notes || null,
+          raw_payload: registration
+        }),
+        signal: controller.signal
+      });
+
+      if (!terminalRes.ok) {
+        const errBody = await terminalRes.text();
+        console.error('[enroll] terminal forward failed', terminalRes.status, errBody);
+      } else {
+        console.log('[enroll] forwarded to terminal', registration.reference);
+      }
+    } catch (err) {
+      console.error('[enroll] terminal forward error', err && err.message ? err.message : err);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
 
   /* The family's copy is what the browser's wording is about, so the browser
      tells the truth about that one. Judging it by the school's copy was wrong:

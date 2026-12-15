@@ -1344,15 +1344,15 @@ section('25. Focus rings are drawn inside the containers that clip');
   );
 }
 
-section('26. The wide layout: a fluid frame, a left rail, reflowed content');
+section('26. The wide layout: full-bleed frame, top navigation, tablet & desktop grids');
 
 {
-  /* The relayout (≥700px) ships as a handful of media blocks. Collect
-     every block whose prelude matches a query exactly, so these
-     assertions test the rules that actually ship — not a comment. */
+  /* The relayout ships as a handful of media blocks. Collect every block
+     whose prelude matches a query exactly, so these assertions test the
+     rules that actually ship — not a comment. */
   const blocks = (query) => {
     const out = [];
-    const re = /@media([^{]*)\{/g;
+    const re = /@media([^\{]*)\{/g;
     let m;
     while ((m = re.exec(cssSrc))) {
       let depth = 1;
@@ -1390,56 +1390,51 @@ section('26. The wide layout: a fluid frame, a left rail, reflowed content');
     (() => { const s = rule(wide, '\\.app-shell'); return !!s && /padding:\s*0/.test(s) && /background:\s*var\(--paper\)/.test(s); })());
   ok('The card caption stays hidden — no fixed note floating over the full-bleed app',
     !/\.shell-note\s*\{\s*display:\s*block/.test(wide));
-  ok('The rail width is a token on .phone, not a magic number sprinkled around',
-    !!frame && /--rail\s*:\s*\d+px/.test(frame));
 
-  /* The rail: the bottom bar, turned on its side — LANDSCAPE only. The
-     width-only gate must never draw it, or a portrait tablet gets the
-     rail the brief sends to the bottom bar. */
-  const land = blocks('(min-width: 700px) and (orientation: landscape)');
-  ok('The landscape gate exists — the rail is wide-landscape, never width-only',
-    land.length > 0);
-  ok('The rail never leaks into portrait — no tabbar rules and no grid frame in the width-only gate',
-    !/\.tabbar\s*\{/.test(wide) && !phoneRules.some((r) => /display:\s*grid/.test(r)));
-
-  const tabbar = rule(land, '\\.tabbar');
-  ok('The tab bar turns vertical — one column, five rows',
-    !!tabbar && /grid-template-columns:\s*1fr/.test(tabbar) && /grid-template-rows:\s*repeat\(5/.test(tabbar));
-  ok('The rail draws its border on the right and drops the top one',
-    !!tabbar && /border-right:/.test(tabbar) && /border-top:\s*0/.test(tabbar));
-  ok('The rail spans both grid rows — full height, not pinned under the app bar',
-    !!tabbar && /grid-row:\s*1\s*\/\s*3/.test(tabbar));
-  ok('The rail drops the bottom-bar height and the safe-area padding',
-    !!tabbar && /height:\s*auto/.test(tabbar) && !/env\(safe-area-inset-bottom\)/.test(tabbar));
-  const cta = rule(land, '\\.tab--cta');
-  ok('The raised Enroll circle becomes a filled tile on the button itself',
-    !!cta && /background:\s*var\(--berry\)/.test(cta) && /border-radius:\s*13px/.test(cta));
-  ok('The raised circle is removed in the rail, so its fill is the button’s own',
-    /tab--cta::before\s*\{\s*content:\s*none/.test(land)
-  );
-  const ctaLabel = rule(land, '\\.tab--cta span');
-  ok('The Enroll label sits on that tile in white',
-    !!ctaLabel && /color:\s*#fff/.test(ctaLabel));
-
-  /* Overlays re-anchor past the rail — §8's width-from-height class. */
-  const stack = rule(land, '\\.stack');
-  ok('The pushed stack opens past the rail',
-    !!stack && /left:\s*var\(--rail\)/.test(stack));
-  const toast = rule(land, '\\.toast');
-  ok('The toast re-centres over the content column, not the whole frame',
-    !!toast && /--rail/.test(toast));
+  /* Navigation (R34): bottom bar ≤768, ONE sticky top bar >768, no rail. */
+  const top = blocks('(min-width: 768px)');
+  ok('The top-navigation gate exists at 768px — width-only, no orientation (R35)', top.length > 0);
+  const topPhone = rule(top, '\\.phone');
+  ok('At >768 the frame becomes a two-cell grid — brand | nav on one row',
+    !!topPhone && /display:\s*grid/.test(topPhone) &&
+    /grid-template-columns:\s*auto minmax\(0, 1fr\)/.test(topPhone) &&
+    /grid-template-rows:\s*var\(--bar\)/.test(topPhone));
+  const topTab = rule(top, '\\.tabbar');
+  ok('The five tabs move into that top row — the same element, never a second bar',
+    !!topTab && /grid-column:\s*2/.test(topTab) && /grid-row:\s*1/.test(topTab));
+  ok('The top bar is sticky, z50 and bar-height, and drops the bottom safe-area',
+    !!topTab && /position:\s*sticky/.test(topTab) && /top:\s*0/.test(topTab) &&
+    /z-index:\s*50/.test(topTab) && /height:\s*var\(--bar\)/.test(topTab) &&
+    !/env\(safe-area-inset-bottom\)/.test(topTab));
+  ok('The viewport spans both cells below the bar',
+    /\.viewport\s*\{[^}]*grid-column:\s*1\s*\/\s*3[^}]*grid-row:\s*2/.test(top));
+  ok('The Enroll tile is flat in both bars — berry tile, no raised circle, white label',
+    /tab--cta\s*\{[^}]*background:\s*var\(--berry\)/.test(cssSrc) &&
+    !/tab--cta::before/.test(cssSrc) &&
+    /tab--cta span\s*\{[^}]*color:\s*#fff/.test(cssSrc));
+  ok('The bottom bar keeps its base below the gate — 60px + safe area, the only bar ≤767 (R35)',
+    /\.tabbar\s*\{[^}]*height:\s*calc\(var\(--tabs\) \+ env\(safe-area-inset-bottom\)\)/.test(cssSrc));
+  ok('No rail anywhere — the landscape rail gate and its var(--rail) grid are gone',
+    !/@media \(min-width: 700px\) and \(orientation: landscape\)/.test(cssSrc) &&
+    !/grid-template-columns:\s*var\(--rail\)/.test(cssSrc) &&
+    !/left:\s*var\(--rail\)/.test(cssSrc));
 
   /* Measure and the button's note. */
   const measure = /screen-lede[^{]*\{([^}]*)\}/.exec(wide);
   ok('Prose is capped at the wide gate (640px ≈ 75 characters)',
     !!measure && /max-width:\s*640px/.test(measure[1]));
   const note = rule(wide, '\\.cta-note');
-  ok('The CTA note takes the button’s measure so it stays under the button',
+  ok('The CTA note takes the button\u2019s measure so it stays under the button',
     !!note && /max-width:\s*460px/.test(note));
 
-  /* Reflows. */
-  ok('Term cards reflow to two columns — never auto-fit, four cards orphan in a three-up',
-    /\.term-grid\s*\{[^}]*repeat\(2/.test(wide));
+  /* Containers and reflows. */
+  const tablet = blocks('(min-width: 768px)');
+  ok('The tablet container — 960 cap, centred, 24px sides',
+    /\.pad\s*\{[^}]*max-width:\s*960px[^}]*margin-inline:\s*auto[^}]*padding-inline:\s*24px/.test(tablet));
+  ok('Term cards go 2\u00d72 at \u2265768 — exactly two columns, never auto-fit',
+    /\.term-grid\s*\{[^}]*repeat\(2/.test(tablet));
+  ok('Bundles go 2-up at \u2265768 with a 24px gutter',
+    /\.bundle-list\s*\{[^}]*repeat\(2, minmax\(0, 1fr\)\)[^}]*gap:\s*24px/.test(tablet));
   ok('The eight sessions reflow to two columns',
     /\.sessions\s*\{[^}]*repeat\(2/.test(wide));
   const heroRules = [...wide.matchAll(/\.hero__art\s*\{([^}]*)\}/g)].map((m) => m[1]);
@@ -1448,38 +1443,54 @@ section('26. The wide layout: a fluid frame, a left rail, reflowed content');
     heroRules.length ? `${heroRules.length} rule(s) in the gate` : 'no rule in the gate'
   );
 
-  /* The other gates. */
+  /* The enrollment workspace. */
   const wizard = blocks('(min-width: 900px)');
-  ok('At ≥900px the wizard splits into copy | form',
-    /\.wizard\s*\{[^}]*display:\s*grid/.test(wizard) && /grid-template-columns:\s*minmax\(260px/.test(wizard));
-  const foot = rule(wizard, '\\.wizard__foot');
-  ok('The running total spans both panes under the split',
-    !!foot && /grid-column:\s*1\s*\/\s*3/.test(foot));
+  ok('At \u2265900px the wizard splits 62/38 \u2014 form left, summary right',
+    /\.wizard\s*\{[^}]*display:\s*grid[^}]*grid-template-columns:\s*62fr 38fr/.test(wizard) &&
+    /gap:\s*32px/.test(wizard));
+  ok('The foot dissolves so the total can park in the right column',
+    /\.wizard__foot\s*\{\s*display:\s*contents/.test(wizard));
+  const total = rule(wizard, '\\.total-bar');
+  ok('The total becomes a sticky summary card at top: 84px',
+    !!total && /position:\s*sticky/.test(total) && /top:\s*84px/.test(total) &&
+    /grid-column:\s*2/.test(total));
+  ok('No full-width bottom total bar survives at \u2265900',
+    !/grid-column:\s*1\s*\/\s*3/.test(wizard));
+  ok('The reassurance badge ships hidden and appears only in the \u2265900 summary',
+    /\.total-bar__reassure\s*\{\s*display:\s*none/.test(cssSrc) &&
+    /\.total-bar__reassure\s*\{[^}]*display:\s*block/.test(wizard));
   const facts = blocks('(min-width: 1000px)');
-  ok('The four facts go 4-up only at ≥1000px, where each cell beats the phone’s 2×2 (~213px once the shell stops padding)',
+  ok('The four facts go 4-up only at \u22651000px, where each cell beats the phone\u2019s 2\u00d72 (~213px once the shell stops padding)',
     /\.stat-grid\s*\{[^}]*repeat\(4/.test(facts));
 
-  /* R29: the wide column gets used — four-ups and a measure for rows. */
-  const desk = blocks('(min-width: 1400px)');
-  ok('The desktop gate exists at ≥1400px — where content first passes 1252px',
-    desk.length > 0);
-  ok('Term cards go four-up on desktop — ~301px per card, exactly four cells',
+  /* The desktop gate. */
+  const desk = blocks('(min-width: 1024px)');
+  ok('The desktop container — 1140 cap, 32px sides',
+    /\.pad\s*\{[^}]*max-width:\s*1140px[^}]*padding-inline:\s*32px/.test(desk));
+  ok('Term cards go four-up at \u22651024 \u2014 the tablet 2\u00d72 gives way',
     /\.term-grid\s*\{[^}]*repeat\(4/.test(desk));
-  ok('The eight sessions go four-up with them — two rows of four',
-    /\.sessions\s*\{[^}]*repeat\(4/.test(desk));
+  ok('The term detail reads as a 600px column on desktop',
+    /\.stack \.pad\s*\{\s*max-width:\s*600px/.test(desk));
+  ok('No horizontal scrollbar can exist \u2014 clip on html and body',
+    /html\s*\{[^}]*overflow-x:\s*clip/.test(cssSrc) &&
+    /body\s*\{[^}]*overflow-x:\s*clip/.test(cssSrc));
+
+  const desk1400 = blocks('(min-width: 1400px)');
+  ok('The desktop gate exists at \u22651400px \u2014 where the price rows take a measure',
+    desk1400.length > 0);
   ok('Price rows take a 1100px measure instead of stretching across the column',
-    /\.plans,\s*\.bundle-list\s*\{\s*max-width:\s*1100px/.test(desk));
+    /\.plans,\s*\.bundle-list\s*\{\s*max-width:\s*1100px/.test(desk1400));
 
   /* Paper. */
   const printPhone = rule(blocks('print'), '\\.phone');
-  ok('Print neutralises the rail grid back to a plain column',
+  ok('Print renders the frame as a plain column',
     !!printPhone && /display:\s*block/.test(printPhone));
 
-  /* The calibration the rail rule depends on. */
-  ok('The stack still starts from inset:0 — the rail rule narrows it deliberately',
+  /* The calibration the overlays depend on. */
+  ok('The stack still starts from inset:0 — overlays are frame-anchored again',
     /\.stack\s*\{\s*position:\s*absolute;\s*inset:\s*0;/s.test(cssSrc));
-  ok('The tablist declares its orientation from the same gate the CSS uses — wide AND landscape',
-    /matchMedia\('\(min-width: 700px\) and \(orientation: landscape\)'\)/.test(jsSrc) && /aria-orientation/.test(jsSrc));
+  ok('The tablist no longer flips orientation \u2014 the rail it announced is gone',
+    !/matchMedia\('\(min-width: 700px\) and \(orientation: landscape\)'\)/.test(jsSrc));
 }
 
 /* ── The landing page, per the R31 brief ───────────────────────────────── */
@@ -1504,9 +1515,9 @@ section('27. The landing page: header, home content, portrait');
     !/id="inquiryHome"/.test(htmlSrc) && /id="contactWho"/.test(htmlSrc));
 
   /* The new second door. */
-  ok('Under the Reserve button: an Explore button straight to the Terms screen',
-    /id="exploreTerms"[^>]*data-screen-go="terms"/.test(htmlSrc) &&
-    /Explore CSDA's 2027 Saturday Creator's Term Classes/.test(htmlSrc));
+  ok('Under the Reserve button: a text link straight to the Terms screen (R35)',
+    /class="text-link"[^>]*id="exploreTerms"[^>]*data-screen-go="terms"/.test(htmlSrc) &&
+    /Explore the 4 terms/.test(htmlSrc));
 
   /* Art-to-title distance. */
   const intro = /\.hero__intro\s*\{([^}]*)\}/.exec(cssSrc);
@@ -1539,13 +1550,76 @@ ok('No absence route on the server',
 ok('No absence template is exported', !require('../lib/templates.js').absenceSlip);
 ok('The landing wraps its two CTAs in the pair',
   /class="cta-pair"[\s\S]*?class="cta-pair__lead"[\s\S]*?id="exploreTerms"/.test(htmlSrc));
-ok('Landscape puts the pair side by side',
-  /@media \(orientation: landscape\)[\s\S]*?#screen-home \.cta-pair\s*\{[^}]*flex-direction:\s*row/.test(cssSrc));
-ok('The window-centred pair cancels the rail at wide landscape',
-  /min-width: 700px\) and \(orientation: landscape\)[\s\S]*?margin-left:\s*calc\(-1 \* var\(--rail\)\)/.test(cssSrc));
-ok('The landing keeps a 20px rhythm between bands',
-  /#screen-home \.pad > \* \+ \*[\s\S]{0,160}margin-top:\s*20px/.test(cssSrc));
+ok('The pair stacks in the split — no landscape row override survives',
+  !/@media \(orientation: landscape\)\s*\{\s*#screen-home \.cta-pair\s*\{[^}]*flex-direction:\s*row/.test(cssSrc) &&
+  !/margin-left:\s*calc\(-1 \* var\(--rail\)\)/.test(cssSrc));
+ok('The landing keeps a fluid rhythm between bands — 7px floor, 20px cap',
+  /#screen-home \.pad > \* \+ \*[\s\S]{0,160}margin-top:\s*clamp\(7px, 1\.15dvh, 20px\)/.test(cssSrc));
 ok('The absence route still rides in the enrollment email', /ABSENCE/.test(mailText));
+
+/* ── 29. The landing locks to the viewport; fullscreen is one gesture away
+   R33: Home is a dashboard — it fills the dvh chain and never scrolls
+   (the artwork flexes instead), landscape splits art | content, the
+   first gesture plus a floating pill toggle fullscreen, and the
+   manifest installs it as a fullscreen app. */
+section('29. The home screen is a viewport-locked dashboard with fullscreen');
+
+ok('Home clips instead of scrolling',
+  /#screen-home\s*\{[^}]*overflow:\s*hidden/.test(cssSrc));
+ok('Home lays out as a flex column inside the frame dvh chain',
+  /#screen-home\s*\{[^}]*display:\s*flex[^}]*flex-direction:\s*column/.test(cssSrc) &&
+  /\.app-shell\s*\{[^}]*min-height:\s*100dvh/.test(cssSrc));
+ok('The artwork is the shock absorber — flex:1, min-height:0, object-cover',
+  /#screen-home \.hero__art\s*\{[^}]*flex:\s*1 1 auto[^}]*min-height:\s*0[^}]*object-fit:\s*cover/.test(cssSrc));
+ok('Landscape splits copy | art (R35: text left, art right) — the art is pinned to its grid area',
+  /grid-template-areas:\s*"intro art"\s*"pad\s+art"/.test(cssSrc) &&
+  /@media \(orientation: landscape\)[\s\S]*?#screen-home \.hero__art\s*\{[^}]*grid-area:\s*art/.test(cssSrc));
+/* R35: the hero split starts at ≥768 (the tablet gets it too) — 52/48,
+   text left (headline, stats, CTA, countdown, Early Bird), art right,
+   footnote band below. */
+ok('The tablet+desktop hero splits 52/48 — text left, art right, band below (R35)',
+  /@media \(min-width: 768px\)[\s\S]*?grid-template-columns:\s*52fr 48fr/.test(cssSrc) &&
+  /grid-template-areas:[\s\S]*?"intro\s+art"[\s\S]*?"footnote\s+footnote"/.test(cssSrc));
+ok('The hero art is capped at 500px and contains instead of cropping (R35)',
+  /@media \(min-width: 768px\)[\s\S]*?#screen-home \.hero__art\s*\{[^}]*max-width:\s*500px[^}]*height:\s*auto[^}]*object-fit:\s*contain/.test(cssSrc));
+ok('At ≥1024 the pad and the closing band dissolve into the grid — no DOM moved',
+  /#screen-home > \.pad\s*\{\s*display:\s*contents/.test(cssSrc) &&
+  /#screen-home > \.home-foot\s*\{\s*display:\s*contents/.test(cssSrc));
+ok('The landing keeps its 2×2 facts at desktop — the width-gated 4-up stops at the hero',
+  /#screen-home \.stat-grid--facts\s*\{[^}]*grid-template-columns:\s*repeat\(2/.test(cssSrc));
+ok('Short viewports tighten on the dvh instead of scrolling',
+  /@media \(max-height: 480px\)/.test(cssSrc) &&
+  /#screen-home \.hero__title\s*\{[^}]*font-size:\s*clamp\(/.test(cssSrc));
+ok('The closing bands keep their home and park under the art in landscape',
+  /class="home-foot"/.test(htmlSrc) &&
+  /class="promo-card"/.test((/<div class="home-foot">[\s\S]*?<\/div>/.exec(htmlSrc) || [''])[0]) &&
+  /@media \(orientation: landscape\)[\s\S]*?#screen-home \.home-foot\s*\{[^}]*position:\s*absolute/.test(cssSrc));
+ok('The intro never shrinks — the art alone flexes, so they cannot overlap',
+  /#screen-home \.hero__intro\s*\{[^}]*flex:\s*none/.test(cssSrc) &&
+  /#screen-home \.hero__art\s*\{[^}]*flex:\s*1 1 auto/.test(cssSrc));
+ok('The floating toggle is pinned above the nav — 16px right, 84px up, z50',
+  /\.fs-toggle\s*\{[^}]*right:\s*16px[^}]*bottom:\s*84px[^}]*z-index:\s*50/.test(cssSrc));
+ok('The toggle is a semi-transparent dark pill, blurred',
+  /\.fs-toggle\s*\{[^}]*background:\s*rgba\(23, 23, 23, 0\.75\)[\s\S]*?backdrop-filter:\s*blur\(12px\)/.test(cssSrc));
+ok('The toggle markup ships with both icons and an accessible name',
+  /id="fsToggle"[^>]*aria-label="Enter fullscreen"/.test(htmlSrc) &&
+  /href="#i-max"/.test(htmlSrc) && /id="i-max"/.test(htmlSrc) && /id="i-min"/.test(htmlSrc));
+ok('The first gesture asks for fullscreen and paints the state back',
+  /requestFullscreen/.test(jsSrc) && /fullscreenchange/.test(jsSrc) &&
+  /addEventListener\('pointerdown', fsAuto/.test(jsSrc));
+{
+  const mf = fs.existsSync(path.join(ROOT, 'manifest.webmanifest'))
+    ? fs.readFileSync(path.join(ROOT, 'manifest.webmanifest'), 'utf8') : '';
+  ok('The manifest installs fullscreen with a standalone override',
+    /"display":\s*"fullscreen"/.test(mf) && /"standalone"/.test(mf));
+  ok('The page links the manifest', /rel="manifest"/.test(htmlSrc));
+  ok('The server types the manifest for the install prompt',
+    /\.webmanifest':\s*'application\/manifest\+json'/.test(
+      fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8')));
+  ok('The install icons exist at 192 and 512',
+    fs.existsSync(path.join(ROOT, 'assets', 'icons', 'icon-192.png')) &&
+    fs.existsSync(path.join(ROOT, 'assets', 'icons', 'icon-512.png')));
+}
 
 async function report() {
   const result = await sendPromise;
@@ -1613,10 +1687,12 @@ async function runResponseChecks() {
         },
         json(b) {
           this.body = b;
+          restore();
           resolve(b);
           return this;
         },
         end() {
+          restore();
           resolve({ ok: false });
         }
       };
@@ -1639,15 +1715,23 @@ async function runResponseChecks() {
           terms: ['creative-writing', 'illustration']
         }
       };
-      /* Silence the handler's logging inside the suite. */
+      /* Silence the handler's logging for exactly this run: restore the
+         moment its last act (res.json / end) lands. A `.finally` here
+         raced the next simulation and un-silenced it mid-flight, leaking
+         handler logs (and, since R35's Terminal forward, its fetch
+         errors) into the suite output. */
       const log = console.log;
       const warn = console.warn;
       const err = console.error;
-      console.log = console.warn = console.error = () => {};
-      Promise.resolve(handler(req, res)).finally(() => {
+      const restore = () => {
         console.log = log;
         console.warn = warn;
         console.error = err;
+      };
+      console.log = console.warn = console.error = () => {};
+      Promise.resolve(handler(req, res)).catch(() => {
+        restore();
+        resolve({ ok: false });
       });
     });
 
@@ -1673,6 +1757,117 @@ async function runResponseChecks() {
     .filter((k) => /lib[\\/](email|templates)\.js|api[\\/]enroll\.js/.test(k))
     .forEach((k) => delete require.cache[k]);
 }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   31. R35 — the unified contract: gates, copy, floors, a11y, draft
+   ═══════════════════════════════════════════════════════════════════════ */
+section('31. R35 — the unified contract ships: copy, floors, a11y, draft');
+
+/* Copy the contract names. */
+ok('The logo links home (#home), not out to Facebook',
+  /id="logoLink"[^>]*href="#home"/.test(htmlSrc) &&
+  !/id="logoLink"[^>]*target="_blank"/.test(htmlSrc) &&
+  !/logoLink'\)\.href = S\.facebook/.test(jsSrc) &&
+  !/on Facebook \(opens Facebook in a new tab\)/.test(htmlSrc));
+ok('The hero CTA is "Request this seat" with the one-working-day helper',
+  /Request this seat/.test(htmlSrc) &&
+  /a registrar contacts you within 1 working day/.test(htmlSrc) &&
+  /Send my enrolment request/.test(jsSrc));
+ok('The Explore door is the 4-terms text link',
+  /Explore the 4 terms/.test(htmlSrc));
+ok('The modality line stands on Home and Fees — 20 F2F seats · unlimited online · Grades 4–10',
+  (htmlSrc.match(/class="hero__modality"|class="fees-modality"/g) || []).length === 2 &&
+  /20 F2F seats \u00b7 unlimited online \u00b7 Grades 4\u201310/.test(htmlSrc));
+ok('Bring-a-friend spells the arithmetic — ₱500 + ₱650 = ₱1,150 (save ₱150)',
+  /₱500 \+ ₱650 = ₱1,150/.test(htmlSrc) && /save ₱150/.test(htmlSrc));
+ok('The age helper states the typical range without tightening the bracket',
+  /typical ages 8\u201316 for Grades 4\u201310/.test(htmlSrc) &&
+  /Age must be 6\u201319/.test(htmlSrc) &&
+  /Number\(age\.value\) >= 6 && Number\(age\.value\) <= 19/.test(jsSrc));
+ok('Payment is a preference, not a fee gate',
+  /Preferred payment option \(confirmed with registrar\)/.test(htmlSrc));
+ok('Consent carries the zero-upfront promise',
+  /Zero upfront charge here/.test(htmlSrc));
+ok('The parent-email helper asks for the address the receipt goes to',
+  /f-email-hint/.test(htmlSrc));
+ok('Terms, OFW and trust copy all stand',
+  /class="terms-note"/.test(htmlSrc) &&
+  (htmlSrc.match(/class="ofw-note"/g) || []).length === 2 &&
+  /class="trust-strip"/.test(htmlSrc));
+ok('Fees pairs up — feature card left, bundles right (R35 answer: pair)',
+  /class="fees-pair"/.test(htmlSrc) &&
+  /\.fees-pair\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) minmax\(0, 1fr\)/.test(cssSrc));
+ok('The Legacy pair is renamed and folded into the drawer',
+  /Legacy · 2 terms/.test(jsSrc) && /Legacy · full year/.test(jsSrc) &&
+  /id="planMoreOptions"/.test(htmlSrc));
+
+/* The plan default and the bar's empty state. */
+ok('No silent plan default — the bar reads "Select a plan" until one is chosen',
+  /planId: null/.test(jsSrc) &&
+  /'Select a plan'/.test(jsSrc) &&
+  /if \(step === 2\)[\s\S]*?wizard\.planId \|\| wizard\.testDrive/.test(jsSrc));
+
+/* Siblings: one field-set per child, up to four, itemised total. */
+ok('Sibling fields render one card per child — name, grade and bracket each',
+  /sib-card/.test(jsSrc) && /siblingBracket\$\{k\}|siblingBracket' \+ k|siblingBracket\${k}/.test(jsSrc) ||
+  (/sib-card/.test(jsSrc) && /siblingBracket/.test(jsSrc)));
+ok('The stepper runs to four and the payload keeps every child',
+  /Math\.min\(4, n\)/.test(jsSrc) &&
+  /\[name="siblingName"\][\s\S]*?\.join\(', '\)/.test(jsSrc));
+ok('The bar itemises the sibling arithmetic — 10% sibling rate, named children',
+  /10% sibling rate/.test(jsSrc));
+
+/* The draft. */
+ok('The wizard draft is keyed and saved on this device',
+  /csda_saturday_draft_v1/.test(jsSrc) &&
+  /localStorage\.setItem\(\s*DRAFT_KEY/.test(jsSrc) &&
+  /id="draftNote"/.test(htmlSrc));
+ok('The draft clears on reset and is never written after a submit',
+  /localStorage\.removeItem\(DRAFT_KEY\)/.test(jsSrc) &&
+  /if \(state\.submitted\) return;/.test(jsSrc));
+
+/* Accessibility wiring. */
+ok('Every invalid field flips aria-invalid, with the error wired by describedby',
+  /aria-invalid.*bad \? 'true' : 'false'|bad \? 'true' : 'false'/.test(jsSrc) &&
+  /aria-describedby/.test(jsSrc) &&
+  /role="status"/.test(htmlSrc));
+ok('The tab bar is a real tablist — role, aria-selected and aria-current follow the screen',
+  /role="tablist"/.test(htmlSrc) &&
+  /aria-selected/.test(jsSrc) &&
+  /document\.body\.dataset\.screen = screen/.test(jsSrc) &&
+  /aria-current/.test(jsSrc));
+ok('All six screens are tabpanels', (htmlSrc.match(/role="tabpanel"/g) || []).length === 6);
+ok('Escape closes a pushed view through history.back()',
+  /key === 'Escape'[\s\S]*?history\.back\(\)/.test(jsSrc));
+
+/* Type floors and non-colour indicators. */
+ok('The 13px floor covers labels, hints and errors; inputs sit at 16; legal at 12',
+  /\.field label,[\s\S]*?\.consent \{[\s\S]*?font-size:\s*13px/.test(cssSrc) &&
+  /\.field input,\s*\.field select,\s*\.field textarea\s*\{[^}]*font-size:\s*16px/.test(cssSrc) &&
+  !/\.field input,[^}]*font-size:\s*1[0-5]px/.test(cssSrc) &&
+  /\.footnote,[\s\S]*?\.footnote--legal \{[\s\S]*?font-size:\s*12px/.test(cssSrc) &&
+  /\.tab \{[\s\S]*?font-size:\s*13px/.test(cssSrc));
+ok('Selection never rides on colour alone — 2px ring plus a check badge',
+  /border-width:\s*2px/.test(cssSrc) &&
+  /:has\(input:checked\)::after[\s\S]*?\\2713/.test(cssSrc));
+ok('The Enroll bar steps aside inside the wizard (≤767)',
+  /body\[data-screen="enroll"\] \.tabbar \{[\s\S]*?display:\s*none/.test(cssSrc));
+
+/* The countdown hydrates inline — no "—" flash before the script boots. */
+ok('The countdown paints from an inline sync script before the app boots',
+  (() => {
+    const at = htmlSrc.indexOf('2027-01-09T09:00:00+08:00');
+    return at > 0 && /textContent = /.test(htmlSrc.slice(at, at + 900));
+  })());
+
+/* One refund rule, three bullets, rendered from the single source. */
+ok('The refund ships as three bold-trigger bullets from PROGRAM.refund',
+  Array.isArray(PROGRAM.refund.bullets) &&
+  PROGRAM.refund.bullets.length === 3 &&
+  PROGRAM.refund.bullets.map((b) => b.t).join('|') ===
+    'Before Session 3|On or after Session 3|Zero upfront charge here' &&
+  /refundBullets\(P\.refund\)/.test(jsSrc) &&
+  /refundBullets\(R\)/.test(jsSrc));
 
 function printResult() {
 console.log('');

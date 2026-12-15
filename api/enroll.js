@@ -244,6 +244,46 @@ module.exports = async function handler(req, res) {
     dryRun: config.dryRun
   });
 
+  // ── Forward to The Terminal ───────────────────────────────────────────
+  if (process.env.TERMINAL_INGEST_KEY) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    try {
+      const terminalRes = await fetch(
+        process.env.TERMINAL_CATCH_URL || 'https://theterminal-lake.vercel.app/api/catch',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-terminal-key': process.env.TERMINAL_INGEST_KEY
+          },
+          body: JSON.stringify({
+            reference_id: registration.reference,
+            app_source: 'saturdaycreators',
+            submission_type: 'enrollment',
+            client_name: `${registration.parentName} (Student: ${registration.studentName})`,
+            client_email: registration.parentEmail,
+            client_phone: registration.parentPhone,
+            registrar_notes: registration.notes || null,
+            raw_payload: registration
+          }),
+          signal: controller.signal
+        }
+      );
+
+      if (!terminalRes.ok) {
+        const errBody = await terminalRes.text();
+        console.error('[enroll] terminal forward failed', terminalRes.status, errBody);
+      } else {
+        console.log('[enroll] forwarded to terminal', registration.reference);
+      }
+    } catch (err) {
+      console.error('[enroll] terminal forward error', err && err.message ? err.message : err);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   /* The family's copy is what the browser's wording is about, so the browser
      tells the truth about that one. Judging it by the school's copy was wrong:
      when only the registrar copy failed, the parent who had already received

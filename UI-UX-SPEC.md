@@ -405,7 +405,7 @@ The actual method, in order:
 
 | Tab | Content | Interaction |
 |---|---|---|
-| **Home** | Hero, countdown, four key facts, one CTA, compact list of the four items, price teaser | Scroll only |
+| **Home** | Artwork, title, pills, 2×2 facts, both CTAs, countdown, promo + footnote | **No scroll** — viewport-locked (`100dvh`); the artwork flexes to absorb slack; landscape splits art \| content |
 | **Terms** | The four items as image cards | Tap → **push** with all eight details, reserve or waitlist |
 | **Fees** | Headline price, bundles, discounts, walk-ins, promo rules | `<details>` accordions; tapping a bundle jumps into the wizard at step 2 |
 | **Enroll** | 4 steps | Stepper, pinned total |
@@ -557,26 +557,59 @@ reads as an `×` (close), which is a different idea.
 
 Real radios, visually restyled: keyboard and screen readers keep working.
 
-### Paired CTAs (stack → row)
+### Paired CTAs (stack)
 
 Two actions that belong together — a lead (button + its reassurance note)
 and a second door — ship as one `.cta-pair`:
 
 ```css
-.cta-pair { display: flex; flex-direction: column; gap: 16px; }
-@media (orientation: landscape) {
-  .cta-pair { flex-direction: row; justify-content: center; align-items: flex-start; }
-}
+.cta-pair { display: flex; flex-direction: column; gap: clamp(7px, 1.1dvh, 16px); }
 ```
 
-Portrait: stacked, capped at 460 and centred (give the flex children
+Stacked at every size, capped at 460 and centred (give the flex children
 `width: 100%`, or the auto margins size them to their label instead of
-the cap). The note hugs its button at 10px; the pair's 16px gap carries
-the distance to the second action. Landscape: side by side and centred
-on the **window** — at ≥700 the left rail is cancelled with
-`margin-left: calc(-1 * var(--rail))`, so the row's box stays symmetric
-against the viewport rather than the content column. Bands below clear
-the next by one shared beat (`#screen-home .pad > * + * { margin-top: 20px }`).
+the cap). The note hugs its button at `clamp(5px, 1dvh, 10px)`; the
+pair's fluid gap carries the distance to the second action. Landscape
+used to flip this row and centre it on the window — R33's art | content
+split owns that space now, so the pair simply stacks in the right column
+and the row rule (with its rail-cancel) is gone; §28 asserts their
+absence. Bands below clear the next by one shared beat
+(`#screen-home .pad > * + * { margin-top: clamp(7px, 1.15dvh, 20px) }`).
+
+### Viewport-locked Home (the dashboard screen)
+
+Home is an app screen, not a document: `100dvh`, `overflow: hidden`,
+`display: flex; flex-direction: column` — artwork, intro, pad and
+`.home-foot` as direct children. Exactly one child flexes
+(`#screen-home .hero__art { flex: 1 1 auto; min-height: 0; object-fit:
+cover }`); the intro is `flex: none`, so the artwork absorbs slack and
+retracts instead of anything scrolling or overlapping.
+
+- **Portrait:** art on top flexing to the surplus; title, pills, 2×2
+  facts, the CTA pair, countdown and `.home-foot` (promo card +
+  footnote) stacked below — all inside the frame from 360×640 up.
+- **Landscape:** `grid-template-areas: "art intro" "art pad"` — art
+  fills the left column at `height: 100%`; `.home-foot` parks
+  `position: absolute; left: 0; bottom: 0; width: min(46%, 420px)` over
+  the art, its footnote on a blurred paper pill.
+- **Height tiers:** ≤860 portrait hides the kicker, the note's refund
+  line and the promo's fine print (all three repeat on Fees/Terms);
+  ≤700 also hides the fact labels; ≤480 and ≤400 drop to deep floors.
+  Support copy steps aside before structure ever breaks — the required
+  set never hides.
+
+### Floating fullscreen toggle
+
+44px, lower-right just above the nav: `right: 16px; bottom: 84px;
+z-index: 50`, `rgba(23,23,23,.75)` + `backdrop-filter: blur(12px)`, a
+white Maximize2/Minimize2 icon swapped on `fullscreenchange`,
+`aria-pressed` kept in step. The JS pins `bottom` to `home.bottom − 84px`
+so it always clears the bottom nav bar (≤768) — above the gate the nav is
+the sticky top bar and nothing is in its way. The
+first `pointerdown`/`keydown` anywhere requests fullscreen
+(feature-detected, gesture-guarded); `manifest.webmanifest` ships
+`display: "fullscreen"` with a `"standalone"` fallback so the installed
+app opens that way.
 
 ### Toast
 
@@ -720,7 +753,7 @@ Three widths, no in-between fiddling.
 
 | Range | Behaviour |
 |---|---|
-| **≥ 700px** | Full-bleed: the app fills the viewport edge to edge — `padding: 0`, `width: 100%`, `height: 100dvh`, no radius, no shadow, no caption. The relayout rides on top: left rail ≥700 landscape (portrait keeps the bottom bar), wizard split ≥900, four-up grids ≥1400, prose keeps its measure caps. |
+| **≥ 700px** | Full-bleed: the app fills the viewport edge to edge — `padding: 0`, `width: 100%`, `height: 100dvh`, no radius, no shadow, no caption. The relayout rides on top: **R35 gates** — bottom bar 60px ≤767 (hidden entirely inside the Enroll wizard) and ONE sticky top bar ≥768 with the Enroll tile flattened to a berry tile (the left rail stays gone), containers 960/24 ≥768 and 1140/32 ≥1024, terms 2×2 ≥768 → four-up ≥1024, **hero split 52/48 from ≥768** (copy left incl. countdown + Early Bird, art right, footnote band below; landscape flips copy-left/art-right below 768 too), fees pair Early Bird + Test Drive left / bundles right ≥768, wizard split ≥900, prose keeps its measure caps. Type floors: labels/hints/errors/nav ≥13px, inputs 16px, legal 12px; selection = 2px ring + check badge, never colour alone. |
 | **< 700px** | Full-bleed: no frame, no radius, no shadow, `height: 100dvh`, `padding: 0`. |
 | **≤ 360px** | App bar drops the logo to 52px and hides the eyebrow line, so the screen title never truncates. Test at 320px. |
 

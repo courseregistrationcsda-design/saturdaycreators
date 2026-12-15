@@ -7,7 +7,7 @@
 > **Live site:** `https://saturdaycreators.vercel.app`
 > **Code:** `github.com/courseregistrationcsda-design/saturdaycreators`
 > **Enrollment inbox:** `horizonenrollments.csda@gmail.com`
-> **Last verified:** `npm run check` → 304 assertions, 27 sections, all passing.
+> **Last verified:** `npm run check` → 354 assertions, 30 sections, all passing.
 
 ---
 
@@ -59,7 +59,7 @@ confirmation screen. Not a long scrolling page — a parent sees one part at a t
 
 | Screen | What a parent sees |
 |---|---|
-| **Home** | Paper-cut artwork, program title, tagline, live countdown to Term 1, four key facts, one button |
+| **Home** | Paper-cut artwork, program title, tagline, four key facts, both CTAs, live countdown, promo card and footnote — all inside `100dvh` with **no scroll** (the artwork flexes to absorb slack); landscape splits art left / content right; a floating toggle and the first gesture go fullscreen |
 | **Terms** | The four terms in poster order, each its own colour; tapping pushes a term screen with all eight sessions |
 | **Fees** | Early bird, Combo, Full-Year, five discounts, walk-in, test drive, enrollment terms — in accordions |
 | **Enroll** | A four-step wizard (student → plan → payment → parent & review) with a live total pinned to the foot |
@@ -215,7 +215,7 @@ terminal** instead of sending them. That is the safest way to try the flow.
 ### Verify before you ship
 
 ```bash
-npm run check        # 219 assertions, 20 sections — the whole contract
+npm run check        # 354 assertions, 30 sections — the whole contract
 npm run simulate     # drives the REAL /api/enroll handler, 24/24
 ```
 
@@ -268,6 +268,8 @@ deploys — always redeploy after changing one.**
 | `EMAIL_PROVIDER` | optional | `smtp` (default) or `resend` |
 | `EMAIL_DRY_RUN` | local | `true` prints mail instead of sending |
 | `MAIL_FROM_NAME` | optional | Defaults to `Cordillera School of Digital Arts` |
+| `TERMINAL_CATCH_URL` | optional | Full URL of The Terminal's `POST /api/catch`; the forward runs right after the emails whenever `TERMINAL_INGEST_KEY` is set, falling back to `https://theterminal-lake.vercel.app/api/catch` when this is unset. With no key, the forward is skipped and enrollment runs exactly as before |
+| `TERMINAL_INGEST_KEY` | optional | Sent as the `x-terminal-key` header; a non-2xx response logs status + body via `console.error('[enroll] terminal forward failed', …)` for Vercel Runtime Logs, and any failure (5 s cap) never blocks the confirmation |
 
 > `SMTP_USER` and `SCHOOL_EMAIL` are **not** the same setting. `SMTP_USER`
 > *sends*; `SCHOOL_EMAIL` *receives*. Keeping both on
@@ -329,6 +331,10 @@ ever disagree.
    the transport envelope.
 8. **The confirmation screen hides the spam note when nothing was sent** —
    telling a parent to hunt Spam for mail that never left is worse than silence.
+9. **Home never scrolls — compress, don't append.** If you add a block to the
+   Home screen, tighten the `clamp()`s or the height tiers in the R33 block of
+   `style.css` first; §29 and the browser matrix will fail the moment content
+   pushes past `100dvh`.
 
 ---
 

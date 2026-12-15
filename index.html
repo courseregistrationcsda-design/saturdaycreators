@@ -27,6 +27,9 @@
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23025e46'/%3E%3Ctext x='50' y='72' font-size='60' font-family='Arial,Helvetica,sans-serif' font-weight='bold' text-anchor='middle' fill='%23fffaf4'%3EC%3C/text%3E%3C/svg%3E" />
 <link rel="apple-touch-icon" href="/assets/csda-logo.webp" />
+<!-- R33: the app installs as a fullscreen dashboard (the toggle and the
+     first-gesture request both ride on this manifest). -->
+<link rel="manifest" href="/manifest.webmanifest" />
 
 <link rel="preload" as="image" href="/assets/hero-bookreative.webp" type="image/webp" />
 <link rel="stylesheet" href="/assets/fonts/fonts.css" />
@@ -78,6 +81,12 @@
     <g id="i-enroll" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <path d="M4 20h3.4L19.7 7.7a2 2 0 0 0 0-2.8l-1.2-1.2a2 2 0 0 0-2.8 0L3.4 16.1V20z" />
       <path d="M14.4 5.4l4.2 4.2" />
+    </g>
+    <g id="i-max" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M15 3h6v6" /><path d="M9 21H3v-6" /><path d="M21 3l-7 7" /><path d="M3 21l7-7" />
+    </g>
+    <g id="i-min" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 14h6v6" /><path d="M20 10h-6V4" /><path d="M14 10l7-7" /><path d="M3 21l7-7" />
     </g>
     <g id="i-help" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <circle cx="12" cy="12" r="8.6" />
@@ -158,17 +167,12 @@
       <button class="app-bar__back" id="appBack" type="button" hidden aria-label="Go back">
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><use href="#i-back" /></svg>
       </button>
-      <!-- The logo is the way out to Facebook: same tab on desktop, the app on a
-           phone, so a parent already inside Messenger lands back in it. -->
-      <a class="app-bar__home" id="logoLink" href="https://www.facebook.com/CordilleraSchoolofDigitalArts"
-         target="_blank" rel="noopener noreferrer"
-         aria-label="Cordillera School of Digital Arts on Facebook (opens Facebook in a new tab)"
-         title="Cordillera School of Digital Arts on Facebook">
+      <!-- The logo is the way home (#home): one tab, the app stays put. -->
+      <a class="app-bar__home" id="logoLink" href="#home"
+         aria-label="Home"
+         title="Home">
         <img class="app-bar__logo" src="/assets/csda-logo-260.webp" alt="Cordillera School of Digital Arts"
              width="260" height="70" fetchpriority="high" decoding="async" />
-        <svg class="app-bar__home-out" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true">
-          <use href="#i-out" />
-        </svg>
       </a>
       <!-- The bar is the logo and the way back, nothing else: the per-screen
            title, the eyebrow and the 2027 pill were removed at the user's
@@ -179,10 +183,11 @@
     <main class="viewport" id="viewport">
 
       <!-- ═══ HOME ═══════════════════════════════════════════════════════ -->
-      <section class="screen is-active" id="screen-home" data-screen="home" aria-labelledby="homeTitle">
-        <div class="hero">
-          <!-- A paper-cut ribbon: the artwork carries the title, so the words sit
-               underneath it rather than on top of it. -->
+      <section class="screen is-active" id="screen-home" data-screen="home" aria-labelledby="homeTitle" role="tabpanel">
+        <!-- A paper-cut ribbon: the artwork carries the title, so the words sit
+             underneath it rather than on top of it. The art and the intro are
+             direct children of the screen (R33): the art is the flex/grid
+             shock absorber, the intro never shrinks, so they cannot overlap. -->
           <!-- 800w covers a 390px phone at 2x; the full 1400w is only
                fetched by tablets and desktops. 131KB became 49KB on a phone. -->
           <img class="hero__art" src="/assets/hero-bookreative.webp"
@@ -196,8 +201,8 @@
             <div class="hero__chips" aria-label="Write it, paint it, book it, design it">
               <span class="c1">Write it</span><span class="c2">Paint it</span><span class="c3">Book it</span><span class="c4">Design it</span>
             </div>
+            <p class="hero__modality">20 F2F seats · unlimited online · Grades 4–10.</p>
           </div>
-        </div>
 
         <div class="pad">
           <!-- The four answers an impatient visitor needs, before anything else
@@ -217,19 +222,19 @@
           <div class="cta-pair">
             <div class="cta-pair__lead">
               <button class="btn btn--berry btn--block btn--lg" type="button" data-screen-go="enroll">
-                Reserve a seat in Term 1
+                Request this seat
                 <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><use href="#i-chev" /></svg>
               </button>
 
               <!-- Reassurance sits under the button, where the doubt arrives. -->
               <p class="cta-note">
-                <b>No payment here</b> — a registrar calls you first.
+                <b>No payment here</b> — a registrar contacts you within 1 working day.
                 <span class="cta-note__refund">50% refund before the 3rd session.</span>
               </p>
             </div>
 
-            <button class="btn btn--ghost btn--block" id="exploreTerms" type="button" data-screen-go="terms">
-              Explore CSDA's 2027 Saturday Creator's Term Classes
+            <button class="text-link" id="exploreTerms" type="button" data-screen-go="terms">
+              Explore the 4 terms
               <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><use href="#i-chev" /></svg>
             </button>
           </div>
@@ -263,11 +268,36 @@
               <div><b id="cd-s">—</b><span>sec</span></div>
             </div>
           </div>
+          <script>
+            /* Hydrate synchronously while the parser is still here: no
+               network wait, no "— days — hrs" flash on a slow connection.
+               Asia/Manila target written with an explicit +08:00 offset;
+               app.js takes over on load with the rolling calendar. */
+            (function () {
+              var ms = Date.parse('2027-01-09T09:00:00+08:00') - Date.now();
+              if (!(ms > 0)) return;
+              var s = Math.floor(ms / 1000);
+              var put = function (id, v) {
+                var el = document.getElementById(id);
+                if (el) el.textContent = v;
+              };
+              put('cd-d', Math.floor(s / 86400));
+              put('cd-h', Math.floor((s % 86400) / 3600));
+              put('cd-m', Math.floor((s % 3600) / 60));
+              put('cd-s', s % 60);
+            })();
+          </script>
 
           <!-- The term boxes that used to live here are gone: the Terms tab
                is the dedicated place for the calendar, and the Explore
                button above is the landing page's door to it. -->
+        </div>
 
+        <!-- The closing bands live outside .pad so the landscape split can
+             park them under the artwork (left column) while the working
+             set keeps the right column. Portrait: they flow last, at the
+             same rhythm. -->
+        <div class="home-foot">
           <button class="promo-card" type="button" data-screen-go="fees">
             <span class="promo-card__tag">Early bird 15% off</span>
             <span class="promo-card__body">
@@ -282,21 +312,25 @@
       </section>
 
       <!-- ═══ TERMS ══════════════════════════════════════════════════════ -->
-      <section class="screen" id="screen-terms" data-screen="terms" aria-labelledby="termsTitle" hidden>
+      <section class="screen" id="screen-terms" data-screen="terms" aria-labelledby="termsTitle" hidden role="tabpanel">
         <div class="pad pad--top">
           <h1 class="screen-title" id="termsTitle">The four terms</h1>
           <p class="screen-lede">Eight Saturday mornings each. One finished piece at the end of every term.</p>
+          <p class="terms-note">Start in Term 1 or join at the start of any term (Terms 1–4). Includes free creative software you can keep.</p>
           <div class="term-grid" id="termGrid"><!-- rendered --></div>
           <p class="footnote">Tap a term to see all eight sessions.</p>
         </div>
       </section>
 
       <!-- ═══ FEES ═══════════════════════════════════════════════════════ -->
-      <section class="screen" id="screen-fees" data-screen="fees" aria-labelledby="feesTitle" hidden>
+      <section class="screen" id="screen-fees" data-screen="fees" aria-labelledby="feesTitle" hidden role="tabpanel">
         <div class="pad pad--top">
           <h1 class="screen-title" id="feesTitle">Fees</h1>
           <p class="screen-lede">Per student, in Philippine pesos. One promo per student.</p>
+          <p class="fees-modality">20 F2F seats · unlimited online · Grades 4–10.</p>
 
+          <div class="fees-pair">
+            <div class="fees-pair__feat">
           <div class="price-hero" id="priceHero">
             <p class="price-hero__tag" id="phTag">Early bird · 15% off</p>
             <p class="price-hero__now" id="phNow">₱4,420</p>
@@ -322,11 +356,15 @@
             </span>
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><use href="#i-chev" /></svg>
           </button>
+            </div><!-- /.fees-pair__feat -->
 
+            <div class="fees-pair__side">
           <section class="block">
             <div class="block__head"><h2>Bundles that save more</h2></div>
             <div class="bundle-list" id="bundleList"><!-- rendered --></div>
           </section>
+            </div><!-- /.fees-pair__side -->
+          </div><!-- /.fees-pair -->
 
           <details class="acc" open>
             <summary>
@@ -341,7 +379,10 @@
               <span>Walk-in &amp; friend</span>
               <span class="acc__meta">per session</span>
             </summary>
-            <div class="acc__body" id="walkinList"><!-- rendered --></div>
+            <div class="acc__body">
+              <p class="friend-note">Bring a friend to any single session: ₱500 + ₱650 = ₱1,150 total for two students (save ₱150).</p>
+              <div id="walkinList"><!-- rendered --></div>
+            </div>
           </details>
 
           <details class="acc">
@@ -386,7 +427,7 @@
       </section>
 
       <!-- ═══ ENROLL ═════════════════════════════════════════════════════ -->
-      <section class="screen" id="screen-enroll" data-screen="enroll" aria-labelledby="enrollTitle" hidden>
+      <section class="screen" id="screen-enroll" data-screen="enroll" aria-labelledby="enrollTitle" hidden role="tabpanel">
         <div class="wizard" id="wizard">
           <div class="wizard__head">
             <div class="wizard__steps" id="wizardSteps" aria-label="Step 1 of 4">
@@ -394,6 +435,7 @@
             </div>
             <div class="wizard__copy">
               <p class="wizard__count" id="wizardCount">Step 1 of 4</p>
+              <p class="draft-note" id="draftNote" hidden>Draft saved on this device</p>
               <h1 class="screen-title" id="enrollTitle">Who is enrolling?</h1>
             </div>
           </div>
@@ -425,8 +467,9 @@
               <div class="field-row">
                 <div class="field">
                   <label for="f-age">Age <span class="opt">optional</span></label>
-                  <input id="f-age" name="age" type="number" inputmode="numeric" min="6" max="19" placeholder="11" />
-                  <span class="field__error">Age must be 6–19.</span>
+                <input id="f-age" name="age" type="number" inputmode="numeric" min="6" max="19" placeholder="11" aria-describedby="f-age-hint f-age-error" />
+                <span class="field__hint" id="f-age-hint">Optional (typical ages 8–16 for Grades 4–10).</span>
+                <span class="field__error" id="f-age-error">Age must be 6–19.</span>
                 </div>
                 <div class="field">
                   <label for="f-grade">Grade <span class="req">*</span></label>
@@ -458,21 +501,7 @@
                 </div>
               </div>
 
-              <div class="field-row" id="siblingFields" hidden>
-                <div class="field">
-                  <label for="f-sib-name">Second child's name</label>
-                  <input id="f-sib-name" name="siblingName" type="text" placeholder="Ana Dela Cruz" />
-                </div>
-                <div class="field">
-                  <label for="f-sib-grade">Grade</label>
-                  <select id="f-sib-grade" name="siblingGrade">
-                    <option value="">Choose</option>
-                    <option>Grade 4</option><option>Grade 5</option><option>Grade 6</option>
-                    <option>Grade 7</option><option>Grade 8</option><option>Grade 9</option>
-                    <option>Grade 10</option>
-                  </select>
-                </div>
-              </div>
+              <div class="sibling-set" id="siblingFields" hidden><!-- rendered: one field-set per sibling --></div>
             </div>
 
             <!-- STEP 2 · the plan -->
@@ -480,14 +509,19 @@
               <p class="step__lede">One price per student. The total at the bottom of the screen updates as you choose.</p>
               <div class="plans" id="planOptions" role="radiogroup" aria-label="Enrollment plan"><!-- rendered --></div>
 
-              <label class="switch-row" for="testDrive">
-                <span class="switch-row__text">
-                  Try just the first session instead
-                  <small>₱1,000 holds Session 1 and comes off a bundle if you continue.</small>
-                </span>
-                <input type="checkbox" id="testDrive" />
-                <span class="switch" aria-hidden="true"></span>
-              </label>
+              <details class="plans-more" id="planMore">
+                <summary>More discounts &amp; trials</summary>
+                <div class="plans" id="planMoreOptions" role="radiogroup" aria-label="More discounts and trials"><!-- rendered --></div>
+
+                <label class="switch-row" for="testDrive">
+                  <span class="switch-row__text">
+                    Try just the first session instead
+                    <small>₱1,000 holds Session 1 and comes off a bundle if you continue.</small>
+                  </span>
+                  <input type="checkbox" id="testDrive" />
+                  <span class="switch" aria-hidden="true"></span>
+                </label>
+              </details>
 
               <label class="switch-row" for="legacy" id="legacyRow" hidden>
                 <span class="switch-row__text">
@@ -502,9 +536,10 @@
             <!-- STEP 3 · payment -->
             <div class="step" data-step="3">
               <p class="step__lede">The first payment falls due once a registrar confirms your seat — never before.</p>
+              <p class="ofw-note">Abroad / OFW? We can complete your confirmation, official form, and payment receipting 100% by email or Messenger — no local call required.</p>
 
               <div class="field">
-                <span class="field__k">How would you like to split it?</span>
+                <span class="field__k">Preferred payment option (confirmed with registrar)</span>
                 <div class="pill-row" id="paymentOptions" role="radiogroup" aria-label="Payment plan"></div>
               </div>
 
@@ -537,7 +572,7 @@
                 <label for="f-email">Parent email <span class="req">*</span></label>
                 <input id="f-email" name="parentEmail" type="email" autocomplete="email" placeholder="parent@email.com" required />
                 <span class="field__error">Enter a valid email address.</span>
-                <span class="field__hint">Your confirmation and reference are sent here.</span>
+                <span class="field__hint" id="f-email-hint">Used to send your official enrolment form, reference code, and payment receipt.</span>
               </div>
               <div class="field">
                 <label for="f-notes">Anything we should know? <span class="opt">optional</span></label>
@@ -546,9 +581,11 @@
 
               <div class="review" id="review"><!-- rendered --></div>
 
+              <div class="refund-bullets" id="enrollRefund"><!-- rendered: the one refund rule --></div>
+
               <label class="consent" for="f-consent">
                 <input type="checkbox" id="f-consent" required />
-                <span>I understand this records our intent to enroll, nothing is charged here, a registrar will call to confirm, and a withdrawal before the 3rd session is refunded at 50%. <span class="req">*</span></span>
+                <span>Zero upfront charge here — a registrar (Noelle Quitos or Jofel Valencia) confirms my seat by phone and email (horizonenrollments.csda@gmail.com) before any payment is due. I understand this records our intent to enroll, nothing is charged here, and the refund rule above applies. <span class="req">*</span></span>
               </label>
 
               <div class="honeypot" aria-hidden="true">
@@ -557,7 +594,7 @@
               </div>
             </div>
 
-            <div class="form-alert" id="formAlert" role="alert"></div>
+            <div class="form-alert" id="formAlert" role="status" aria-live="polite"></div>
           </form>
 
           <!-- Running total + navigation -->
@@ -567,6 +604,10 @@
               <span class="total-bar__v" id="totalBarValue">₱0</span>
               <span class="total-bar__save" id="totalBarSave" hidden></span>
               <span class="total-bar__why" id="totalBarWhy" hidden></span>
+              <!-- The summary card's reassurance (≥900px only — the badge
+                   is display:none in the mobile foot, so the original
+                   vertical flow below 900 is byte-identical). -->
+              <span class="total-bar__reassure"><b>No payment here</b> — a registrar contacts you within 1 working day.</span>
             </div>
             <div class="wizard-nav">
               <button class="btn btn--ghost" type="button" id="wizardBack" hidden>Back</button>
@@ -577,7 +618,7 @@
       </section>
 
       <!-- ═══ HELP ═══════════════════════════════════════════════════════ -->
-      <section class="screen" id="screen-help" data-screen="help" aria-labelledby="helpTitle" hidden>
+      <section class="screen" id="screen-help" data-screen="help" aria-labelledby="helpTitle" hidden role="tabpanel">
         <div class="pad pad--top">
           <h1 class="screen-title" id="helpTitle">Questions</h1>
           <p class="screen-lede" id="faqLede">The questions families ask us most.</p>
@@ -611,11 +652,20 @@
             <p class="contact-card__addr">3rd Level, 237 Avenue by GAV Bldg., Upper Bonifacio St., Holy Ghost Proper, Baguio 2600</p>
           </div>
 
+          <p class="ofw-note">Abroad / OFW? We can complete your confirmation, official form, and payment receipting 100% by email or Messenger — no local call required.</p>
+
           <!-- The absence slip was removed at the user's request (R32):
                reporting an absence goes straight to a registrar by phone
                or email — the enrollment emails still carry that route. -->
 
           <div class="faq" id="faqList"><!-- rendered --></div>
+
+          <div class="trust-strip">
+            <span>Taught by Cordillera School of Digital Arts (CSDA) Baguio faculty</span>
+            <span>DTI Shared Service Facility (Creative CoLab) partner</span>
+            <span>Official receipt issued for every payment</span>
+            <span>Noelle Quitos · <a href="tel:+639565977279">0956 5977 279</a> · Jofel Valencia · <a href="tel:+639257874791">0925 787 4791</a></span>
+          </div>
 
           <div class="chips-row">
             <span>TLE-ICT aligned</span><span>DTI</span><span>SSF</span><span>Skill Builder?</span>
@@ -629,7 +679,7 @@
       </section>
 
       <!-- ═══ SUCCESS (a screen of its own) ══════════════════════════════ -->
-      <section class="screen" id="screen-done" data-screen="done" aria-labelledby="doneTitle" hidden>
+      <section class="screen" id="screen-done" data-screen="done" aria-labelledby="doneTitle" hidden role="tabpanel">
         <div class="done-screen">
           <div class="done__mark" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="30" height="30"><use href="#i-check" /></svg>
@@ -727,6 +777,14 @@
         <span>Help</span>
       </button>
     </nav>
+
+    <!-- ── Floating fullscreen toggle (R33) ────────────────────────────
+         Lower-right, just above the bottom nav: the manual counterpart
+         to the first-gesture auto-entry. Icon follows fullscreenchange. -->
+    <button class="fs-toggle" id="fsToggle" type="button"
+            aria-label="Enter fullscreen" aria-pressed="false">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><use href="#i-max" /></svg>
+    </button>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </div>

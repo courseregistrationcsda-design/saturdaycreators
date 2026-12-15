@@ -457,3 +457,264 @@ left alone; historical reports (AUDIT, FIXES, PERSONA, ENROLLMENT-REPORT)
 keep their mentions; UI-UX-SPEC gains the paired-CTA pattern and its
 responsive row now says the rail is landscape-gated (it was stale from
 before R31).
+
+---
+
+## R33 · The landing locks to the viewport — dashboard Home, art split, fullscreen app
+
+**The ask:** "Make the Home screen viewport-locked, responsive, and app-dashboard-like.
+It must fit entirely on the initial screen without scrolling on mobile, tablet, desktop,
+landscape, and portrait." With artwork, title, pills, 2×2 facts, primary + secondary
+CTAs, countdown, promo card, footnote and navigation all inside `100dvh`. Portrait: the
+artwork's height flexes (`flex:1 min-h-0 object-cover`) to absorb slack or tightness so
+nothing gets clipped. Landscape: a balanced 2-column split — art left; title, facts,
+CTAs, countdown stacked right above the navigation. Plus automatic fullscreen on first
+gesture and a floating Maximize2/Minimize2 toggle (`bottom:84px; right:16px; z-index:50`).
+
+**Three answers were asked before building (binding):** keep the **left rail** in
+landscape (the split lives right of the rail; the bottom tab bar stays portrait-only);
+keep **both** closing bands — promo card *and* footnote — on Home via harder
+compression, not removal; top bar stays **logo-only**.
+
+1. **The frame.** `#screen-home` keeps its `100dvh; overflow: hidden` but is now the
+   honest parent: `display: flex; flex-direction: column;` — art, intro, pad, foot are
+   direct children. The old `.hero` wrapper (art + intro in one box) is gone: a wrapper
+   made the art's intrinsic height part of the box's `min-content`, so "hero can't
+   shrink below its intro" collapsed the artwork to 0px and pushed content out. With the
+   wrapper removed the ownership is structural — `#screen-home .hero__art { flex: 1 1
+   auto; min-height: 0; }` is the only flexible child, `#screen-home .hero__intro {
+   flex: none; }` never moves, therefore they cannot overlap and the art alone absorbs
+   every spare pixel or retracts to a sliver on a 568pt phone.
+2. **The split.** Landscape ≥ height-700 gates (the rail's gate, kept): `display: grid;
+   grid-template-columns: minmax(0,1.05fr) minmax(0,1fr); grid-template-rows: auto
+   minmax(0,1fr); grid-template-areas: "art intro" "art pad";` — art pinned to its
+   column at `height: 100%`, intro and pad stacked in the right. The grid lives on
+   `#screen-home` itself (the rail is a padding on the section, so the split starts
+   right of it). `.pad` keeps its own `overflow: hidden` as the clip floor.
+3. **The closing bands.** Promo card + footnote moved out of `.pad` into `.home-foot`
+   (direct child of the screen): portrait — in flow at the bottom of the column;
+   landscape — `position: absolute; left: 0; bottom: 0; width: min(46%, 420px);
+   z-index: 3;` parked over the art with the footnote on a `rgba(255,250,244,.86)`
+   `backdrop-filter: blur(8px)` pill (its text is unreadable over the painting
+   otherwise). Keeping both bands was the explicit ask; the absolute park is what makes
+   them free in landscape.
+4. **Everything else tightens on the `dvh` instead of scrolling.** One fluid pass over
+   the landing: title `clamp(18px, 2.9dvh, 34px)`, intro pad-top `clamp(9px, 2.4dvh,
+   24px)` (keeps the ≥20px art→title beat at phone height), `.pad` padding, stat cells,
+   countdown cells, both CTA buttons, the promo's padding — all `clamp()` floors and
+   caps chosen so a 1280px tablet still renders the designed sizes while a 667px phone
+   compresses. The rhythm band is `clamp(7px, 1.15dvh, 20px)`; `.cta-pair` gap
+   `clamp(7px, 1.1dvh, 16px)`.
+5. **Support copy steps aside on phone-height portraits.** `@media (max-height: 860px)
+   and (orientation: portrait)`: the kicker, the note's refund line and the promo's
+   fine print are hidden — all three repeat elsewhere (Fees, Terms, the note's main
+   line), and on a phone the space belongs to the artwork and the working set. The
+   2×2 facts keep their labels there. `@media (max-height: 700px)`: the fact *labels*
+   step aside too — the four values stay (they read on their own: ₱4,420 · Sat 9–12nn ·
+   Baguio · Grades 4–10). `≤480px` gets deep floors on every required block;
+   `≤400px` (the 568pt phones) goes further — kicker and labels gone, countdown head
+   gone, cells at 11–13px, buttons at 7–12px.
+6. **Fullscreen.** `app.js` after `setStep(1)`: `fsRequest()` calls
+   `document.documentElement.requestFullscreen()` guarded by feature detection and a
+   try/catch (no gesture, no API, an iframe that says no — stay windowed). The first
+   `pointerdown`/`keydown` arms auto-entry; later gestures re-ask only until the first
+   success and never after a manual exit (`fsEntered`/`fsByUser`). `fullscreenchange`
+   (+ webkit) repaints the toggle. `manifest.webmanifest` ships `display: "fullscreen"`
+   with a `"standalone"` fallback array, linked from the head; `server.js` types it
+   `application/manifest+json`; icons generated as the IM primitive from the existing
+   SVG logo (no rsvg in the sandbox), 192 + 512, alpha kept.
+7. **The floating toggle.** `.fs-toggle` — `position: absolute; right: 16px; bottom:
+   84px; z-index: 50;` (JS pins `bottom` to `home.bottom − 84px` so it clears the
+   portrait tab bar and the landscape rail alike), `rgba(23,23,23,.75)` +
+   `backdrop-filter: blur(12px)`, 44px, `aria-pressed`, icon swaps `#i-max` ↔ `#i-min`
+   on `fullscreenchange`. The sprite ships both glyphs inline in `index.html`.
+
+**Verification:** 318/318 × 29 (§28 reworked: landscape-row rule and rail-cancel are
+*absences* now — the row died with the split; rhythm pin follows the new clamp; +
+home-foot DOM/absolute guard; §29 new with 14 guards — dvh chain, flex column, art
+shock absorber, grid areas + art grid-area, short-viewport tiers, home-foot, intro
+`flex: none`, toggle coords/palette/markup, first-gesture + state listener, manifest
+display + link + MIME + icons). Browser matrix ALL PASS at **14 sizes**: 393×844,
+375×667, 768×1024, 800×1280, 414×896, 360×640 (portrait — art visible 31–106px, zero
+scroll, countdown and footnote inside) and 667×375, 844×390, 1024×768, 1440×900,
+1920×1080, 1024×600, 1280×720 (landscape — split right of the rail-or-tabbar,
+home-foot over the art, zero scroll), plus horizontal-fit sweep (no `scrollWidth`
+overflow anywhere; countdown/explore/footnote/toggle all inside the viewport) and the
+fullscreen flow (enter → `fsPaint` → exit) at every stop. Negatives ×16, all caught:
+landscape-row reinserted → §28 ✗; rhythm literal → §28 ✗; intro `flex` flipped → §29 ✗;
+art `flex` flipped → §29 ✗; grid areas renamed → §29 ✗; art `grid-area` moved → §29 ✗;
+home-foot `position: static` (both forms) → §29 ✗; `.home-foot` renamed → §29 ✗;
+`requestFullscreen` removed → §29 ✗; `fullscreenchange` listener removed → §29 ✗;
+toggle `bottom` moved → §29 ✗; `#fsToggle` renamed → §29 ✗; manifest link removed →
+§29 ✗; `display: "browser"` → §29 ✗; pointerdown arm removed → §29 ✗; restore → green.
+
+**Judgment calls, recorded:**
+- **The `.hero` wrapper died** so the art could be the honest flex child — a wrapper's
+  `min-content` includes the image's intrinsic height, which collapsed the art to 0
+  and pushed the pad out. `.hero` CSS deleted with it; `hero__*` classes untouched.
+- **Support copy hides before structure breaks:** kicker, refund line, promo fine print
+  at ≤860 portrait; fact labels at ≤700. None of them are in the required list; all
+  repeat on Fees/Terms. The primary set (art, title, pills, facts *values*, both CTAs,
+  countdown, promo, footnote, nav) never hides.
+- **The R32 landscape pair row is gone** — a 2-column split cannot host a
+  window-centred row; the pair stacks in the right column (and the rail-cancel rule
+  with it). §28 now asserts their absence. UI-UX-SPEC's paired-CTA section updated.
+- **Countdown head hides at ≤400 only** (not ≤480): at 481–480 the head still fits
+  with the cells; at 568pt it does not.
+- **Art floor:** matrix asserts art ≥20px in portrait — measured 31px at 360×640 and
+  106px at 393×844 after the final compression.
+- Icons are primitives of the logo SVG (circle/arc), not a re-export — §6's alpha
+  check still passes.
+
+## R34 · The rail goes, the desktop arrives — one sticky top bar, the 52/48 hero, the sticky summary
+
+Three binding answers (ask_user, 2026-12-12) set the round:
+
+- **nav = task-full** — the R31/R33 left rail is removed at every width. ≤768 keeps the
+  bottom bar in both orientations; ≥769 the same five tabs become a single sticky top bar
+  (logo left, tabs right). No desktop pill dock, no second bar: `.phone` goes
+  `auto minmax(0,1fr)` × `var(--bar) minmax(0,1fr)` at the gate, the tabbar rides row 1
+  col 2 with `position: sticky; top: 0; z-index: 50; height: var(--bar)`, and the Enroll
+  tile flattens to a berry tile (the raised circle was drawn to poke above a bottom bar).
+- **hero = task-1024** — `52fr / 48fr` at ≥1024 (left: eyebrow, H1, tagline, 2×2 facts,
+  Reserve CTA + note, explore; right: art, countdown, Early Bird card) with the footnote
+  as the bottom band. <1024 keeps the R33 art-left landscape split and stacked portrait.
+- **promo = split** — at ≥1024 the Early Bird card moves under the countdown in the right
+  column; the footnote becomes the bottom band; both stay on Home.
+
+**What shipped:** the rail block deleted (comment, media gate, cta flatten, stack rule,
+toast) and §26's rail pins rewritten as top-nav pins; wide-gate comment rewritten; the
+`@media print` block moved to file EOF — it sat before the new blocks and would have
+lost the cascade at print width; term-grid authored 2-up in a new `(min-width: 768px)`
+block with bundles 2-up gap 24; ≥1024 gets the hero grid (areas
+`"intro art" "facts art" "pair cd" "pair promo" "footnote footnote"`, gap
+`clamp(16px, 4dvh, 40px)`, art `width:100%; max-width:500px; height:auto;
+object-fit:contain; margin-inline:auto`, `display: contents` on the pad and home-foot
+wrappers so their children become grid items, facts forced 2×2 at ≥1024);
+`.pad` / wizard / `#screen-home` containers 960/24 at ≥768 and 1140/32 at ≥1024;
+html and body `overflow-x: clip`; ≥900 wizard rewritten (`62fr 38fr`, rows
+`auto minmax(0,1fr) auto`, foot `display: contents`, total-bar col 2 rows 1–4 sticky
+`top: 84px` as a cream card, wizard-nav col 1 row 3); the reassurance line ships inside
+`#totalBar` as `.total-bar__reassure` (base `display: none`, `block` only inside the
+≥900 summary card); `app.js` loses `wideGate` / `syncTabOrientation`
+(`role="tablist"` defaults horizontal — correct for both bars); and
+`.screen[hidden] { display: none !important }` restores the UA contract the id-scoped
+`display: flex/grid` on `#screen-home` had broken — home bled into every other screen,
+caught by screenshot, then pinned by two new matrix assertions.
+
+**Decisions, recorded:**
+- **Gate ≤768 bottom / ≥769 top** — the contract's "≤768" beats the edge narrative's
+  ≥768 off-by-one; 768×1024 keeps the bottom bar.
+- **Hero gap `clamp(16px, 4dvh, 40px)`** — the literal 40px overflows ~22px at 1024×600;
+  the clamp is the contract's own fallback, applied before the matrix ran.
+- **The footnote band** — §27's portrait `margin-inline: auto` plus grid auto-margins
+  shrink-wrapped it to max-content; ≥1024 forces
+  `margin-inline: 0; max-width: none; width: 100%` so it spans as a band with its words
+  centred inside.
+- **Sessions stay 2-up** — the 1400 four-up term rule died with the round; 1400 now
+  carries only `.plans, .bundle-list { max-width: 1100px }`.
+
+**Verification:** 325/325 × 29 (§26 rewritten — wide/frame keeps, top-nav pins,
+containers, term/bundle/facts grids, wizard split, sticky summary, reassure, clip,
+print-as-plain-column, js matchMedia absence; §29 +5 hero pins). Browser matrix ALL PASS
+at **16 sizes** (the R33 set plus 767×1023, 769×1024, 1024×1366, 1024×600), the enroll
+flow (768/899 stacked — reassure hidden, total above the buttons; 900/1024/1440 split —
+62/38, sticky `top:84`, badge visible, pinned after the form scrolls, home hidden behind
+`[hidden]`, summary the top element where it sits), terms 1→2→4 columns at 767/768/1024,
+bundles 2-up, detail 600 centred with sessions 2-up and the background grid unmoved, and
+the fullscreen toggle. Negatives ×10, all caught: tabbar back to col 1 → §26 ✗;
+hero 50/50 → §29 ✗; wizard 50/50 → §26 ✗; sticky `top: 0` → §26 ✗; reassure base
+`display: block` → §26 ✗; container 900 → §26 ✗; `overflow-x: visible` → §26 ✗;
+terms three-up → §26 ✗; `var(--rail)` reintroduced → §26 ✗; the wide-gate matchMedia
+reintroduced in js → §26 ✗; restore → green. Screenshots eyeballed at 1440×900,
+768×1024, 1024×768 (enroll), 1024×768 (terms detail), 844×390.
+
+
+## R35 · The unified contract — gates at 768, one flat bar, the copy pass
+
+Both pasted contracts executed as written, with the four binding answers from
+the scope check: **gates = new** (nav + hero from ≥768, not 769/1024), **ages = p2**
+(brackets unchanged, helper softened), **mobar = both** (raised FAB gone AND the bar
+hides inside Enroll ≤767), **fees = pair** (Early Bird + Test Drive left, bundles
+right at ≥768 — prompt2's 62/38 sticky rejected).
+
+### Layout
+
+- **One sticky top bar ≥768** — same five buttons, same `.tabbar` element, 64px,
+  grid row 1 beside the brand; `body[data-screen="enroll"] .tabbar { display: none }`
+  ≤767 so nothing stacks under Continue. `--tabs` 66 → **60**; the Enroll tile is a
+  flat berry tile in both bars (the raised circle and its `::before` are deleted).
+- **Hero split 52/48 from ≥768** (tablet included): intro/facts/CTA/countdown/promo
+  left, art right (capped 500, `contain`), footnote = full-width band; pad and
+  home-foot dissolve via `display: contents` — no DOM moved. Landscape flips to
+  copy-left/art-right (`1.2fr 0.8fr`, `"intro art" / "pad art"`) below 768 as well,
+  and the parked footnote moves to the right edge over the art.
+- **Home scrolls itself when the contract's copy outgrows a short frame**
+  (`overflow-y: auto` under the existing `overflow: hidden` x-clip) — the page
+  never scrolls; the footnote band stays reachable at 844×390 and 900×500.
+- **Fees pair** (`.fees-pair`, ≥768): feature column (price hero + Test Drive) left,
+  bundles right; the `.friend-note` spells ₱500 + ₱650 = ₱1,150 (save ₱150).
+- Containers keep **960/24 ≥768 and 1140/32 ≥1024** (prompt2's 1180 rejected —
+  noted, not applied).
+
+### Copy & data (one source each)
+
+- CTA **"Request this seat"** (+ helper "…a registrar contacts you within 1
+  working day."), step 4 **"Send my enrolment request"**, term-detail CTA the same;
+  explore → text link **"Explore the 4 terms"**; modality line **"20 F2F seats ·
+  unlimited online · Grades 4–10."** on Home (hidden ≤600px tall — Fees always
+  states it) and Fees; age helper "Optional (typical ages 8–16 for Grades 4–10)";
+  consent carries the zero-upfront promise; payment label "Preferred payment
+  option (confirmed with registrar)"; `.terms-note`, two `.ofw-note`s, `.trust-strip`,
+  parent-email hint.
+- **Refund = three bullets** in `PROGRAM.refund.bullets` (Before Session 3 /
+  On or after Session 3 / Zero upfront charge here), rendered by one
+  `refundBullets()` into Fees, the Help FAQ and `#enrollRefund`.
+- **Plans**: one Single-Term card (Early Bird ₱4,420 while open, regular ₱5,200
+  after), Combo + Full-Year primary; Legacy renamed **"Legacy · 2 terms" /
+  "Legacy · full year"** and folded into the **"More discounts & trials"**
+  drawer with the Test Drive switch. `planId` defaults to **null** — the bar
+  reads **"Select a plan"** and step 2 blocks until a plan (or Test Drive) is chosen.
+- **Siblings**: one `.sib-card` per child (name, grade, Junior/Teen bracket),
+  stepper to **4**, payload joins every `siblingName`/`siblingGrade`/bracket;
+  the total bar itemises "Child 1 + … (10% sibling rate)".
+- **Draft**: `csda_saturday_draft_v1` in localStorage, saved on input and step
+  moves, restored on load (fields, siblings, plan, step), noted by `#draftNote`,
+  cleared on reset and after submit.
+- **Escape** closes a pushed term view through `history.back()` (popstate stays
+  the single source of truth). Logo → `#home` (no `target="_blank"`, no Facebook
+  residue). `body.dataset.screen` drives the wizard-isolation CSS.
+
+### A11y & floors
+
+- `aria-invalid` through `markField` (+ bracket/consent), boot-time
+  `aria-describedby` wiring for every field's hint/error, `#formAlert role="status"`,
+  `role="tablist|tab|tabpanel"` (six panels) with `aria-selected`/`aria-current`
+  following the screen.
+- Type floors: labels/legends/hints/errors/nav **13px**, inputs **16px**
+  (iOS zoom), legal/footnote **12px** (id-scoped home band included; the ≤480
+  deep floor keeps a visible 10px over a clipped 12px). Selection indicators:
+  **2px ring + berry ✓ badge** on plans and bracket cards, 2px border on pills —
+  never colour alone. Touch: 44px targets kept, focus-visible unchanged (teal 3px).
+
+### Verification
+
+**354/354 × 30 sections.** Browser matrix **18 sizes ALL PASS** (320×568, 360×640,
+390×844, 375×667, 414×896, 360×780, 640×360, 844×390, 768×1024, 820×1180,
+834×1112, 768×600, 1024×768, 1280×800, 1440×900, **720×450 = 200% zoom**,
+700×320, 900×500) — zero page scroll, CTA above the fold, art floors (≥20 with
+room, ≥8 where the absorber yields), footnote band reachable, 52/48 + art-right
+≥768, landscape copy-left/art-right, top bar ≥768 / bottom ≤767 / hidden in the
+wizard, flat Enroll tile, floors 13/16/12, countdown never "—", tabpanels ×6;
+flows: Select-a-plan → step-2 block → plan + 2px/✓ indicators → sibling cards to
+4 → itemised why-line → draft restore + note → Escape closes the stack → logo home.
+EB cutoff 5/5 (PH midnight: open through 2026-12-27T23:59:59+08:00, closed
+2026-12-28T00:00:30+08:00; EB ₱4,420 while open / regular ₱5,200 after).
+**Negatives ×12, all caught**: body data-screen, plan default, aria-invalid,
+draft key, Escape, explore class, tabpanel ×6, input floor (both rules),
+hero 52/48, wizard tabbar hide, refund bullet, check glyph → restore → green.
+
+**Known trade-offs (honest):** the hero modality line hides below 600px of
+height (Fees still states it); the home footnote drops to 10px only at ≤480px of
+height where a visible 10 beats a clipped 12; the art shock-absorber yields to
+8px on shorter phones so the contract's copy and the footnote always fit.

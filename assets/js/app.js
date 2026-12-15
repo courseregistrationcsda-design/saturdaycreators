@@ -97,6 +97,7 @@
 
     const previous = state.screen;
     state.screen = screen;
+    document.body.dataset.screen = screen;
 
     $$('.screen').forEach((el) => {
       const active = el.dataset.screen === screen;
@@ -248,7 +249,7 @@
     const ph = phaseOf(term);
     if (ph.enrollable) {
       cta.innerHTML = `
-        <button class="btn btn--berry" type="button" data-term-enroll>Reserve a seat in Term ${term.n}</button>
+        <button class="btn btn--berry" type="button" data-term-enroll>Request this seat</button>
         <button class="btn btn--ghost" type="button" id="termFees">See the fees</button>`;
       cta.querySelector('[data-term-enroll]').addEventListener('click', () => {
         goFromStack('enroll');
@@ -646,8 +647,18 @@
   /* ── The refund, stated once in full on the Fees screen ───────────────── */
   function renderRefund() {
     const R = P.refund;
-    $('#refundBody').textContent = R.body;
+    $('#refundBody').innerHTML = refundBullets(R);
     $('#refundClaim').textContent = R.claim;
+  }
+
+  /* The one refund rule (R35): the same three scannable bullets on Fees,
+     in the Help FAQ and above the consent line — one source, one voice. */
+  function refundBullets(R) {
+    return (
+      '<ul>' +
+      R.bullets.map((b) => `<li><b>${b.t}:</b> ${b.b}</li>`).join('') +
+      '</ul>'
+    );
   }
 
   /* The late-enrollment notice. Appears for exactly the 7 days before a
@@ -882,7 +893,7 @@
        PROGRAM.refund, so the policy has one source. */
     {
       q: 'What is the refund policy?',
-      a: P.refund.long
+      a: refundBullets(P.refund)
     },
     {
       q: 'Is my child too young — or too old?',
@@ -968,7 +979,8 @@
       if (text) text.textContent = S.email;
     }
 
-    if (S.facebook) $('#logoLink').href = S.facebook;
+    /* The logo links to #home in the markup (R35); Facebook lives in
+       Help and the footer contacts, where families look for it. */
     const messenger = $('#contactMessenger');
     if (messenger && S.messenger) messenger.href = S.messenger;
   }
@@ -981,7 +993,7 @@
       (f, i) => `
       <details${i === 0 ? ' open' : ''}>
         <summary>${f.q}</summary>
-        <p>${f.a}</p>
+        <div class="faq-a">${f.a}</div>
       </details>`
     ).join('');
   }
@@ -1036,7 +1048,7 @@
      THE WIZARD
      ══════════════════════════════════════════════════════════════════════ */
   const wizard = {
-    planId: Q.earlyBirdOpen() ? 'earlybird' : 'single',
+    planId: null,   /* no plan chosen yet — the bar says "Select a plan" */
     paymentPlanId: 'full',
     siblings: 0,
     testDrive: false,
@@ -1053,7 +1065,7 @@
   const quote = () =>
     Q.buildQuote(
       {
-        planId: wizard.planId,
+        planId: wizard.planId || 'single',   /* display gates on planId */
         paymentPlanId: wizard.paymentPlanId,
         siblings: wizard.siblings,
         testDrive: wizard.testDrive
@@ -1073,8 +1085,8 @@
     single: ['Single term', 'Regular rate'],
     combo2: ['2-Term Combo', '12.5% off two terms'],
     year4: ['Full-Year Journey', 'All four terms'],
-    legacy2: ['CSDA Legacy', '20% off two terms'],
-    legacy4: ['CSDA Legacy', '20% off the full year'],
+    legacy2: ['Legacy · 2 terms', '20% off two terms'],
+    legacy4: ['Legacy · full year', '20% off the full year'],
     sibling: ['Sibling Bundle', '10% off the second child']
   };
 
@@ -1083,15 +1095,12 @@
     return `<span>${pair[0]}</span><em>${pair[1]}</em>`;
   }
 
-  function renderPlans() {
-    const plans = Q.PLANS.filter((p) => !p.siblingOnly);
-    $('#planOptions').innerHTML = plans
-      .map((p) => {
-        const available = p.available(new Date());
-        const price = p.price();
-        const saving = p.regular() - price;
-        const checked = p.id === wizard.planId && available ? 'checked' : '';
-        return `
+  function planCard(p) {
+    const available = p.available(new Date());
+    const price = p.price();
+    const saving = p.regular() - price;
+    const checked = p.id === wizard.planId && available ? 'checked' : '';
+    return `
         <label class="plan ${available ? '' : 'is-off'}" for="plan-${p.id}">
           <input type="radio" id="plan-${p.id}" name="plan" value="${p.id}" ${checked} ${available ? '' : 'disabled'} />
           <span class="plan__dot" aria-hidden="true"></span>
@@ -1101,7 +1110,42 @@
           </span>
           <span class="plan__p"><b>${money(price)}</b><small>${saving > 0 ? 'save ' + money(saving) : 'per term'}</small></span>
         </label>`;
-      })
+  }
+
+  function renderPlans() {
+    const now = new Date();
+    const byId = (id) => Q.PLANS.find((pl) => pl.id === id);
+    const eb = byId('earlybird');
+    const single = byId('single');
+    const ebOpen = !!(eb && eb.available(now));
+
+    /* One Single Term card: Early Bird while the window is open (regular
+       rate shown for reference), the regular rate after it closes. Never
+       two identically named rows. */
+    let lead;
+    if (ebOpen) {
+      const price = eb.price();
+      lead = `
+        <label class="plan" for="plan-earlybird">
+          <input type="radio" id="plan-earlybird" name="plan" value="earlybird" ${wizard.planId === 'earlybird' ? 'checked' : ''} />
+          <span class="plan__dot" aria-hidden="true"></span>
+          <span class="plan__t">
+            <span class="plan__l"><span>Single term</span><em>Early Bird · 15% off</em></span>
+            <span class="plan__d">${eb.blurb}</span>
+          </span>
+          <span class="plan__p"><b>${money(price)}</b><small>save ${money(eb.regular() - price)}</small></span>
+        </label>`;
+    } else {
+      lead = planCard(single);
+    }
+
+    $('#planOptions').innerHTML = [lead, planCard(byId('combo2')), planCard(byId('year4'))]
+      .filter(Boolean)
+      .join('');
+    /* The drawer holds the Legacy pair; the Test Drive switch sits inside
+       it in the markup. */
+    $('#planMoreOptions').innerHTML = [planCard(byId('legacy2')), planCard(byId('legacy4'))]
+      .filter(Boolean)
       .join('');
   }
 
@@ -1130,7 +1174,11 @@
 
   function renderReview() {
     const q = quote();
-    const planLabel = q.isTestDrive ? 'First-Session Test Drive' : Q.plan(wizard.planId).label;
+    const planLabel = q.isTestDrive
+      ? 'First-Session Test Drive'
+      : wizard.planId
+        ? Q.plan(wizard.planId).label
+        : 'Select a plan';
     const student = $('#f-student').value.trim() || '—';
     const bracket = ($('input[name="ageBracket"]:checked') || {}).value || '—';
     $('#review').innerHTML = `
@@ -1153,7 +1201,8 @@
 
   function renderTotal() {
     const q = quote();
-    $('#totalBarValue').textContent = money(q.total);
+    const planChosen = !!(wizard.planId || wizard.testDrive);
+    $('#totalBarValue').textContent = planChosen ? money(q.total) : 'Select a plan';
     const save = $('#totalBarSave');
     if (q.saving > 0) {
       save.hidden = false;
@@ -1171,9 +1220,17 @@
       why.hidden = false;
       const each = sib.price !== undefined ? sib.price : sib.amount;
       const base = first.price !== undefined ? first.price : first.amount;
+      const sibNames = $$('#siblingFields [name="siblingName"]')
+        .map((el) => el.value.trim())
+        .filter(Boolean);
+      const head =
+        sibNames.length === q.siblings
+          ? `Child 1 + ${sibNames.join(' + ')}`
+          : 'Child 1 + the siblings';
       why.innerHTML =
-        `<b>${money(base)}</b> for the first child + ` +
+        `<b>${money(base)}</b> for Child 1 + ` +
         `<b>${money(each)}</b> × ${q.siblings} sibling${q.siblings > 1 ? 's' : ''}` +
+        ` (10% sibling rate) · ${escapeHtml(head)}` +
         (q.saving ? ' · one promo per student' : '');
     } else {
       why.hidden = true;
@@ -1194,6 +1251,7 @@
   function setStep(step) {
     state.step = Math.max(1, Math.min(4, step));
     $('#wizard').scrollTop = 0;
+    if (bootDone) saveDraft(true);
     const back = state.step < previousStep;
     $$('.step').forEach((el) => {
       const active = Number(el.dataset.step) === state.step;
@@ -1215,7 +1273,7 @@
     $('#wizardSteps').setAttribute('aria-valuenow', String(state.step));
     $('#enrollTitle').textContent = STEP_TITLES[state.step];
     $('#wizardBack').hidden = state.step === 1;
-    $('#wizardNext').textContent = state.step === 4 ? 'Reserve the seat' : 'Continue';
+    $('#wizardNext').textContent = state.step === 4 ? 'Send my enrolment request' : 'Continue';
 
     $('#formAlert').classList.remove('show');
     $('.wizard__scroll').scrollTop = 0;
@@ -1226,6 +1284,7 @@
   function markField(input, bad) {
     const field = input.closest('.field');
     if (field) field.classList.toggle('has-error', bad);
+    if (input && input.setAttribute) input.setAttribute('aria-invalid', bad ? 'true' : 'false');
   }
 
   function validateStep(step) {
@@ -1240,6 +1299,9 @@
       const bracket = $('input[name="ageBracket"]:checked');
       const bracketField = $('input[name="ageBracket"]').closest('.field');
       bracketField.classList.toggle('has-error', !bracket);
+      $$('input[name="ageBracket"]').forEach((r) =>
+        r.setAttribute('aria-invalid', bracket ? 'false' : 'true')
+      );
       if (!bracket) bad.push($('#br-junior'));
 
       const grade = $('#f-grade');
@@ -1255,6 +1317,18 @@
       const emailOk = !studentEmail.value.trim() || EMAIL_RE.test(studentEmail.value.trim());
       markField(studentEmail, !emailOk);
       if (!emailOk) bad.push(studentEmail);
+    }
+
+    if (step === 2) {
+      /* No silent default: the bar reads "Select a plan" until a plan (or
+         the Test Drive) is actually chosen. */
+      const chosen = wizard.planId || wizard.testDrive;
+      if (!chosen) {
+        const first =
+          $('#planOptions input:not(:disabled)') ||
+          $('#planMoreOptions input:not(:disabled)');
+        if (first) bad.push(first);
+      }
     }
 
     if (step === 4) {
@@ -1273,7 +1347,9 @@
       markField(email, !emailValid);
       if (!emailValid) bad.push(email);
 
-      if (!$('#f-consent').checked) bad.push($('#f-consent'));
+      const consent = $('#f-consent');
+      consent.setAttribute('aria-invalid', consent.checked ? 'false' : 'true');
+      if (!consent.checked) bad.push(consent);
     }
 
     if (bad.length) {
@@ -1296,6 +1372,7 @@
 
   function clearErrors() {
     $$('.field.has-error').forEach((f) => f.classList.remove('has-error'));
+    $$('[aria-invalid="true"]').forEach((el) => el.setAttribute('aria-invalid', 'false'));
     $('#formAlert').classList.remove('show');
   }
 
@@ -1336,8 +1413,12 @@
   $('#testDrive').addEventListener('change', (e) => {
     wizard.testDrive = e.target.checked;
     const plans = $('#planOptions');
-    plans.style.opacity = wizard.testDrive ? '0.45' : '';
-    plans.style.pointerEvents = wizard.testDrive ? 'none' : '';
+    const more = $('#planMoreOptions');
+    [plans, more].forEach((el) => {
+      if (!el) return;
+      el.style.opacity = wizard.testDrive ? '0.45' : '';
+      el.style.pointerEvents = wizard.testDrive ? 'none' : '';
+    });
     refresh();
   });
 
@@ -1346,13 +1427,53 @@
   });
 
   /* ── Siblings ────────────────────────────────────────────────────────── */
-  function setSiblings(n) {
-    wizard.siblings = Math.max(0, Math.min(3, n));
+  function setSiblings(n, flash) {
+    wizard.siblings = Math.max(0, Math.min(4, n));
     $('#sibValue').textContent = wizard.siblings;
     $('#sibMinus').disabled = wizard.siblings === 0;
-    $('#sibPlus').disabled = wizard.siblings === 3;
-    $('#siblingFields').hidden = wizard.siblings === 0;
+    $('#sibPlus').disabled = wizard.siblings === 4;
+    const box = $('#siblingFields');
+    box.hidden = wizard.siblings === 0;
+    if (wizard.siblings === 0) {
+      box.innerHTML = '';
+    } else {
+      const words = ['Second', 'Third', 'Fourth', 'Fifth'];
+      const grades = ['Grade 4', 'Grade 5', 'Grade 6', 'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10'];
+      box.innerHTML = Array.from({ length: wizard.siblings }, (_, i) => {
+        const k = i + 1;
+        const suf = k === 1 ? '' : String(k);
+        return `
+        <div class="sib-card">
+          <span class="sib-card__k">${words[i]} child</span>
+          <div class="field">
+            <label for="f-sib-name${suf}">Child's name</label>
+            <input id="f-sib-name${suf}" name="siblingName" type="text" placeholder="Ana Dela Cruz" />
+          </div>
+          <div class="field">
+            <label for="f-sib-grade${suf}">Grade</label>
+            <select id="f-sib-grade${suf}" name="siblingGrade">
+              <option value="">Choose</option>
+              ${grades.map((g) => `<option>${g}</option>`).join('')}
+            </select>
+          </div>
+          <div class="field">
+            <span class="field__k" id="sib-br-k${suf}">Bracket</span>
+            <div class="pill-row" role="radiogroup" aria-labelledby="sib-br-k${suf}">
+              <label class="pill" for="sib-br-j${suf}">
+                <input type="radio" id="sib-br-j${suf}" name="siblingBracket${k}" value="Junior (8–11 yrs)" />
+                <span>Junior<small>8–11</small></span>
+              </label>
+              <label class="pill" for="sib-br-t${suf}">
+                <input type="radio" id="sib-br-t${suf}" name="siblingBracket${k}" value="Teen (12 and up)" />
+                <span>Teen<small>12+</small></span>
+              </label>
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+    }
     refresh();
+    if (flash && bootDone) saveDraft(true);
   }
 
   $('#sibMinus').addEventListener('click', () => setSiblings(wizard.siblings - 1));
@@ -1373,10 +1494,19 @@
       parentName: $('#f-parent').value.trim(),
       parentPhone: $('#f-phone').value.trim(),
       parentEmail: $('#f-email').value.trim(),
-      siblingName: wizard.siblings ? $('#f-sib-name').value.trim() : '',
-      siblingGrade: wizard.siblings ? $('#f-sib-grade').value : '',
+      siblingName: $$('#siblingFields [name="siblingName"]')
+        .map((el) => el.value.trim())
+        .filter(Boolean)
+        .join(', '),
+      siblingGrade: $$('#siblingFields [name="siblingGrade"]')
+        .map((el) => el.value)
+        .filter(Boolean)
+        .join(', '),
+      siblingBracket: $$('#siblingFields [name^="siblingBracket"]:checked')
+        .map((el) => el.value)
+        .join(', '),
+      planId: wizard.planId || (wizard.testDrive ? 'testdrive' : 'single'),
       notes: $('#f-notes').value.trim(),
-      planId: wizard.planId,
       paymentPlanId: wizard.paymentPlanId,
       siblings: wizard.siblings,
       testDrive: wizard.testDrive,
@@ -1496,11 +1626,18 @@
     wizard.testDrive = false;
     wizard.legacy = false;
     wizard.paymentPlanId = 'full';
-    wizard.planId = Q.earlyBirdOpen() ? 'earlybird' : 'single';
+    wizard.planId = null;
     $('#sibValue').textContent = '0';
     $('#sibMinus').disabled = true;
     $('#sibPlus').disabled = false;
     $('#siblingFields').hidden = true;
+    $('#siblingFields').innerHTML = '';
+    const drawer = $('#planMore');
+    if (drawer) drawer.open = false;
+    try {
+      localStorage.removeItem(DRAFT_KEY);
+      clearTimeout(draftTimer);
+    } catch (e) { /* private mode */ }
     $('#testDrive').checked = false;
     $('#legacy').checked = false;
     $('#planOptions').style.opacity = '';
@@ -1512,10 +1649,127 @@
   }
 
   /* ══════════════════════════════════════════════════════════════════════
+     DRAFT (R35) — the wizard remembers itself on this device
+     ══════════════════════════════════════════════════════════════════════ */
+  const DRAFT_KEY = 'csda_saturday_draft_v1';
+  let draftTimer = 0;
+  let bootDone = false;
+
+  function flashDraftNote() {
+    const note = $('#draftNote');
+    if (!note) return;
+    note.hidden = false;
+    clearTimeout(note._hide);
+    note._hide = setTimeout(() => {
+      note.hidden = true;
+    }, 2500);
+  }
+
+  function saveDraft(flash) {
+    if (state.submitted) return;
+    try {
+      const fields = {};
+      $$('#enrollForm [name]').forEach((el) => {
+        let v;
+        if (el.type === 'radio') {
+          if (!el.checked) return;
+          v = el.value;
+        } else if (el.type === 'checkbox') {
+          v = !!el.checked;
+        } else {
+          v = el.value;
+        }
+        if (el.name in fields) fields[el.name] = [].concat(fields[el.name], v);
+        else fields[el.name] = v;
+      });
+      localStorage.setItem(
+        DRAFT_KEY,
+        JSON.stringify({
+          v: 1,
+          step: state.step,
+          siblings: wizard.siblings,
+          planId: wizard.planId,
+          paymentPlanId: wizard.paymentPlanId,
+          testDrive: wizard.testDrive,
+          legacy: wizard.legacy,
+          fields
+        })
+      );
+      if (flash) flashDraftNote();
+    } catch (e) { /* private mode, quota — the draft is a courtesy */ }
+  }
+
+  function scheduleDraft() {
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(() => saveDraft(false), 400);
+  }
+
+  function restoreDraft() {
+    let saved = null;
+    try {
+      saved = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+    } catch (e) {
+      saved = null;
+    }
+    if (!saved || saved.v !== 1) return;
+    wizard.planId = saved.planId || null;
+    wizard.paymentPlanId = saved.paymentPlanId || 'full';
+    wizard.testDrive = !!saved.testDrive;
+    wizard.legacy = !!saved.legacy;
+    setSiblings(Math.max(0, Math.min(4, saved.siblings || 0)));
+    const td = $('#testDrive');
+    if (td) td.checked = wizard.testDrive;
+    const lg = $('#legacy');
+    if (lg) lg.checked = wizard.legacy;
+    const f = saved.fields || {};
+    Object.keys(f).forEach((name) => {
+      const raw = f[name];
+      const list = Array.isArray(raw) ? raw : [raw];
+      const nodes = $$(`[name="${name}"]`);
+      nodes.forEach((node, idx) => {
+        const v = list[idx] !== undefined ? list[idx] : list[0];
+        if (node.type === 'radio') node.checked = node.value === v;
+        else if (node.type === 'checkbox') node.checked = !!v;
+        else if (v !== undefined && v !== null) node.value = v;
+      });
+    });
+    if (saved.step && saved.step > 1) setStep(saved.step);
+    flashDraftNote();
+  }
+
+  $('#enrollForm').addEventListener('input', scheduleDraft);
+  $('#enrollForm').addEventListener('change', scheduleDraft);
+
+  /* Every field's error (and hint) is wired for screen readers up front:
+     aria-invalid flips in markField, the description is already there. */
+  $$('.field').forEach((field) => {
+    const err = field.querySelector('.field__error');
+    const ctrls = field.querySelectorAll('input, select, textarea');
+    if (!err || !ctrls.length) return;
+    const main = ctrls[0];
+    if (!err.id && main.id) err.id = main.id + '-error';
+    const hint = field.querySelector('.field__hint');
+    if (hint && !hint.id && main.id) hint.id = main.id + '-hint';
+    const ids = [hint && hint.id, err && err.id].filter(Boolean).join(' ');
+    if (ids) ctrls.forEach((c) => c.setAttribute('aria-describedby', ids));
+  });
+
+  /* Escape closes a pushed term drawer the same way Back does — through
+     history, so popstate stays the single source of truth. */
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && state.stackOpen) {
+      e.preventDefault();
+      history.back();
+    }
+  });
+
+  /* ══════════════════════════════════════════════════════════════════════
      BOOT
      ══════════════════════════════════════════════════════════════════════ */
   renderHome();
   renderContact();
+  restoreDraft();
+  $('#enrollRefund').innerHTML = refundBullets(P.refund);
   renderPlans();
   renderPayments();
   renderFaq();
@@ -1524,6 +1778,73 @@
   startCountdown();
   refresh();
   setStep(1);
+  bootDone = true;
+
+  /* ── Fullscreen (R33) ──────────────────────────────────────────────────
+     The app behaves like a dashboard: the first real gesture anywhere
+     asks for fullscreen (browsers require the gesture — a bare timer
+     would be rejected), the floating pill is the manual counterpart,
+     and once the user leaves on purpose we never force them back in.
+     Every request may fail silently: embedded frames and browsers
+     without the API simply stay windowed. */
+  const fsBtn = $('#fsToggle');
+
+  function fsPaint() {
+    if (!fsBtn) return;
+    const on = !!document.fullscreenElement;
+    fsBtn.setAttribute('aria-pressed', String(on));
+    fsBtn.setAttribute('aria-label', on ? 'Exit fullscreen' : 'Enter fullscreen');
+    const use = fsBtn.querySelector('use');
+    if (use) use.setAttribute('href', on ? '#i-min' : '#i-max');
+  }
+
+  let fsEntered = false; // fullscreen was reached at least once
+  let fsByUser = false;  // the user left on purpose — never re-force
+
+  function fsRequest() {
+    const el = document.documentElement;
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!req) return;
+    try {
+      Promise.resolve(req.call(el)).then(() => { fsEntered = true; }).catch(() => {});
+    } catch (e) { /* no gesture, no API, an iframe that says no — stay windowed */ }
+  }
+
+  function fsExit() {
+    const exit = document.exitFullscreen || document.webkitExitFullscreen;
+    if (!exit) return;
+    try {
+      Promise.resolve(exit.call(document)).catch(() => {});
+    } catch (e) { /* nothing to exit */ }
+  }
+
+  // The first gesture arms the auto-entry; later gestures only re-ask
+  // until the first success, and never after a manual exit.
+  function fsAuto() {
+    if (fsEntered || fsByUser) return;
+    fsRequest();
+  }
+  document.addEventListener('pointerdown', fsAuto, { passive: true });
+  document.addEventListener('keydown', fsAuto, { passive: true });
+
+  function fsChanged() {
+    if (!document.fullscreenElement && (fsEntered || fsByUser)) fsByUser = true;
+    fsPaint();
+  }
+  document.addEventListener('fullscreenchange', fsChanged);
+  document.addEventListener('webkitfullscreenchange', fsChanged);
+
+  if (fsBtn) {
+    fsBtn.addEventListener('click', () => {
+      if (document.fullscreenElement) {
+        fsByUser = true;
+        fsExit();
+      } else {
+        fsRequest();
+      }
+    });
+  }
+  fsPaint();
 
   /* ── Deep links: #fees, #terms, #term-3 ────────────────────────────────
      Handled once at boot for a cold load, and again on every `hashchange`
@@ -1557,20 +1878,10 @@
     routeHash(hash);
   });
 
-  // The tab bar becomes a left rail only in landscape at the wide gate
-  // (≥700px AND landscape — in portrait the bar stays at the bottom). A
-  // role="tablist" defaults to aria-orientation="horizontal", so the
-  // declared orientation has to follow the layout or assistive tech
-  // announces the rail the wrong way round.
-  const wideGate = window.matchMedia('(min-width: 700px) and (orientation: landscape)');
-  const syncTabOrientation = () => {
-    $('#tabbar').setAttribute(
-      'aria-orientation',
-      wideGate.matches ? 'vertical' : 'horizontal'
-    );
-  };
-  syncTabOrientation();
-  wideGate.addEventListener('change', syncTabOrientation);
+  // The tab bar's orientation: always horizontal now — it is a bottom bar
+  // up to 768px and a top bar above it (R34; the landscape rail it used
+  // to announce is gone). role="tablist" defaults to horizontal, so
+  // there is nothing to declare.
 
   // Keep the shell honest when the on-screen keyboard opens on a phone.
   if (window.visualViewport) {

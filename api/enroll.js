@@ -84,7 +84,8 @@ function nowManila() {
  * the drawer renders `raw_payload`) and the catch route (reads
  * `payload.email` for its auto-reply) — so the flat keys are only:
  * `app_id`, `full_name`, `email`, `phone`, `message`. Everything else
- * (the full raw form dump, submission_type, the BCR reference) rides
+ * — every submitted form field, submission_type, and the registration
+ * extras (BCR reference, server-computed quote, submittedAt) — rides
  * inside the `raw_payload` JSONB, which accepts any shape and therefore
  * cannot 400 the insert on an unknown column.
  *
@@ -96,7 +97,7 @@ function nowManila() {
  * confirmation must never depend on the registrar's workspace being
  * reachable.
  */
-async function forwardToTerminal(formFields, reference) {
+async function forwardToTerminal(formFields, registration) {
   const url = process.env.TERMINAL_CATCH_URL || 'https://theterminal-lake.vercel.app/api/catch';
   const key = process.env.TERMINAL_INGEST_KEY || '';
   const student = clean(formFields.studentName, 100) || 'student';
@@ -113,7 +114,9 @@ async function forwardToTerminal(formFields, reference) {
       ...formFields,
       app_source: 'saturdaycreators',
       submission_type: 'enrollment',
-      reference
+      reference: registration.reference,
+      quote: registration.quote,
+      submittedAt: registration.submittedAt
     }
   };
 
@@ -134,7 +137,7 @@ async function forwardToTerminal(formFields, reference) {
     if (!response.ok) {
       const text = await response.text().catch(() => '');
       console.error('[enroll] terminal forward failed', {
-        reference,
+        reference: registration.reference,
         status: response.status,
         text: text.slice(0, 2000)
       });
@@ -142,12 +145,12 @@ async function forwardToTerminal(formFields, reference) {
     }
 
     console.log('[enroll] terminal forward ok', {
-      reference,
+      reference: registration.reference,
       status: response.status
     });
   } catch (error) {
     console.error('[enroll] terminal forward error', {
-      reference,
+      reference: registration.reference,
       error: (error && error.message) || String(error)
     });
   } finally {
@@ -331,7 +334,7 @@ module.exports = async function handler(req, res) {
   /* The registrar's workspace gets the same enrollment as JSON — alongside
      the emails, right after the enrollment is processed, and never able to
      break the flow above. `body` is the raw form submission, verbatim. */
-  await forwardToTerminal(body, registration.reference);
+  await forwardToTerminal(body, registration);
 
   /* The family's copy is what the browser's wording is about, so the browser
      tells the truth about that one. Judging it by the school's copy was wrong:

@@ -21,6 +21,11 @@ const VALID_GRADES = ['Grade 4', 'Grade 5', 'Grade 6', 'Grade 7', 'Grade 8', 'Gr
 const VALID_PLANS = Quote.PLANS.map((p) => p.id);
 const VALID_PAYMENTS = Quote.PAYMENT_PLANS.map((p) => p.id);
 
+/* The registrar inbox this workflow replies to and authenticates with —
+   the receipt's Reply-To, the mailto: button and The Terminal's
+   `source_email` are all this one address, so replies thread with the row. */
+const REGISTRAR_INBOX = 'courseregistration.csda@gmail.com';
+
 /** Cheap in-memory throttle. Per warm instance only — a speed bump, not a wall. */
 const hits = new Map();
 const WINDOW_MS = 60 * 1000;
@@ -222,7 +227,12 @@ module.exports = async function handler(req, res) {
       cc: config.adminEmails.length ? config.adminEmails.join(',') : undefined,
       reason: 'school-notification'
     }),
-    sendMail({ ...studentMessage, reason: 'student-confirmation', channel: studentChannel })
+    sendMail({
+      ...studentMessage,
+      replyTo: REGISTRAR_INBOX,
+      reason: 'student-confirmation',
+      channel: studentChannel
+    })
   ]);
 
   /* A second watcher who is not copied is a silent failure: the school thinks
@@ -247,10 +257,14 @@ module.exports = async function handler(req, res) {
 
   // ── Forward to The Terminal ───────────────────────────────────────────
   /* No secret travels with this request: The Terminal authenticates the
-     source via `app_id` + `source_email` (APPROVED_SOURCE_EMAILS). Only
-     production deployments forward — the local verification suite must
-     never create real Terminal rows. A slow or broken receiver costs at
-     most the 5 s abort below and can never delay the confirmation. */
+     source via `app_id` + `source_email` (APPROVED_SOURCE_EMAILS). The
+     payload mirrors the receipt just emailed to the family — reference_id,
+     the exact figures from the server-side quote, and the initial_email
+     thread seed (subject, message id, plain-text body) — so the Enrollment
+     Report and the live email thread land together. Only production
+     deployments forward — the local verification suite must never create
+     real Terminal rows. A slow or broken receiver costs at most the 5 s
+     abort below and can never delay the confirmation. */
   if (process.env.VERCEL_ENV === 'production') {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 5000);
@@ -262,19 +276,56 @@ module.exports = async function handler(req, res) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             app_id: 'saturdaycreators',
-            source_email: 'courseregistration.csda@gmail.com',
-            full_name: registration.parentName,
+            app_source: 'Saturday Creators',
+            source_email: REGISTRAR_INBOX,
+            submission_type: 'Enrollment',
+            reference_id: registration.reference,
+            client_name: registration.parentName || registration.studentName,
+            client_email: registration.parentEmail,
+            client_phone: registration.parentPhone,
+            student: registration.studentName,
+            parent: registration.parentName,
             email: registration.parentEmail,
             phone: registration.parentPhone,
             program: `${PROGRAM.program.name} — ${PROGRAM.program.edition}`,
-            message: registration.notes
-              ? `Enrollment request — ${registration.studentName} · ${registration.notes}`
-              : `Enrollment request — ${registration.studentName}`,
-            ...body,
-            reference: registration.reference,
-            quote: registration.quote,
-            submittedAt: registration.submittedAt,
-            submission_type: 'enrollment'
+            plan: quote.isTestDrive ? 'First-Session Test Drive' : Quote.plan(quote.planId).label,
+            mode: PROGRAM.program.mode,
+            schedule:
+              `${quote.sessions} × ${PROGRAM.program.weekday} ${PROGRAM.program.time}` +
+              ` · ${Quote.longDate(quote.calendar.first)} – ${Quote.longDate(quote.calendar.last)}`,
+            paymentPlan: quote.paymentPlan.label,
+            grossSubtotal: quote.regular,
+            discountAmount: quote.saving,
+            discountLabel:
+              quote.saving > 0
+                ? quote.lines
+                    .filter((l) => l.saving > 0)
+                    .map((l) => l.label.replace(/^Sibling \d+ · /, '').split('·')[0].trim())
+                    .join(' + ')
+                : '',
+            total: quote.total,
+            courses: [
+              {
+                course: `${PROGRAM.program.name} — ${PROGRAM.program.edition}`,
+                rate: quote.total
+              }
+            ],
+            paymentSchedule: quote.parts.map((p, i) => ({
+              stageNumber: i + 1,
+              stage: p.due.label,
+              dueDate: p.due.note || (p.due.latest ? `latest ${Quote.shortDate(p.due.latest)}` : ''),
+              share: `${p.pct}%`,
+              amountDue: p.amount
+            })),
+            initial_email: {
+              direction: 'outbound',
+              from: REGISTRAR_INBOX,
+              reply_to: REGISTRAR_INBOX,
+              to: registration.parentEmail,
+              subject: studentMessage.subject,
+              message_id: studentResult.messageId || '',
+              body_text: studentMessage.text
+            }
           }),
           signal: controller.signal
         }

@@ -114,7 +114,7 @@
     // App bar: back button only. The title, kicker and pill elements were
     // removed from the header (the logo is the bar's only identity now);
     // every screen carries its own heading in the content instead.
-    $('#appBack').hidden = screen === 'home' || screen === 'done';
+    $('#appBack').hidden = screen === 'home' || screen === 'done' || screen === 'terms';
 
     // Tab bar
     $$('.tab').forEach((tab) => {
@@ -192,6 +192,7 @@
      THE PUSHED TERM SCREEN
      ══════════════════════════════════════════════════════════════════════ */
   let lastFocus = null;
+  let stackOrigin = 'terms';
 
   /* `moveFocus` is only true when the term was opened by a deliberate
      interaction. On a cold deep link (#term-2 pasted or shared) there has been
@@ -204,6 +205,10 @@
 
     const cal = Q.calendar(term.n);
     lastFocus = document.activeElement;
+    stackOrigin = state.screen === 'home' ? 'home' : 'terms';
+    const backLabel = stackOrigin === 'home' ? 'Back to Home' : 'Back to Terms';
+    $('#stackBackLabel').textContent = backLabel;
+    $('#stackBack').setAttribute('aria-label', backLabel);
 
     const stack = $('#stack');
     stack.style.setProperty('--tone', term.accent);
@@ -249,9 +254,13 @@
     const ph = phaseOf(term);
     if (ph.enrollable) {
       cta.innerHTML = `
-        <button class="btn btn--berry" type="button" data-term-enroll>Request this seat</button>
+        <button class="btn btn--berry" type="button" data-term-enroll>Reserve a Creative Seat</button>
         <button class="btn btn--ghost" type="button" id="termFees">See the fees</button>`;
       cta.querySelector('[data-term-enroll]').addEventListener('click', () => {
+        wizard.termN = term.n;
+        wizard.planId = Q.earlyBirdOpen() ? 'earlybird' : 'single';
+        renderPlans();
+        paintPickedTerm();
         goFromStack('enroll');
       });
       cta.querySelector('#termFees').addEventListener('click', () => {
@@ -434,7 +443,14 @@
     }
   }
 
-  $('#stackBack').addEventListener('click', () => closeStack());
+  $('#stackBack').addEventListener('click', () => {
+    if (state.screen !== stackOrigin) {
+      closeStack(true);
+      show(stackOrigin, true);
+      return;
+    }
+    closeStack();
+  });
 
   /* ── Share one term ─────────────────────────────────────────────────────
      A parent deciding with a partner sends the term they are looking at. The
@@ -735,6 +751,17 @@
       )
       .join('');
   }
+
+  function hydrateHomeStatuses() {
+    $$('[data-home-status]').forEach((el) => {
+      const term = P.terms.find((t) => t.n === Number(el.dataset.homeStatus));
+      if (!term) return;
+      el.textContent = statusLabel(term);
+      el.classList.toggle('term-chip__status--soon', !phaseOf(term).enrollable);
+    });
+  }
+
+  hydrateHomeStatuses();
 
   document.addEventListener('click', (e) => {
     const trigger = e.target.closest('[data-term]');
@@ -1049,6 +1076,7 @@
      ══════════════════════════════════════════════════════════════════════ */
   const wizard = {
     planId: null,   /* no plan chosen yet — the bar says "Select a plan" */
+    termN: null,
     paymentPlanId: 'full',
     siblings: 0,
     testDrive: false,
@@ -1110,6 +1138,14 @@
           </span>
           <span class="plan__p"><b>${money(price)}</b><small>${saving > 0 ? 'save ' + money(saving) : 'per term'}</small></span>
         </label>`;
+  }
+
+  function paintPickedTerm() {
+    const note = $('#pickedTermNote');
+    if (!note) return;
+    const term = P.terms.find((t) => t.n === wizard.termN);
+    note.hidden = !term;
+    note.textContent = term ? `Term ${term.n} · ${term.title} preselected — your plan is chosen below.` : '';
   }
 
   function renderPlans() {
@@ -1627,6 +1663,7 @@
     wizard.legacy = false;
     wizard.paymentPlanId = 'full';
     wizard.planId = null;
+    wizard.termN = null;
     $('#sibValue').textContent = '0';
     $('#sibMinus').disabled = true;
     $('#sibPlus').disabled = false;
@@ -1642,6 +1679,7 @@
     $('#legacy').checked = false;
     $('#planOptions').style.opacity = '';
     $('#planOptions').style.pointerEvents = '';
+    paintPickedTerm();
     renderPlans();
     renderPayments();
     refresh();
@@ -1689,6 +1727,7 @@
           step: state.step,
           siblings: wizard.siblings,
           planId: wizard.planId,
+          termN: wizard.termN,
           paymentPlanId: wizard.paymentPlanId,
           testDrive: wizard.testDrive,
           legacy: wizard.legacy,
@@ -1713,6 +1752,8 @@
     }
     if (!saved || saved.v !== 1) return;
     wizard.planId = saved.planId || null;
+    wizard.termN = saved.termN || null;
+    paintPickedTerm();
     wizard.paymentPlanId = saved.paymentPlanId || 'full';
     wizard.testDrive = !!saved.testDrive;
     wizard.legacy = !!saved.legacy;

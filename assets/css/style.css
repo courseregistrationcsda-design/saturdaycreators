@@ -4233,21 +4233,14 @@ details.session[open] .session__plus::after {
   }
 }
 
-/* The Explore button carries a long label the .btn base would hold on one
-   nowrap line — let it wrap and balance instead (checked by overflow
-   probes at 393px). */
-#exploreTerms {
-  white-space: normal;
-  text-wrap: balance;
-}
+/* One primary CTA on the landing now — the former secondary text link
+   and its long-label wrap rule are gone. */
 
-/* ── The landing's two CTAs, as a pair ───────────────────────────────────
-   Portrait: stacked — the lead keeps Reserve with its reassurance
-   directly underneath, Explore follows. Landscape: side by side, the
-   row centred on the WINDOW (the negative left margin cancels the rail,
-   so the pair's box is symmetric against the viewport). The 20px rhythm
-   below replaces the accidental 0px gap Explore used to leave against
-   the countdown. */
+/* ── The landing's one CTA ───────────────────────────────────────────────
+   Reserve in .cta-pair__lead, with its reassurance directly underneath.
+   The former secondary text link that followed it is removed — the
+   Terms tab and the term strip remain the doors to Terms. The lead's
+   column and the .pad rhythm below carry it clear of the countdown. */
 .cta-pair {
   display: flex;
   flex-direction: column;
@@ -4260,21 +4253,20 @@ details.session[open] .session__plus::after {
 }
 
 .cta-pair .cta-note {
-  margin-inline: 0;   /* flush to the buttons, so the pair's gap is exact */
-  margin-bottom: 0;   /* the pair's gap carries the distance to Explore */
+  margin-inline: 0;   /* flush to the button above */
+  margin-bottom: 0;   /* the .pad rhythm carries the distance below */
 }
 
 @media (min-width: 700px) {
-  .cta-pair__lead,
-  #screen-home .cta-pair #exploreTerms {
+  .cta-pair__lead {
     max-width: 460px;
   }
 }
 
 /* The landing's vertical rhythm: every band in .pad clears the next by
    one fluid beat — 8px floor, 20px cap, riding the dvh so short
-   viewports tighten and tall ones keep R32's 20px. Explore used to sit
-   0px from the countdown. */
+   viewports tighten and tall ones keep R32's 20px. The countdown now
+   follows the CTA note on that same beat. */
 #screen-home .pad > * + * {
   margin-top: clamp(7px, 1.15dvh, 20px);
 }
@@ -4299,16 +4291,14 @@ details.session[open] .session__plus::after {
   #screen-home .promo-card,
   #screen-home .notice,
   #screen-home .stat-grid,
-  #screen-home .cta-pair__lead,
-  #screen-home #exploreTerms {
+  #screen-home .cta-pair__lead {
     margin-inline: auto;
   }
 
-  /* The pair's children are flex items: auto margins would size them to
-     their content instead of the 460 cap. A definite width lets the cap
-     and the centring both do their job. */
-  #screen-home .cta-pair__lead,
-  #screen-home #exploreTerms {
+  /* The lead is a flex item: auto margins would size it to its content
+     instead of the 460 cap. A definite width lets the cap and the
+     centring both do their job. */
+  #screen-home .cta-pair__lead {
     width: 100%;
   }
 }
@@ -4784,11 +4774,6 @@ details.session[open] .session__plus::after {
   padding-bottom: clamp(9px, 1.5dvh, 16px);
 }
 
-#screen-home .cta-pair #exploreTerms {
-  padding-top: clamp(9px, 1.4dvh, 14px);
-  padding-bottom: clamp(9px, 1.4dvh, 14px);
-}
-
 #screen-home .promo-card {
   padding: clamp(7px, 1.2dvh, 14px) clamp(10px, 1.5dvh, 15px);
 }
@@ -4983,11 +4968,6 @@ details.session[open] .session__plus::after {
     padding-bottom: 8px;
   }
 
-  #screen-home .cta-pair #exploreTerms {
-    padding-top: 8px;
-    padding-bottom: 8px;
-  }
-
   #screen-home .promo-card {
     margin-top: 0;
     padding: 6px 9px;
@@ -5083,12 +5063,6 @@ details.session[open] .session__plus::after {
   #screen-home .cta-pair__lead .btn {
     padding-top: 7px;
     padding-bottom: 7px;
-  }
-
-  #screen-home .cta-pair #exploreTerms {
-    padding-top: 5px;
-    padding-bottom: 5px;
-    font-size: 12px;
   }
 
   #screen-home .promo-card {
@@ -5229,30 +5203,7 @@ details.session[open] .session__plus::after {
   color: var(--ink);
 }
 
-/* The home secondary action is a text link now — one primary CTA. */
-.text-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 8px 4px;
-  border: 0;
-  background: none;
-  font-family: var(--display);
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--berry);
-  cursor: pointer;
-  text-align: left;
-}
-
-.text-link svg {
-  transition: transform 0.16s var(--ease);
-}
-
-.text-link:hover svg {
-  transform: translateX(3px);
-}
+/* One primary CTA on the home screen — the secondary text link is gone. */
 
 /* Step 2's "More discounts & trials" drawer. */
 .plans-more {

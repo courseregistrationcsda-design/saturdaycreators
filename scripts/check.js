@@ -1409,10 +1409,13 @@ section('26. The wide layout: full-bleed frame, top navigation, tablet & desktop
     !/env\(safe-area-inset-bottom\)/.test(topTab));
   ok('The viewport spans all three cells below the bar',
     /\.viewport\s*\{[^}]*grid-column:\s*1\s*\/\s*4[^}]*grid-row:\s*2/.test(top));
-  ok('The Enroll tile is flat in both bars — berry tile, no raised circle, white label',
+  ok('The bar keeps one emphasis — berry Enroll tile below the gate, text tab plus a 44px pill above it',
     /tab--cta\s*\{[^}]*background:\s*var\(--berry\)/.test(cssSrc) &&
     !/tab--cta::before/.test(cssSrc) &&
-    /tab--cta span\s*\{[^}]*color:\s*#fff/.test(cssSrc));
+    /tab--cta span\s*\{[^}]*color:\s*#fff/.test(cssSrc) &&
+    /\.tabbar svg\s*\{\s*display:\s*none/.test(top) &&
+    /\.tab--cta,\s*\.tab--cta span[\s\S]*?\{[^}]*background:\s*none/.test(top) &&
+    /\.top-utility\s*\{[^}]*height:\s*44px[^}]*padding:\s*0 18px[^}]*border-radius:\s*10px/.test(top));
   ok('The bottom bar keeps its base below the gate — 60px + safe area, the only bar ≤767 (R35)',
     /\.tabbar\s*\{[^}]*height:\s*calc\(var\(--tabs\) \+ env\(safe-area-inset-bottom\)\)/.test(cssSrc));
   ok('No rail anywhere — the landscape rail gate and its var(--rail) grid are gone',
@@ -1575,13 +1578,15 @@ ok('The artwork is the shock absorber — flex:1, min-height:0, object-cover',
 ok('Landscape splits copy | art (R35: text left, art right) — the art is pinned to its grid area',
   /grid-template-areas:\s*"intro art"\s*"pad\s+art"/.test(cssSrc) &&
   /@media \(orientation: landscape\)[\s\S]*?#screen-home \.hero__art\s*\{[^}]*grid-area:\s*art/.test(cssSrc));
-/* R35: the hero split starts at ≥768 (the tablet gets it too) — 52/48,
-   the copy column left (headline, stats, CTA, countdown, Early Bird,
-   footnote), art right, both pinned to the top of the row. */
-ok('The tablet+desktop hero splits 52/48 — one left column, art right (R35)',
-  /@media \(min-width: 768px\)[\s\S]*?grid-template-columns:\s*52fr 48fr/.test(cssSrc) &&
-  /grid-template-areas:\s*"col art"/.test(cssSrc) &&
-  /#screen-home \.hero__col\s*\{[^}]*display:\s*flex[^}]*flex-direction:\s*column[^}]*gap:\s*14px/.test(cssSrc));
+/* Option B: from ≥768 the landing is a twelve-track grid — the copy column
+   (headline, CTA, trust note) and the artwork share one 20px plate on rows
+   1–2, six tracks each, and the facts, the countdown and the Early-Bird
+   card close as three equal cells on the row below. The plate is a placed
+   decoration, never a parent, so the phone's source order is untouched. */
+ok('The tablet+desktop landing plates copy | art and rows the bento three-up (Option B)',
+  /@media \(min-width: 768px\)[\s\S]*?#screen-home\s*\{[^}]*grid-template-columns:\s*repeat\(12, minmax\(0, 1fr\)\)/.test(cssSrc) &&
+  /#screen-home \.hero__banner\s*\{[^}]*grid-row:\s*1 \/ 3[^}]*border-radius:\s*20px/.test(cssSrc) &&
+  /#screen-home \.home-foot \.promo-card\s*\{[^}]*grid-column:\s*9 \/ 13[^}]*grid-row:\s*4/.test(cssSrc));
 ok('The hero art is capped at 500px and contains instead of cropping (R35)',
   /@media \(min-width: 768px\)[\s\S]*?#screen-home \.hero__art\s*\{[^}]*max-width:\s*500px[^}]*height:\s*auto[^}]*object-fit:\s*contain/.test(cssSrc));
 ok('At ≥768 the pad and the closing band dissolve into the copy column',

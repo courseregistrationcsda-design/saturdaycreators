@@ -79,3 +79,28 @@ Date: 2026-12-26 · Branch: `arena/e136786c-saturdaycreators` → `main`
 - `npm test` — **39/39**.
 - `npm run check` — **354/354**, assertion count unchanged; `samples/` restored afterwards.
 - Hygiene greps over the diff — `.dark` 0, `rounded-none` 0, `x-terminal-key` 0, no new `setTimeout`, no new comments.
+
+---
+
+## Layout micro-pass — hero column gap, header measure, floating-pill clearance
+Date: 2026-12-26 · Branch: `arena/d111e8e1-saturdaycreators` → `main`
+
+### What changed
+
+- **Hero gap at ≥768 — `.hero__col`.** `#screen-home` used six row tracks (`intro / facts / pair / cd / promo / footnote`) with the artwork spanning the first five. A spanning item inflates the tracks it crosses, so whenever the art column was taller than the copy above it, that slack was handed to the copy rows and — with `align-items: center` — split above and below each element. That is the hole that opened under the subtitle, above the 2×2 facts. The copy now lives in one wrapper (`.hero__intro` + `.pad` + `.home-foot`), the grid is a single row of `52fr 48fr` with `"col art"`, and the column is `display: flex; flex-direction: column; gap: 14px; align-self: start`. `display: contents` on `.pad` and `.home-foot` keeps every element where it was in the DOM order, so the rhythm is the flex gap alone. The art card gets `align-self: start` and `position: sticky; top: 16px` so both columns start at the same edge and the artwork stays with the reader while the copy scrolls. Below 768 `.hero__col` is `display: contents` — the phone layout, including the landscape `intro | art` split and the absolutely parked closing band, is untouched.
+- **Header measure.** `.pad` and `.wizard` capped at 960 from 768 up, while the bar lives in a `.phone` capped at 1180 — between 960 and 1180 the brand, the tabs and the Quick Inquiry pill sat outside the content edges. Both containers now cap at 1180 at ≥768, matching the bar and the ≥1024 desktop container. Side insets were already aligned (24px at ≥768, 32px at ≥1024 on both the bar and the pad).
+- **`.fs-toggle` hidden at ≥1024** — desktop keeps the first-gesture fullscreen path; the pill is only useful on a phone.
+- **Floating pill overlap on phones.** `#screen-home`, `#screen-terms`, `#screen-fees` and `#screen-help` scroll themselves, and their content used to end 44px above the container foot while `.qi-fab` occupies up to 120px and the tab bar 60px. They now carry `padding-bottom: calc(140px + env(safe-area-inset-bottom, 0px))` under 768, so the Early Bird card and the CSDA · Baguio footnote clear both. `#screen-enroll` is excluded — the wizard owns that space.
+- **Active tab.** The Enroll tile is a filled berry block in both bars, so it read as the selected tab on every screen. `.tab.is-active` now draws a 22×3 berry underline bar (white over the Enroll tile), so the selected screen is unmistakable beside a permanent CTA. The cue is deliberately a bar and not a font weight: the bottom nav is `repeat(5, 1fr)` but the top bar is `repeat(5, auto)`, so bolder text would have widened the active tab and shifted its neighbours on every switch. No JS change was needed — `app.js` already paints `is-active` from `data-screen-go === screen`.
+
+### check.js retargets (count still 354)
+
+Three assertions moved with the layout, none added or removed: the tablet container cap 960 → 1180; the ≥768 hero split now asserts `grid-template-areas: "col art"` and the 14px flex column instead of the six-row `"intro art" … "footnote footnote"` stack; the dissolve assertions dropped their `>` combinators now that the wrapper sits between.
+
+### Gates run
+
+- `git diff --check` — clean. `node --check` — `assets/js/app.js`, `scripts/check.js`.
+- `npm test` — **39/39**. `npm run check` — **354/354**, then `samples/` restored.
+- Hygiene over the diff — `.dark` 0, `rounded-none` 0, `x-terminal-key` 0, no new `setTimeout`, no new comments (two existing ones corrected because they described the old grid), no new icon or animation libraries.
+- `index.html` tag balance verified programmatically: div 121/121, section 11/11, button 32/32, form 2/2, fieldset 5/5, label 40/40. `#screen-home` has no direct-child selectors left in the stylesheet, and no JS queries the moved nodes.
+- Runtime: dev server serves the wrapper and the new rules; `POST /api/quick-inquiry` still returns `200` + `SC-2027-…`.

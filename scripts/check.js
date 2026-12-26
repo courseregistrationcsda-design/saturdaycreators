@@ -1588,7 +1588,7 @@ ok('Landscape splits copy | art (R35: text left, art right) — the art is pinne
    — the copy column and the artwork share one 20px plate on rows 1–2, six
    tracks each; the four worlds take rows 4–5 full width and nothing else
    stands between them and the practical row; the facts, the countdown and the
-   Early-Bird card close as three equal cells on row 6, the footnote on 9.
+   Early-Bird card close as three equal cells on row 6, the footnote on 7.
    `.pad` and `.home-foot` are display:contents there, so their padding is
    gone with their boxes and #screen-home itself carries the bottom air. */
 ok('The landing plates copy | art, the worlds band between, and pads the foot',
@@ -1597,15 +1597,21 @@ ok('The landing plates copy | art, the worlds band between, and pads the foot',
   /#screen-home \.home-foot \.promo-card\s*\{[^}]*grid-column:\s*9 \/ 13[^}]*grid-row:\s*6/.test(cssSrc) &&
   /#screen-home \.worlds-head\s*\{[^}]*grid-column:\s*1 \/ 13[^}]*grid-row:\s*4/.test(cssSrc) &&
   /@media \(min-width: 768px\)[\s\S]*?#screen-home\s*\{[^}]*padding-bottom:\s*48px/.test(cssSrc) &&
-  /#screen-home \.home-foot \.footnote\s*\{[^}]*grid-row:\s*9/.test(cssSrc));
+  /@media \(min-width: 768px\)[\s\S]*?#screen-home\s*\{[^}]*grid-auto-rows:\s*max-content[^}]*height:\s*auto[^}]*overflow-y:\s*auto/.test(cssSrc) &&
+  /#screen-home \.home-foot \.footnote\s*\{[^}]*grid-row:\s*7/.test(cssSrc) &&
+  /#screen-home \.home-foot \.footnote\s*\{[^}]*margin-top:\s*28px/.test(cssSrc));
 ok('The hero art is capped at 500px and contains instead of cropping (R35)',
   /@media \(min-width: 768px\)[\s\S]*?#screen-home \.hero__art\s*\{[^}]*max-width:\s*500px[^}]*height:\s*auto[^}]*object-fit:\s*contain/.test(cssSrc));
 ok('At ≥768 the pad and the closing band dissolve into the copy column',
   /#screen-home \.pad\s*\{\s*display:\s*contents/.test(cssSrc) &&
-  /#screen-home \.home-foot\s*\{\s*display:\s*contents/.test(cssSrc));
+  /#screen-home \.pad\s*\{[^}]*overflow:\s*visible/.test(cssSrc) &&
+  /#screen-home \.home-foot\s*\{\s*display:\s*contents/.test(cssSrc) &&
+  /#screen-home \.home-foot\s*\{[^}]*position:\s*static/.test(cssSrc));
 ok('Band 5 stretches its three cells level — the width-gated 4-up stops at the hero',
   /#screen-home \.stat-grid--facts\s*\{[^}]*grid-template-columns:\s*repeat\(2/.test(cssSrc) &&
-  /#screen-home \.stat-grid--facts,\s*#screen-home #countdown,\s*#screen-home \.home-foot \.promo-card\s*\{\s*align-self:\s*stretch/.test(cssSrc));
+  /#screen-home \.stat-grid--facts,\s*#screen-home #countdown,\s*#screen-home \.home-foot \.promo-card\s*\{\s*align-self:\s*stretch/.test(cssSrc) &&
+  /#screen-home \.stat-grid--facts,\s*#screen-home #countdown,\s*#screen-home \.home-foot \.promo-card\s*\{[^}]*height:\s*auto[^}]*max-height:\s*none/.test(cssSrc) &&
+  /#screen-home #countdown,\s*#screen-home \.home-foot \.promo-card\s*\{[^}]*overflow:\s*visible/.test(cssSrc));
 ok('Short viewports tighten on the dvh instead of scrolling',
   /@media \(max-height: 480px\)/.test(cssSrc) &&
   /#screen-home \.hero__title\s*\{[^}]*font-size:\s*clamp\(/.test(cssSrc));

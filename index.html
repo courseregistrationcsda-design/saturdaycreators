@@ -299,9 +299,33 @@
             })();
           </script>
 
-          <!-- The term boxes that used to live here are gone: the Terms tab
-               is the dedicated place for the calendar, and the Explore
-               button above is the landing page's door to it. -->
+          <!-- The term boxes are still gone — what sits here now is a
+               preview, not a calendar: one compact card per discipline,
+               every one of them a door to the Terms tab, which stays the
+               only place the enrolment state and the prices are decided.
+               Hidden below 768, so the phone keeps its one working column. -->
+          <div class="term-strip" role="group" aria-label="The four terms">
+            <button class="term-chip c1" type="button" data-screen-go="terms">
+              <span class="term-chip__k">Term 1 · Jan 9 – Mar 6, 2027</span>
+              <span class="term-chip__n">Creative Writing</span>
+              <span class="term-chip__o">Output: Zines &amp; Journals</span>
+            </button>
+            <button class="term-chip c2" type="button" data-screen-go="terms">
+              <span class="term-chip__k">Term 2 · Mar 13 – May 15, 2027</span>
+              <span class="term-chip__n">Illustration</span>
+              <span class="term-chip__o">Output: The Gallery</span>
+            </button>
+            <button class="term-chip c3" type="button" data-screen-go="terms">
+              <span class="term-chip__k">Term 3 · May 22 – Jul 17, 2027</span>
+              <span class="term-chip__n">Bookreative!</span>
+              <span class="term-chip__o">Output: Story Bible</span>
+            </button>
+            <button class="term-chip c4" type="button" data-screen-go="terms">
+              <span class="term-chip__k">Term 4 · Jul 24 – Sept 18, 2027</span>
+              <span class="term-chip__n">Graphic Design</span>
+              <span class="term-chip__o">Output: GRADSHOW!</span>
+            </button>
+          </div>
         </div>
 
         <!-- The closing bands live outside .pad so the landscape split can

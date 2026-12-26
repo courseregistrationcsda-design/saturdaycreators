@@ -745,3 +745,22 @@ Date: 2026-12-26 · Branch: `arena/6d2d4ce5-saturdaycreators` · `api/enroll.js`
 - `node --check` clean on all four touched JS files. `NODE_ENV=test npm test` — **39/39**. `npm run check` — **354 ✓ / 0 ✗** (the harness drives the real enroll handler — wrapper export stayed compatible), then `git checkout -- samples/`. `git diff --check` clean; `.dark`/`rounded-none`/`x-terminal-key` = 0; only the four authorized code files (+ this log) changed.
 - Direct-handler smoke (`VERCEL_ENV=production`, `NODE_ENV=production`, mail env unset, template builder patched to throw a config-style error, Terminal URL pointed at a local capture stub): **200 queued** with `code:"ERR_MAIL_CONFIG"` — never the generic string — and the stub received the relay (`app_id=saturdaycreators`, `submission_type=Enrollment`). Second scenario (quote builder patched to throw): wrapper **502 `ERR_ENROLL_FAILED`**. HTTP smoke via `server.js` (`NODE_ENV=production`): enroll + pool from prod origin → 200; from `example.com` → 403.
 - Remaining manual item shrinks again to one production submission after deploy — now guaranteed to answer with either a reference or a coded, actionable error, never the blind generic.
+
+---
+
+## Enroll Back/Continue bar unpinned from the viewport bottom at ≥768px (CSS only)
+Date: 2026-12-26 · Branch: `arena/5e98c1f8-saturdaycreators` · `assets/css/style.css` + this log only. `scripts/check.js` unchanged — verified no pin referenced the changed rules (the ≥900 wizard pins assert the 62/38 columns, gap, dissolved foot and sticky total; none pin the grid rows), so 354 held with no retargeting.
+
+### Cause
+`.screen` is an absolute inset-0 scroll container and `.wizard` was `height: 100%` of it. At 768–899px the flex column gave `.wizard__scroll` `flex: 1`; at ≥900px the grid's middle row was `minmax(0, 1fr)`. Either way the scroll region absorbed every spare pixel and parked `.wizard__foot` / `.wizard-nav` (Back + Continue) at the very bottom of the screen, leaving 250px+ of empty cream under the fields. There was no `margin-top: auto` to remove — the stretch came from the sizing, not the margin.
+
+### Fix (all inside `min-width: 768px` / `900px` media blocks; mobile untouched)
+- `.wizard` at ≥768px: `height: auto; min-height: 0; justify-content: flex-start` — natural content height instead of filling the screen area.
+- `.wizard__scroll` at ≥768px: `flex: none` + `max-height: calc(100dvh - 250px)` — caps the step area so it still scrolls internally on short viewports (nav stays reachable), but stops growing once the fields end.
+- ≥900px grid row 2: `minmax(0, 1fr)` → `minmax(0, auto)`, plus `align-content: start` — the nav row now sits directly under the scroll region instead of at the container's bottom edge.
+- Spacing/alignment: `.wizard__foot` (768–899px, where it is a real box) and `.wizard-nav` (≥900px, where the foot is `display: contents`) get `margin-top: 26px`; `.wizard-nav` capped at `max-width: 640px` to sit under the left form column; `#screen-enroll` gets `padding-bottom: 56px` at ≥768px for comfortable end-of-scroll room.
+- Preserved: the sticky right-hand TOTAL summary card (≥900px rules untouched except the row sizing), the mobile `<768px` layout and its `calc(140px + env(safe-area-inset-bottom))` clearance, and every later `.wizard` width/padding rule (verified — none override height/rows after this block).
+
+### Gates
+- `NODE_ENV=test npm test` — **39/39**. `npm run check` — **354 ✓ / 0 ✗**, then `git checkout -- samples/`. `git diff --check` clean; `.dark`/`rounded-none`/`x-terminal-key` = 0 in the stylesheet; only `style.css` (+ this log) changed; zero new comments.
+- Manual follow-up: view `#enroll` at tablet (768–899px) and desktop (≥900px, plus a short-height window) widths — Back/Continue should sit ~26px below the last field of each step, the step region should scroll internally on short screens, and the TOTAL card should remain stuck top-right.

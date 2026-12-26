@@ -1578,18 +1578,20 @@ ok('The artwork is the shock absorber — flex:1, min-height:0, object-cover',
 ok('Landscape splits copy | art (R35: text left, art right) — the art is pinned to its grid area',
   /grid-template-areas:\s*"intro art"\s*"pad\s+art"/.test(cssSrc) &&
   /@media \(orientation: landscape\)[\s\S]*?#screen-home \.hero__art\s*\{[^}]*grid-area:\s*art/.test(cssSrc));
-/* v1.0 storytelling flow: from ≥768 the landing is a twelve-track grid — the
-   copy column and the artwork share one 20px plate on rows 1–2, six tracks
-   each; the promise, the four worlds and the trust strip then take rows 4–8
-   full width, and only after them do the facts, the countdown and the
-   Early-Bird card close the page as three equal cells on row 9. The plate is
-   a placed decoration, never a parent, so the phone's source order holds. */
-ok('The landing plates copy | art, bands 2–4 between, and rows the bento last (v1.0)',
+/* Minimal high-conversion flow: from ≥768 the landing is a twelve-track grid
+   — the copy column and the artwork share one 20px plate on rows 1–2, six
+   tracks each; the four worlds take rows 4–5 full width and nothing else
+   stands between them and the practical row; the facts, the countdown and the
+   Early-Bird card close as three equal cells on row 6, the footnote on 9.
+   `.pad` and `.home-foot` are display:contents there, so their padding is
+   gone with their boxes and #screen-home itself carries the bottom air. */
+ok('The landing plates copy | art, the worlds band between, and pads the foot',
   /@media \(min-width: 768px\)[\s\S]*?#screen-home\s*\{[^}]*grid-template-columns:\s*repeat\(12, minmax\(0, 1fr\)\)/.test(cssSrc) &&
   /#screen-home \.hero__banner\s*\{[^}]*grid-row:\s*1 \/ 3[^}]*border-radius:\s*20px/.test(cssSrc) &&
-  /#screen-home \.home-foot \.promo-card\s*\{[^}]*grid-column:\s*9 \/ 13[^}]*grid-row:\s*9/.test(cssSrc) &&
-  /#screen-home \.home-promise\s*\{[^}]*grid-column:\s*1 \/ 13[^}]*grid-row:\s*4 \/ 6/.test(cssSrc) &&
-  /#screen-home \.home-why\s*\{[^}]*grid-column:\s*1 \/ 13[^}]*grid-row:\s*8/.test(cssSrc));
+  /#screen-home \.home-foot \.promo-card\s*\{[^}]*grid-column:\s*9 \/ 13[^}]*grid-row:\s*6/.test(cssSrc) &&
+  /#screen-home \.worlds-head\s*\{[^}]*grid-column:\s*1 \/ 13[^}]*grid-row:\s*4/.test(cssSrc) &&
+  /@media \(min-width: 768px\)[\s\S]*?#screen-home\s*\{[^}]*padding-bottom:\s*48px/.test(cssSrc) &&
+  /#screen-home \.home-foot \.footnote\s*\{[^}]*grid-row:\s*9/.test(cssSrc));
 ok('The hero art is capped at 500px and contains instead of cropping (R35)',
   /@media \(min-width: 768px\)[\s\S]*?#screen-home \.hero__art\s*\{[^}]*max-width:\s*500px[^}]*height:\s*auto[^}]*object-fit:\s*contain/.test(cssSrc));
 ok('At ≥768 the pad and the closing band dissolve into the copy column',
@@ -1784,17 +1786,19 @@ ok('The hero CTA is "Reserve a Creative Seat" with the one-working-day helper',
   /Reserve a Creative Seat/.test(htmlSrc) &&
   /a registrar contacts you within 1 working day/.test(htmlSrc) &&
   /Send my enrolment request/.test(jsSrc));
-ok('The idea-first masthead, the four bands and the worlds row hold the flow',
+ok('The idea-first masthead, one worlds band and the trimmed copy hold the flow',
   /Explore the 4 terms/.test(htmlSrc) &&
   /id="homeTitle">The world is full of ideas\.</.test(htmlSrc) &&
   /class="hero__answer">Let&rsquo;s make something of them\.</.test(htmlSrc) &&
   /class="band-head__t">Four creative worlds\. One big adventure\.</.test(htmlSrc) &&
-  /class="band-head__t">Not another Saturday spent scrolling\.</.test(htmlSrc) &&
-  /class="home-why__line">Creative learning with people who/.test(htmlSrc) &&
-  /#screen-home \.term-strip\s*\{[^}]*grid-row:\s*7[^}]*repeat\(2, minmax\(0, 1fr\)\)/.test(cssSrc) &&
+  /class="hero__sub">Hands-on Saturday creative studio for Grades 4–10 \(Ages 8–16\) in Baguio &amp; Online\.</.test(htmlSrc) &&
+  /class="hero__modality">Saturdays, 9 AM–12 NN · Baguio &amp; Online · No payment required to inquire</.test(htmlSrc) &&
+  /#screen-home \.term-strip\s*\{[^}]*grid-row:\s*5[^}]*repeat\(2, minmax\(0, 1fr\)\)/.test(cssSrc) &&
+  /<span class="term-chip__d">Turn raw ideas into original stories and comic strips\.</.test(htmlSrc) &&
+  /<span class="term-chip__d">Craft bold posters, logos, and visual brand marks\.</.test(htmlSrc) &&
   /@media \(min-width: 1024px\)[\s\S]*?#screen-home \.term-strip\s*\{[^}]*repeat\(4, minmax\(0, 1fr\)\)/.test(cssSrc) &&
-  /@media \(min-width: 768px\)[\s\S]*?#screen-home \.value-grid\s*\{[^}]*repeat\(auto-fit, minmax\(220px, 1fr\)\)/.test(cssSrc) &&
-  /@media \(orientation: landscape\) and \(max-width: 767px\)[\s\S]*?#screen-home \.home-promise,/.test(cssSrc));
+  /@media \(min-width: 1024px\)[\s\S]*?#screen-home\s*\{[^}]*padding-bottom:\s*56px/.test(cssSrc) &&
+  /@media \(orientation: landscape\) and \(max-width: 767px\)[\s\S]*?#screen-home \.worlds-head,/.test(cssSrc));
 ok('The modality line stands on Home and Fees — 20 F2F seats · unlimited online · Grades 4–10',
   (htmlSrc.match(/class="hero__modality"|class="fees-modality"/g) || []).length === 2 &&
   /20 F2F seats \u00b7 unlimited online \u00b7 Grades 4\u201310/.test(htmlSrc));

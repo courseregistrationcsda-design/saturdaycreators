@@ -764,3 +764,27 @@ Date: 2026-12-26 · Branch: `arena/5e98c1f8-saturdaycreators` · `assets/css/sty
 ### Gates
 - `NODE_ENV=test npm test` — **39/39**. `npm run check` — **354 ✓ / 0 ✗**, then `git checkout -- samples/`. `git diff --check` clean; `.dark`/`rounded-none`/`x-terminal-key` = 0 in the stylesheet; only `style.css` (+ this log) changed; zero new comments.
 - Manual follow-up: view `#enroll` at tablet (768–899px) and desktop (≥900px, plus a short-height window) widths — Back/Continue should sit ~26px below the last field of each step, the step region should scroll internally on short screens, and the TOTAL card should remain stuck top-right.
+
+---
+
+## True live root cause found: `.vercelignore` excluded `lib/email.js` + `lib/templates.js` from the deployment — handlers now lazy-load deps and answer `ERR_MODULE_LOAD` instead of dying at cold start
+Date: 2026-12-26 · Branch: `arena/6dfedc90-saturdaycreators` · `.vercelignore`, `vercel.json`, `api/enroll.js`, `api/quick-inquiry.js`, `api/pool.js`, plus this log. `lib/email.js` / `lib/templates.js` inspected, unchanged (nodemailer was already lazily required inside `getTransport`; all internal paths are `__dirname`-relative — zero `fs.*` and zero `process.cwd()` anywhere in `api/` + `lib/` + `data/`, grep-verified). Part B (enroll button placement) verified already landed in PR #72 — no CSS change this round. Zero new comments; `setTimeout` count unchanged.
+
+### The actual production bug
+`.vercelignore` (from PR #52) contained `lib/email.js` and `lib/templates.js`. Those lines keep files out of the deployed upload, so Vercel's function bundler built `api/*.js` bundles **without** the two modules every handler requires at top level → `MODULE_NOT_FOUND` at cold start → `FUNCTION_INVOCATION_FAILED` bare HTTP 500 → frontend generic string. Locally the files exist, which is why every local smoke passed while production failed. The PR #52 `vercel.json` rewrites (`/lib/email.js` → 404) only govern browser/static routing and never protected the functions; the `.vercelignore` lines did the damage PR #52's follow-up item was gesturing at.
+
+### Fix
+- **`.vercelignore`:** removed the `lib/email.js` and `lib/templates.js` lines (kept `server.js`, `scripts/`, `tests/`, `security/`). Browser access to those lib files is still 404'd by the existing exact-path rewrites.
+- **`vercel.json`:** added `"includeFiles": "lib/**,data/**"` under `functions` (`api/*.js`) so `lib/` and `data/` are always bundled with every function regardless of tracing edge cases.
+- **Lazy, coded dependency loading** (literal require strings kept so bundler tracing still sees them):
+  - Enroll: top-level requires replaced by a cached `loadDeps()` called at handler start; the `Quote`-derived `VALID_PLANS`/`VALID_PAYMENTS` moved inside. Any failure throws a tagged error the existing outer wrapper turns into `502 {code:'ERR_MODULE_LOAD', module:'../lib/email'}` (extends PR #71's `ERR_ENROLL_FAILED`).
+  - Quick-inquiry + pool: same treatment via a load-flag checked first in the handler → identical coded 502 shape.
+  - Now even a hypothetical future bundling mistake degrades to a diagnosable coded response instead of a worker crash.
+- Caught during verification: first cut read `deps.quote` for a key stored as `Quote` (3 enroll-simulation checks failed, 351/354) — fixed, back to 354. Documented here so the pattern's fragility is on record: deps keys are case-sensitive object literals.
+
+### Gates + smoke
+- `node --check` clean on all three handlers. `NODE_ENV=test npm test` — **39/39**. `npm run check` — **354 ✓ / 0 ✗** (including the real-handler simulations through the new lazy path), then `git checkout -- samples/`. `git diff --check` clean; `.dark`/`rounded-none`/`x-terminal-key` = 0; only the five authorized files (+ this log) changed.
+- Cold-start proof: `cd /tmp && node -e "require enroll + quick-inquiry + pool"` → all load (zero cwd assumptions).
+- Forced module-failure smoke (loader patched to throw `MODULE_NOT_FOUND` for `lib/email`): all three handlers → **502 `ERR_MODULE_LOAD: ../lib/email`** instead of crashing.
+- Normal-path HTTP smoke: enroll + pool from prod origin → 200; enroll from `example.com` → 403.
+- After deploy, one production submission remains the end-to-end confirmation — with the lib files actually in the bundle, enroll should finally succeed on the live origin rather than degrade.

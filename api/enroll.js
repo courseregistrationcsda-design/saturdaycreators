@@ -11,15 +11,46 @@
  * truth about whether the confirmation actually went out.
  */
 
-const { isValidEmail, clean, getConfig, sendMail, deliverabilityReport } = require('../lib/email');
-const { schoolNotification, studentConfirmation } = require('../lib/templates');
-const Quote = require('../lib/quote');
-const PROGRAM = require('../data/program');
-
 const AGE_BRACKETS = ['Juniors (8–11 yrs old)', 'Teens (12 and up)'];
 const VALID_GRADES = ['Grade 4', 'Grade 5', 'Grade 6', 'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10'];
-const VALID_PLANS = Quote.PLANS.map((p) => p.id);
-const VALID_PAYMENTS = Quote.PAYMENT_PLANS.map((p) => p.id);
+
+let cachedDeps = null;
+
+function moduleLoadError(modulePath) {
+  const err = new Error('ERR_MODULE_LOAD: ' + modulePath);
+  err.moduleLoad = modulePath;
+  return err;
+}
+
+function loadDeps() {
+  if (cachedDeps) return cachedDeps;
+  let email;
+  let templates;
+  let Quote;
+  let program;
+  try {
+    email = require('../lib/email');
+  } catch (err) {
+    throw moduleLoadError('../lib/email');
+  }
+  try {
+    templates = require('../lib/templates');
+  } catch (err) {
+    throw moduleLoadError('../lib/templates');
+  }
+  try {
+    Quote = require('../lib/quote');
+  } catch (err) {
+    throw moduleLoadError('../lib/quote');
+  }
+  try {
+    program = require('../data/program');
+  } catch (err) {
+    throw moduleLoadError('../data/program');
+  }
+  cachedDeps = { email, templates, Quote, program };
+  return cachedDeps;
+}
 
 /* The registrar inbox this workflow replies to and authenticates with —
    the receipt's Reply-To, the mailto: button and The Terminal's
@@ -83,6 +114,13 @@ function nowManila() {
 }
 
 async function handleEnroll(req, res) {
+  const deps = loadDeps();
+  const { isValidEmail, clean, getConfig, sendMail, deliverabilityReport } = deps.email;
+  const { schoolNotification, studentConfirmation } = deps.templates;
+  const Quote = deps.Quote;
+  const PROGRAM = deps.program;
+  const VALID_PLANS = Quote.PLANS.map((p) => p.id);
+  const VALID_PAYMENTS = Quote.PAYMENT_PLANS.map((p) => p.id);
   const config = getConfig();
 
   if (!applyCors(req, res, config)) {
@@ -426,11 +464,20 @@ module.exports = async function handler(req, res) {
       error: err && err.message ? err.message : String(err)
     });
     if (!res.headersSent && !res.writableEnded) {
-      res.status(502).json({
-        ok: false,
-        error: 'Could not complete submission (ERR_ENROLL_FAILED)',
-        code: 'ERR_ENROLL_FAILED'
-      });
+      if (err && err.moduleLoad) {
+        res.status(502).json({
+          ok: false,
+          error: `Could not complete submission (ERR_MODULE_LOAD: ${err.moduleLoad})`,
+          code: 'ERR_MODULE_LOAD',
+          module: err.moduleLoad
+        });
+      } else {
+        res.status(502).json({
+          ok: false,
+          error: 'Could not complete submission (ERR_ENROLL_FAILED)',
+          code: 'ERR_ENROLL_FAILED'
+        });
+      }
     }
   }
 };

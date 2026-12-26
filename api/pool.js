@@ -10,10 +10,27 @@
  * Body: { term, studentName, parentPhone, parentEmail, studentEmail?, website? }
  */
 
-const { isValidEmail, clean, getConfig, sendMail } = require('../lib/email');
-const { poolNotification, poolConfirmation } = require('../lib/templates');
-const { PROGRAM } = require('../lib/email');
-const Phase = require('../lib/phase.js');
+let moduleLoadError = null;
+let emailLib = null;
+let templatesLib = null;
+let Phase = null;
+try {
+  emailLib = require('../lib/email');
+} catch (err) {
+  moduleLoadError = '../lib/email';
+}
+try {
+  templatesLib = require('../lib/templates');
+} catch (err) {
+  moduleLoadError = moduleLoadError || '../lib/templates';
+}
+try {
+  Phase = require('../lib/phase.js');
+} catch (err) {
+  moduleLoadError = moduleLoadError || '../lib/phase.js';
+}
+const { isValidEmail, clean, getConfig, sendMail, PROGRAM } = emailLib || {};
+const { poolNotification, poolConfirmation } = templatesLib || {};
 
 const hits = new Map();
 const WINDOW_MS = 60 * 1000;
@@ -65,6 +82,15 @@ function nowManila() {
 }
 
 async function handlePool(req, res) {
+  if (moduleLoadError) {
+    res.status(502).json({
+      ok: false,
+      error: `Could not complete submission (ERR_MODULE_LOAD: ${moduleLoadError})`,
+      code: 'ERR_MODULE_LOAD',
+      module: moduleLoadError
+    });
+    return;
+  }
   const config = getConfig();
 
   if (!applyCors(req, res, config)) {

@@ -7565,3 +7565,89 @@ body.qi-open .qi-fab {
     transition: none !important;
   }
 }
+
+.print-btn {
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--green);
+  font-family: var(--display);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 7px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  margin-top: 10px;
+}
+
+.done__buddy {
+  border: 1px solid var(--line-strong);
+  background: var(--cream);
+  border-radius: var(--r-lg);
+  padding: 16px;
+  margin: 4px 0 16px;
+}
+
+.done__buddy p {
+  margin: 0 0 12px;
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+
+@media print {
+  .app-shell {
+    display: block !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+
+  .phone {
+    overflow: visible !important;
+    height: auto !important;
+  }
+
+  .viewport {
+    overflow: visible !important;
+    height: auto !important;
+  }
+
+  .screen {
+    position: static !important;
+    overflow: visible !important;
+    height: auto !important;
+  }
+
+  body[data-print="term"] .screen {
+    display: none !important;
+  }
+
+  body[data-print="term"] .stack {
+    display: block !important;
+    position: static !important;
+    visibility: visible !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  body[data-print="term"] .stack__scroll {
+    overflow: visible !important;
+    height: auto !important;
+    max-height: none !important;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    display: none !important;
+  }
+
+  .acc__body,
+  .session__panel {
+    display: block !important;
+  }
+
+  .term-hero {
+    display: none !important;
+  }
+}

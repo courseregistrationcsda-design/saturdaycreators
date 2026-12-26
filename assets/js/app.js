@@ -175,6 +175,12 @@
         toast(`Test Drive selected — ${money(P.fees.firstSessionTestDrive)} for Session 1`);
       }
     }
+    const pickedTerm = target.dataset.termGo;
+    if (pickedTerm) {
+      wizard.termN = Number(pickedTerm);
+      renderPlans();
+      paintPickedTerm();
+    }
   });
 
   $('#appBack').addEventListener('click', () => go('home'));
@@ -484,6 +490,46 @@
         toast(url);
       }
     }
+  });
+
+  $('#shareBuddy').addEventListener('click', async () => {
+    const btn = $('#shareBuddy');
+    const url = new URL(location.href);
+    url.search = '';
+    url.hash = '';
+    url.searchParams.set('utm_source', 'buddy');
+    url.searchParams.set('utm_medium', 'referral');
+    url.searchParams.set('utm_campaign', 'bring-a-friend');
+    const text =
+      'Bring a friend or classmate — Saturday creative classes at Cordillera School ' +
+      'of Digital Arts, Baguio. Grab a seat together, or try a ₱500 + ₱650 Buddy Session.';
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'Bring a friend', text, url: url.href });
+        return;
+      }
+      throw new Error('no-share');
+    } catch (error) {
+      if (error && error.name === 'AbortError') return;
+      try {
+        await writeClipboard(url.href);
+        const label = btn.textContent;
+        btn.textContent = 'Copied!';
+        document.addEventListener('pointerdown', () => { btn.textContent = label; }, { once: true, passive: true });
+      } catch (copyError) {
+        toast(url.href);
+      }
+    }
+  });
+
+  function printPage(kind) {
+    document.body.dataset.print = kind;
+    window.print();
+  }
+  $('#printFees').addEventListener('click', () => printPage('fees'));
+  $('#printTerm').addEventListener('click', () => printPage('term'));
+  window.addEventListener('afterprint', () => {
+    delete document.body.dataset.print;
   });
 
   /** Clipboard with the old execCommand path for webviews that lack the API. */
@@ -1542,7 +1588,7 @@
         .map((el) => el.value)
         .join(', '),
       planId: wizard.planId || (wizard.testDrive ? 'testdrive' : 'single'),
-      notes: $('#f-notes').value.trim(),
+      notes: withSource($('#f-notes').value.trim()),
       paymentPlanId: wizard.paymentPlanId,
       siblings: wizard.siblings,
       testDrive: wizard.testDrive,
@@ -2266,7 +2312,7 @@
         const res = await fetch('/api/quick-inquiry', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(values)
+          body: JSON.stringify({ ...values, question: withSource(values.question) })
         });
         const data = await res.json().catch(() => ({}));
 
@@ -2335,6 +2381,52 @@
   window.addEventListener('resize', () => qiPaint());
 
   if (qiBox) qiBox.dataset.state = 'idle';
+
+  function captureSource() {
+    let stored = null;
+    try {
+      stored = JSON.parse(sessionStorage.getItem('csda-source') || 'null');
+    } catch (e) {
+      stored = null;
+    }
+    let params = {};
+    try {
+      params = Object.fromEntries(new URLSearchParams(location.search));
+    } catch (e) {
+      params = {};
+    }
+    const pick = (k) => (params[k] ? String(params[k]).slice(0, 60) : '');
+    const merged = {
+      source: pick('utm_source') || (stored && stored.source) || '',
+      medium: pick('utm_medium') || (stored && stored.medium) || '',
+      campaign: pick('utm_campaign') || (stored && stored.campaign) || '',
+      referrer: (stored && stored.referrer) || ''
+    };
+    if (!merged.referrer && document.referrer) {
+      try {
+        merged.referrer = new URL(document.referrer).hostname;
+      } catch (e) {
+        merged.referrer = '';
+      }
+    }
+    if (merged.source || merged.medium || merged.campaign || merged.referrer) {
+      try {
+        sessionStorage.setItem('csda-source', JSON.stringify(merged));
+      } catch (e) {}
+    }
+    return merged;
+  }
+  const sourceTag = (() => {
+    const s = captureSource();
+    const parts = [s.source, s.medium, s.campaign].filter(Boolean);
+    if (s.referrer && s.referrer !== s.source) parts.push(s.referrer);
+    return parts.length ? `[Source: ${parts.join(' / ')}]` : '';
+  })();
+  function withSource(text) {
+    const t = (text || '').trim();
+    if (!sourceTag || t.includes(sourceTag)) return t;
+    return t ? `${t} ${sourceTag}` : sourceTag;
+  }
 
   (function heroParallax() {
     const screen = document.getElementById('screen-home');

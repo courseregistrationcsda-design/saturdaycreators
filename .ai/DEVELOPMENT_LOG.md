@@ -443,3 +443,22 @@ The §29 art clause gained `--px-hero-x` / `deviceorientation` / `requestPermiss
 ### Gates + smoke
 - `NODE_ENV=test npm test` — **39/39**. `npm run check` — **354 ✓ / 0 ✗**, then `git checkout -- samples/`. `node --check app.js` + `check.js` clean. `git diff --check` clean; `.dark`/`rounded-none`/`x-terminal-key` = 0 in all touched files; zero added comment lines.
 - Local server (:8127): `/`, hero webp, app.js, stylesheet 200; served JS/CSS carry the var names, gyro hook and 0.10 damping. Persona notes from the cascade: phones <768 get no listeners' effect (gate inactive + CSS `!important` locks + art never scales); tablets 768–1024 get tilt only after the first-tap permission grant, with resting-angle calibration; reduced-motion is locked in both JS (`calm`) and CSS. No browser/device in the sandbox — the gyro path in particular (iOS permission prompt, beta calibration on a real iPad) wants one human pass on hardware.
+
+---
+
+## Outer frame hairlines removed at ≥768 (hero placement untouched)
+Date: 2026-12-26 · Branch: `arena/687f862d-saturdaycreators` · One file (`assets/css/style.css`, +11/−1, plus this log). `index.html`, `app.js` (pointer + gyro parallax untouched), `scripts/check.js` (no assertion pinned the frame border — verified by grep, count stays **354** naturally), API/lib/data all untouched. Mobile <768 untouched: every change lives either inside the existing ≥768 `.phone` block or a new appended ≥768 block.
+
+### Diagnosis
+Two artifacts drew the rectangular line seen at ≥768, and neither was the hero stage itself:
+- **The drawn hairline:** the ≥768 `.phone` (outer app wrapper) declared `border-inline: 1px solid var(--line)` — a full-height 1px line down both sides of the shell, at the viewport edges on tablet widths where the shell is uncapped. The phone's drop shadow/ring were already removed by the ≥700 gate (`border-radius:0; box-shadow:none`, pinned at check.js:1386), and the hero stage/backdrop already compute to `border:0; border-radius:0; box-shadow:none; background:transparent` (verified in the appended full-bleed block) — so the frame border was the last drawn line.
+- **The rail:** `.screen` carries a styled thin scrollbar (6px, translucent thumb) by design for the framed panes. On `#screen-home` at ≥768 that thumb is a visible vertical rail just inside the right edge whenever the home content overflows a short viewport.
+
+### Fix
+- `border-inline: 1px solid var(--line)` → `border-inline: none` in the ≥768 `.phone` rule (in place; the rule's grid/cap declarations are unchanged, so the 1398 pin is unaffected).
+- Appended ≥768 block hides `#screen-home`'s scrollbar (`scrollbar-width:none` + `#screen-home::-webkit-scrollbar{display:none}`), scoped to the home screen only — the wizard/stack/terms styled scrollbars are untouched. Scrolling itself is unchanged (the screen still owns its internal scroll; wheel/trackpad/touch/keyboard all still work, there is simply no drawn rail).
+- Deliberately **not** done: moving scrolling to the root document. The viewport-locked dashboard (screens scroll inside the frame, body clipped) is pinned architecture (§29: "Home clips instead of scrolling", the dvh-chain assertions) and the tab bar/wizard rely on it; relocating scroll to the root would break that contract and the exact hero placement this task insists on keeping. With the border gone and the rail hidden, the visual outcome the task asks for — no line down the right side — is achieved without the restructure. Left alone as out-of-scope: the tabbar's bottom divider under the top nav, and card-internal borders (promo foot, term chips), neither of which frames the hero or runs down the page edge.
+
+### Gates + smoke
+- `NODE_ENV=test npm test` — **39/39**. `npm run check` — **354 ✓ / 0 ✗** (no retarget needed), then `git checkout -- samples/`. `git diff --check` clean; `.dark`/`rounded-none`/`x-terminal-key` = 0; zero new comment lines.
+- Local server (:8128): `/`, hero webp, stylesheet 200; served CSS shows `border-inline: none` as the only border-inline left in the file and the home scrollbar hide; credit intact. No browser in the sandbox — the before/after is a computed-style fact (the only ≥768 frame border in the cascade is now `none`), but one glance at a ≥768 viewport post-merge confirms the right edge is clean.

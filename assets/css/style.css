@@ -6158,6 +6158,14 @@ body.qi-open .qi-fab {
   display: none;
 }
 
+.qi__cta--alt {
+  background: var(--green-deep);
+}
+
+.qi__cta--alt:hover {
+  background: var(--ink);
+}
+
 .qi__done-note {
   margin: 0;
   font-size: 12px;

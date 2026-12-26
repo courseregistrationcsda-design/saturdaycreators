@@ -25,7 +25,7 @@ Date: 2026-11-29 · Branch: `arena/1af6819d-saturdaycreators` → `main` · App 
 - Focus is moved into the panel on open, trapped on Tab / Shift-Tab, and returned to the trigger on close. `Escape` is captured before the term-drawer handler; the scrim and the close button do the same thing.
 - The 2.5px underline is a real measured slider: its width and offset come from the active tab's box, recomputed by a `ResizeObserver` on the tablist and on each tab. The motion lives in CSS (`340ms cubic-bezier(0.34, 1.48, 0.64, 1)`) so the existing `prefers-reduced-motion` blanket rule neutralises it without a JS branch. No `setTimeout` anywhere in the new code.
 - Copy uses `navigator.clipboard` with the same `execCommand` fallback the enrollment reference uses; a denied clipboard toasts the reference instead of failing silently.
-- Deep links: Call → `tel:`, Messenger → `m.me`, WhatsApp → `wa.me` with the reference prefilled, Viber → `viber://chat`, Email → `mailto:` to the school inbox.
+- Deep links: Call → `tel:` (secondary `sms:`), Messenger → `m.me`, WhatsApp → `wa.me` with the reference prefilled (secondary `viber://chat?number=%2B639565977279`), Email → `mailto:` to the school inbox. `0956 5977 279` is the primary registrar line and `0925 787 4791` stays as the secondary contact in the surrounding copy.
 
 **Contacts used** — `0956 5977 279` (`+639565977279`) is the primary WhatsApp / Viber / call target, `0925 787 4791` stays as the secondary registrar line in the surrounding copy. No SMS gateway, no Semaphore, no Twilio: every channel is a link the visitor's own device opens, so the marginal cost of an inquiry is ₱0.
 

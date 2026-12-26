@@ -1894,6 +1894,7 @@
   }
 
   const QI_WANTERS_PHONE = { call: true, whatsapp: true };
+  const QI_VIBER = 'viber://chat?number=%2B639565977279';
   const QI_DEEP = {
     call: () => ({
       href: 'tel:+639565977279',
@@ -2100,6 +2101,11 @@
     return bad;
   }
 
+  const QI_ALT = {
+    call: () => ({ href: 'sms:+639565977279', label: 'Text 0956 5977 279 instead' }),
+    whatsapp: () => ({ href: QI_VIBER, label: 'Open in Viber' })
+  };
+
   const QI_REPLY = {
     call: (ref) => 'A registrar will call or text the number you gave. Quote ' + ref + ' if you write back.',
     messenger: (ref) => 'A registrar will answer in Messenger. Open the chat below and quote ' + ref + '.',
@@ -2125,6 +2131,18 @@
       cta.target = deep.external ? '_blank' : '';
       cta.rel = deep.external ? 'noopener noreferrer' : '';
       if (label) label.textContent = deep.label;
+    }
+    const second = $('#qiCta2');
+    const secondLabel = $('#qiCta2Label');
+    const alt = QI_ALT[qiChannel] ? QI_ALT[qiChannel](reference, lastQiQuestion) : null;
+    if (second) {
+      second.hidden = !alt;
+      if (alt) {
+        second.href = alt.href;
+        second.target = /^https:/.test(alt.href) ? '_blank' : '';
+        second.rel = /^https:/.test(alt.href) ? 'noopener noreferrer' : '';
+        if (secondLabel) secondLabel.textContent = alt.label;
+      }
     }
     if (form) form.hidden = true;
     if (done) done.hidden = false;

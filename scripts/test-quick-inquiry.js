@@ -318,6 +318,24 @@ function uniq(extra) {
   }
   check('per-IP rate limiting engages (6/min)', statuses.filter((s) => s === 429).length >= 1, statuses);
 
+  const html = require('fs').readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const front = require('fs').readFileSync(path.join(ROOT, 'assets/js/app.js'), 'utf8');
+  check('four channel panels ship in the page',
+    ['call', 'messenger', 'whatsapp', 'email'].every((c) => html.includes('data-qi-panel="' + c + '"')),
+    (html.match(/data-qi-panel="/g) || []).length);
+  check('every channel has a native deep link',
+    /tel:\+639565977279/.test(front) &&
+      /https:\/\/wa\.me\/639565977279/.test(front) &&
+      /viber:\/\/chat\?number=%2B639565977279/.test(front) &&
+      /sms:\+639565977279/.test(front) &&
+      /P\.school\.messenger/.test(front));
+  const apiSrc = require('fs').readFileSync(path.join(ROOT, 'api/quick-inquiry.js'), 'utf8');
+  check('the registrar inbox, not a form field, is the Terminal source_email',
+    apiSrc.includes("const SOURCE_EMAIL = 'courseregistration.csda@gmail.com';") &&
+      /source_email: SOURCE_EMAIL/.test(apiSrc) &&
+      !/source_email/.test(html) &&
+      !/courseregistration/.test(html));
+
   const shapes = [handler.referenceId(), handler.referenceId()];
   check('references are unique per call', shapes[0] !== shapes[1], shapes);
   check('resolveCatchUrl defaults with no env set',

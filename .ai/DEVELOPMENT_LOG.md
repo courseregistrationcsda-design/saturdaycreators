@@ -56,3 +56,26 @@ Date: 2026-12-26 · Branch: `arena/1af6819d-saturdaycreators` → `main` · App 
 - Hygiene greps over the diff — `.dark` 0, `rounded-none` 0, `x-terminal-key` 0, new `setTimeout` 0.
 - Runtime smoke against `npm run dev`: 200 + `SC-2027-…`, 400 with a field map, honeypot silent 200, GET 405, throttle firing at the 7th post in a minute.
 - Playwright matrix (390×844, 768×1024, 1440×900) ships as `scripts/audit-responsive.mjs`; it cannot run inside this sandbox (no browser, and egress is limited to github/npm/pypi), so it is for the operator's machine or CI: `npm i -D playwright && npx playwright install chromium && node scripts/audit-responsive.mjs`.
+
+---
+
+## Cleanup micro-pass — "Seat request received" + pre-JS countdown fallback
+Date: 2026-12-26 · Branch: `arena/e136786c-saturdaycreators` → `main`
+
+### What changed
+
+- **`index.html:696`** — the done screen headline reads `Seat request received`, matching what the flow actually is: an acknowledgement, not a booking.
+- **`assets/js/app.js:80`** — the tab-bar kicker for the `done` screen carries the same wording.
+- **`TERMS.md:57` → `terms.html:94`** — the legal page quotes the on-screen string, so the source markdown was updated and the page regenerated with `node scripts/build-docs.js` rather than hand-editing the generated file. `scripts/check.js` §21 re-renders `TERMS.md` and compares bytes, so a hand-edit would have shipped a STALE page.
+- **`index.html:269`** — `#countdownTerm` now holds `Opens Jan 9, 2027 · 9:00 AM PHT` as the pre-JS fallback, so a visitor with scripting off still sees the opening date and time zone. The inline sync hydrator (`2027-01-09T09:00:00+08:00`) is untouched, and `app.js:1011-1014` still replaces the line with the rolling calendar label (`Creative Writing · Jan 9`) on boot.
+
+### Deliberately unchanged
+
+`52fr 48fr` hero split, `Optional (typical ages 8–16 for Grades 4–10).`, `.qi-fab` `calc(76px + env(safe-area-inset-bottom, 0px))`, `MAX_PER_WINDOW = 6`, and the five internal docs (`README.md`, `HANDOVER.md`, `TEMPLATE.md`, `TERMS.md` prose beyond the quoted string, `DEPLOY.md`).
+
+### Gates run
+
+- `git diff --check` — clean. `node --check assets/js/app.js` — 0 errors.
+- `npm test` — **39/39**.
+- `npm run check` — **354/354**, assertion count unchanged; `samples/` restored afterwards.
+- Hygiene greps over the diff — `.dark` 0, `rounded-none` 0, `x-terminal-key` 0, no new `setTimeout`, no new comments.

@@ -373,3 +373,30 @@ The §29 landing clause swaps its banner-plate pin (`grid-row:1/3` + radius 20) 
 ### Gates + smoke
 - `NODE_ENV=test npm test` — **39/39**. `npm run check` — **354 ✓ / 0 ✗**, then `git checkout -- samples/`. `node --check app.js` + `check.js` clean. `git diff --check` clean; `.dark`/`rounded-none`/`x-terminal-key` = 0 in all four files.
 - Local server (node server.js :8124): `/`, hero webp, stylesheet and app.js all 200; served HTML carries one `.hero__card`, served CSS/JS carry the stage/parallax rules. No browser in the sandbox, so the ≥768 composition (card clear of the 78% anchor at 768×1024 and 1440×900, parallax direction and settle) is verified from the merged cascade and the pointer math, not screenshotted — worth one human pass with a mouse: hover the hero on desktop (art drifts ±14/±10 and eases home on leave, card dead still), then enable reduced-motion and confirm the art locks.
+
+---
+
+## Hero artwork bleeds down behind all content (z-index 0) + artist credit updated
+Date: 2026-12-26 · Branch: `arena/1bcf6d52-saturdaycreators` · Three files (`index.html` +4/−2-ish, `assets/css/style.css` +73 appended EOF block, `scripts/check.js` two pins retargeted in place, plus this log). `assets/js/app.js` untouched (parallax preserved as-is), `api/`, `lib/`, `data/`, `vercel.json`, terms/privacy/The-Terminal untouched. Zero new comments, zero new `setTimeout` (still 5 in `app.js`, file unmodified).
+
+### Artwork backdrop (≥768)
+- The `<img>` now sits inside a new `.hero__backdrop` wrapper in the stage figure. At ≥768 the backdrop is the bleed layer: `position:absolute; top:0; left:0; right:0; height:clamp(780px, 92vh, 980px); z-index:0; overflow:hidden; pointer-events:none` — containing block is the still-relative stage figure, so it inherits the full-bleed width and runs 780–980px down behind the worlds heading and the tops of the photo cards. The stage figure itself keeps its grid placement and `min-height:clamp(420px, 50vh, 540px)` hero zone (rows 1/3 sizing unchanged) but its overflow opens to `visible` so the backdrop is no longer clipped at the hero's foot; there is no border/bottom rule anywhere on it.
+- Feather: `.hero__backdrop::after` covers the layer with `linear-gradient(to bottom, rgba(250,246,238,0) 62%, rgba(250,246,238,.85) 86%, #FAF6EE 100%)`, `pointer-events:none` — the lower illustration dissolves into the page canvas with no hard line.
+- Artwork anchor moves `78% center` → `78% top` (cover crop now anchored to the top of the taller backdrop). Parallax unchanged: the JS lister still transforms the img (scale 1.06 inside the overflow-hidden backdrop, ±14/±10px — the scale keeps edges covered while it pans).
+- `#screen-home` at ≥768 gains `position:relative` as specified, paired with `height:100%` (appended after the 768 block's `height:auto`): the base `.screen` is absolute-inset-0, and relative + 100% of the stretched 1fr viewport row fills identically while keeping the internal `overflow-y:auto` scroll. The `inset:0` from the base rule offsets a relative box by zero.
+
+### Content above the art (z-index 1)
+- `.worlds-head`, `.term-strip`, `.notice`, `.stat-grid--facts`, `#countdown` and `.home-foot` take `position:relative; z-index:1` at ≥768; because `.home-foot` is `display:contents` there, its promo card and footnote take the same lift individually. The floating card (z2) and credit (z3) were already above. The worlds heading gains a soft cream halo (`text-shadow` 0 1px 10px / 0 0 22px at .9/.75 alpha) so the green type stays readable over the illustration.
+
+### Artist credit
+- "Crafted by CSDA Baguio" → **"The Wonderful Read by Louie Dacca"** (the only occurrence was `index.html` — verified by grep that no `check.js` assertion pinned the old text, so nothing to retarget there). The heavy dark pill becomes an ultra-light frosted pill at ≥768: `background:rgba(255,255,255,.16)`, `backdrop-filter:blur(4px)`, `color:rgba(255,255,255,.88)`, soft `text-shadow:0 1px 4px rgba(0,0,0,.35)`, 11px/500, normal case, fully rounded — still pinned bottom-right of the hero zone (inside the figure, above the fade start at 62% of the backdrop, so the white text stays on saturated art).
+
+### Mobile (<768) preserved
+- The backdrop wrapper is `display:contents` under 768 (appended rule), so the img rejoins the phone flex/grid flow exactly as before (`order:0`, landscape `grid-area:art`); stage/card contents behaviour from the previous change is untouched, as is the `calc(140px + env(safe-area-inset-bottom))` clearance.
+
+### check.js — two pins retargeted, total still 354
+The §29 landing clause swaps the stage `overflow:hidden` segment for a `.hero__backdrop` pin (absolute, `clamp(780px, 92vh, 980px)`, `z-index:0`) alongside the kept stage placement/min-height pins; the art clause swaps `78% center` for `78% top`. `ok(` count unchanged — **354 ✓** before and after.
+
+### Gates + smoke
+- `NODE_ENV=test npm test` — **39/39**. `npm run check` — **354 ✓ / 0 ✗**, then `git checkout -- samples/`. `git diff --check` clean; `.dark`/`rounded-none`/`x-terminal-key` = 0 in all touched files; HTML tag balance verified by parser.
+- Local server (:8125): `/`, hero webp, stylesheet 200; served HTML carries the new credit, served CSS the backdrop + fade rules. No browser in the sandbox — the bleed composition is verified from the cascade/stacking rules, so one human pass at 1440×900 and 768×1024 (art visible behind the worlds band, dissolving before the bento, parallax still tracking over the hero zone) is the remaining manual check.

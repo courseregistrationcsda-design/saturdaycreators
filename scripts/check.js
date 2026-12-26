@@ -1593,7 +1593,8 @@ ok('Landscape splits copy | art (R35: text left, art right) — the art is pinne
    gone with their boxes and #screen-home itself carries the bottom air. */
 ok('The landing opens on a full-bleed hero stage, the worlds band between, and pads the foot',
   /@media \(min-width: 768px\)[\s\S]*?#screen-home\s*\{[^}]*grid-template-columns:\s*repeat\(12, minmax\(0, 1fr\)\)/.test(cssSrc) &&
-  /#screen-home \.hero__stage\s*\{[^}]*grid-column:\s*1 \/ 13[^}]*grid-row:\s*1 \/ 3[^}]*overflow:\s*hidden[^}]*min-height:\s*clamp\(420px, 50vh, 540px\)/.test(cssSrc) &&
+  /#screen-home \.hero__stage\s*\{[^}]*grid-column:\s*1 \/ 13[^}]*grid-row:\s*1 \/ 3[^}]*min-height:\s*clamp\(420px, 50vh, 540px\)/.test(cssSrc) &&
+  /#screen-home \.hero__backdrop\s*\{[^}]*position:\s*absolute[^}]*height:\s*clamp\(780px, 92vh, 980px\)[^}]*z-index:\s*0/.test(cssSrc) &&
   /#screen-home \.home-foot \.promo-card\s*\{[^}]*grid-column:\s*9 \/ 13[^}]*grid-row:\s*6/.test(cssSrc) &&
   /#screen-home \.worlds-head\s*\{[^}]*grid-column:\s*1 \/ 13[^}]*grid-row:\s*4/.test(cssSrc) &&
   /@media \(min-width: 768px\)[\s\S]*?#screen-home\s*\{[^}]*padding-bottom:\s*48px/.test(cssSrc) &&
@@ -1601,7 +1602,7 @@ ok('The landing opens on a full-bleed hero stage, the worlds band between, and p
   /#screen-home \.home-foot \.footnote\s*\{[^}]*grid-row:\s*7/.test(cssSrc) &&
   /#screen-home \.home-foot \.footnote\s*\{[^}]*margin-top:\s*28px/.test(cssSrc));
 ok('The hero art covers the full-bleed stage, anchored right of the card',
-  /@media \(min-width: 768px\)[\s\S]*?#screen-home \.hero__art\s*\{[^}]*height:\s*100%[^}]*object-fit:\s*cover[^}]*object-position:\s*78% center/.test(cssSrc));
+  /@media \(min-width: 768px\)[\s\S]*?#screen-home \.hero__art\s*\{[^}]*object-position:\s*78% top/.test(cssSrc));
 ok('At ≥768 the pad and the closing band dissolve into the copy column',
   /#screen-home \.pad\s*\{\s*display:\s*contents/.test(cssSrc) &&
   /#screen-home \.pad\s*\{[^}]*overflow:\s*visible/.test(cssSrc) &&

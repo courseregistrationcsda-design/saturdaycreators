@@ -7481,3 +7481,16 @@ body.qi-open .qi-fab {
     transform: translate3d(var(--px-ui-x, 0px), var(--px-ui-y, 0px), 0) scale(0.9);
   }
 }
+
+@media (min-width: 768px) {
+  #screen-home .hero__stage,
+  #screen-home .hero__backdrop {
+    overflow: visible !important;
+    clip-path: none !important;
+  }
+
+  #screen-home .worlds-head {
+    position: relative;
+    z-index: 2;
+  }
+}

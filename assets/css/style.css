@@ -5543,7 +5543,7 @@ details.session[open] .session__plus::after {
     --bar: 64px;
     max-width: 1180px;
     margin-inline: auto;
-    border-inline: 1px solid var(--line);
+    border-inline: none;
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-rows: var(--bar) minmax(0, 1fr);
@@ -6980,5 +6980,15 @@ body.qi-open .qi-fab {
   #screen-home .hero__card,
   #screen-home .hero__badge {
     transform: none !important;
+  }
+}
+
+@media (min-width: 768px) {
+  #screen-home {
+    scrollbar-width: none;
+  }
+
+  #screen-home::-webkit-scrollbar {
+    display: none;
   }
 }

@@ -563,3 +563,20 @@ Date: 2026-12-26 · Branch: `arena/eddfa75f-saturdaycreators` · Two files (`ass
 ### Gates + smoke
 - `NODE_ENV=test npm test` — **39/39**. `npm run check` — **354 ✓ / 0 ✗**, then `git checkout -- samples/`. §29 retargets in place: art pin → `cover` at `68% 38%` in the ≥768 segment; backdrop clause → `position:absolute` + `overflow:visible` (binds to the new layer). Count held at 354. `git diff --check` clean; `.dark`/`rounded-none`/`x-terminal-key` = 0; zero new comments; only `style.css` + `check.js` (+ this log) changed.
 - Local server (:8133): `/`, hero webp, stylesheet 200; served CSS carries `68% 38%`, both `min(1400px,96vw)` widths and the new padding clamp. Remaining manual check (unchanged caveat): glance at 1366×768 and 1440×900 — art edge-to-edge behind the left card, Card 4 + Early Bird right borders fully inside the frame, footer in the locked viewport; and confirm the cover crop at those sizes is the look wanted (see wave note above).
+
+---
+
+## Hero clipping box removed (single rule, ≥768)
+Date: 2026-12-26 · Branch: `arena/7a52af0a-saturdaycreators` · One appended block in `assets/css/style.css` (plus this log). `scripts/check.js` untouched — no hero overflow assertion failed. `index.html`, `app.js`, all `assets/*.webp`, widths, grids, Card 4, bento, footer, floating card, credit, colors and mobile <768 all untouched; `git diff` shows the single block only.
+
+### Audit (every ancestor/wrapper of hero-bookreative.webp at ≥768/≥1024)
+- Stage and backdrop: the effective rules (PR #58's visible stage, PR #62's absolute backdrop) already declare `overflow:visible`. The only `overflow:hidden` on a stage is a dead pre-PR53 rule (columns 7/13 layout), superseded twice over. There is no `clip-path` or mask anywhere in the stylesheet, and no `.hero`/`.hero-media`/`.parallax-layer` wrappers exist — the chain is `#screen-home > .hero__stage > .hero__backdrop > .hero__art`.
+- Remaining clippers in the chain are outside this task's scope and do not slice at the stage seam: `#screen-home` clips only at its own padding box (x-axis always; y-axis only in the fit gate), and `.phone` clips at the frame edge (the PR #62 shear fix).
+- Applied exactly as specified: stage + backdrop get `overflow:visible !important; clip-path:none !important` at ≥768 — a guarantee no current or future cascade turn can slice the artwork — and `.worlds-head` rises to `position:relative; z-index:2` so the transition heading paints above any art bleed. Art position/width, parallax transforms, and all layout values are unchanged.
+
+### Honest boundary (flagged in PR #62, unchanged by this fix)
+At laptop fit sizes the stage band is ≈1263×333 (aspect ≈3.8) against the illustration's 1.85, so with PR #62's `object-fit:cover` the paint ends at the box edge by construction — overflow rules cannot reveal paint the fit mode never draws, and the parallax bleed (~3%) is the only paint beyond it. If the bottom wave must be visible at 1366×768, the one-line follow-up is `object-fit:contain` (letterboxed, wave intact at a smaller paint size); that change was outside this task's single-issue scope, so it was not made here.
+
+### Gates + smoke
+- `NODE_ENV=test npm test` — **39/39**. `npm run check` — **354 ✓ / 0 ✗** (no pin retarget needed), then `git checkout -- samples/`. `git diff --check` clean; `.dark`/`rounded-none`/`x-terminal-key` = 0; zero new comments; `git status` shows only `style.css` (+ this log); zero webp/index paths.
+- Local server (:8134): `/`, hero webp, stylesheet 200; served CSS carries the `clip-path:none !important` rule.

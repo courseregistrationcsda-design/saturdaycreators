@@ -281,7 +281,7 @@ function briefError(text) {
   return flatten(text).slice(0, 180);
 }
 
-module.exports = async function handler(req, res) {
+async function handleQuickInquiry(req, res) {
   const config = getConfig();
 
   if (!applyCors(req, res, config)) {
@@ -387,6 +387,23 @@ module.exports = async function handler(req, res) {
     });
   } finally {
     clearTimeout(timer);
+  }
+}
+
+module.exports = async function handler(req, res) {
+  try {
+    await handleQuickInquiry(req, res);
+  } catch (err) {
+    console.error('[quick-inquiry] unhandled error', {
+      error: err && err.message ? err.message : String(err)
+    });
+    if (!res.headersSent && !res.writableEnded) {
+      res.status(502).json({
+        ok: false,
+        error: 'Could not complete submission (ERR_QI_FAILED)',
+        code: 'ERR_QI_FAILED'
+      });
+    }
   }
 };
 

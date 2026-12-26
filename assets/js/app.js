@@ -1650,7 +1650,9 @@
                 ? 'Too many attempts — please wait a minute and try again.'
                 : res.status === 502
                   ? 'Could not send your confirmation email right now — please call 0956 5977 279 or try again.'
-                  : 'Something went wrong. Please try again.';
+                  : res.status === 500
+                    ? 'Our server hit a problem sending that (HTTP 500) — please call 0956 5977 279 or try again.'
+                    : 'Something went wrong. Please try again.';
         throw new Error(friendly);
       }
 

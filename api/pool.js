@@ -32,7 +32,7 @@ function rateLimited(ip) {
 
 function applyCors(req, res, config) {
   const origin = req.headers.origin || '';
-  const allowedOrigin = config.allowedOrigin || 'https://vercel.app';
+  const allowedOrigin = config.allowedOrigin || 'https://saturdaycreators.vercel.app';
   const permitted = !origin || origin === allowedOrigin;
 
   if (origin && origin === allowedOrigin) {
@@ -64,7 +64,7 @@ function nowManila() {
   });
 }
 
-module.exports = async function handler(req, res) {
+async function handlePool(req, res) {
   const config = getConfig();
 
   if (!applyCors(req, res, config)) {
@@ -160,14 +160,26 @@ module.exports = async function handler(req, res) {
      They stay separate on purpose: putting both addresses on one message
      would hand each party the other's address, and the school copy contains
      the internal prompt to make the call. */
-  const message = poolNotification(entry);
-  const confirmation = poolConfirmation(entry);
-  const to = message.to === 'school' ? config.schoolEmail : message.to;
+  let message;
+  let schoolResult;
+  let parentResult;
 
-  const [schoolResult, parentResult] = await Promise.all([
-    sendMail({ ...message, to, reason: 'pool' }),
-    sendMail({ ...confirmation, reason: 'pool-confirmation' })
-  ]);
+  try {
+    message = poolNotification(entry);
+    const confirmation = poolConfirmation(entry);
+    const to = message.to === 'school' ? config.schoolEmail : message.to;
+
+    [schoolResult, parentResult] = await Promise.all([
+      sendMail({ ...message, to, reason: 'pool' }),
+      sendMail({ ...confirmation, reason: 'pool-confirmation' })
+    ]);
+  } catch (err) {
+    const msg = err && err.message ? err.message : 'mail phase failed';
+    console.error('[pool] mail phase failed', { term: term.n, error: msg });
+    schoolResult = { ok: false, error: msg };
+    parentResult = { ok: false, error: msg };
+    message = { reference: null };
+  }
 
   /* The browser's wording is about the parent's copy, so `emailSent` judges
      that one — a registrar-copy failure must not tell the parent their
@@ -200,4 +212,21 @@ module.exports = async function handler(req, res) {
     reference: message.reference,
     message: `You are in the pool for Term ${term.n}.`
   });
+}
+
+module.exports = async function handler(req, res) {
+  try {
+    await handlePool(req, res);
+  } catch (err) {
+    console.error('[pool] unhandled error', {
+      error: err && err.message ? err.message : String(err)
+    });
+    if (!res.headersSent && !res.writableEnded) {
+      res.status(502).json({
+        ok: false,
+        error: 'Could not complete submission (ERR_POOL_FAILED)',
+        code: 'ERR_POOL_FAILED'
+      });
+    }
+  }
 };

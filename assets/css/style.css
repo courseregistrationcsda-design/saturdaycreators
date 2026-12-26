@@ -325,6 +325,20 @@ p:last-child {
   border-bottom-color: var(--line);
 }
 
+.app-bar--stack .app-bar__back {
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 12px 8px 8px;
+  border-radius: 999px;
+  font-family: var(--display);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
 /* Share lives in the pushed term's bar: a parent deciding with a partner
    sends the term, not the whole app. */
 .app-bar__share {
@@ -4651,11 +4665,12 @@ details.session[open] .session__plus::after {
 .term-chip {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 0;
   min-width: 0;
-  padding: 14px 16px;
+  padding: 0;
+  overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: var(--r);
+  border-radius: var(--r-lg);
   background: var(--white);
   box-shadow: var(--shadow-sm);
   font-family: var(--display);
@@ -4664,20 +4679,89 @@ details.session[open] .session__plus::after {
   transition: transform 0.15s var(--ease), border-color 0.15s var(--ease);
 }
 
-.term-chip__k {
-  font-size: 10.5px;
-  font-weight: 800;
+.term-chip:active {
+  transform: scale(0.99);
+}
+
+.term-chip__art {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  max-height: 190px;
+  overflow: hidden;
+  background: var(--cream-2);
+}
+
+.term-chip__art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 40%;
+  animation: thumbDrift 26s ease-in-out infinite alternate;
+  transform-origin: center 40%;
+}
+
+.term-chip__art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(20, 10, 16, 0.5), transparent 62%);
+}
+
+.term-chip__tab {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  white-space: nowrap;
+  z-index: 2;
+  font-family: var(--display);
+  font-size: 9px;
+  font-weight: 900;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  color: #fff;
+  background: var(--tone, var(--berry));
+  padding: 4px 8px;
+  border-radius: 999px;
+}
+
+.term-chip__status {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  white-space: nowrap;
+  z-index: 2;
+  font-family: var(--display);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.95);
+  padding: 4px 8px;
+  border-radius: 999px;
+}
+
+.term-chip__status--soon {
   color: var(--muted);
-  font-variant-numeric: tabular-nums;
+}
+
+.term-chip__body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px 16px;
+  border-top: 3px solid var(--tone, var(--berry));
 }
 
 .term-chip__n {
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 800;
   letter-spacing: -0.01em;
   line-height: 1.2;
+  text-transform: uppercase;
 }
 
 .term-chip__d {
@@ -4695,10 +4779,31 @@ details.session[open] .session__plus::after {
   color: var(--muted);
 }
 
+.term-chip__out {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  margin-top: 4px;
+  font-family: var(--display);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #fff;
+  background: var(--tone, var(--berry));
+  padding: 4px 9px;
+  border-radius: 6px;
+}
+
 .term-chip.c1 .term-chip__n { color: var(--berry); }
 .term-chip.c2 .term-chip__n { color: var(--ember); }
 .term-chip.c3 .term-chip__n { color: var(--amber); }
 .term-chip.c4 .term-chip__n { color: var(--teal); }
+
+.term-chip.c1 { --tone: var(--berry); }
+.term-chip.c2 { --tone: var(--ember); }
+.term-chip.c3 { --tone: var(--amber); }
+.term-chip.c4 { --tone: var(--teal); }
 
 #screen-home .pad {
   flex: none;
@@ -5450,6 +5555,17 @@ details.session[open] .session__plus::after {
     padding-left: 24px;
   }
 
+  .app-bar--stack .app-bar__title {
+    min-width: 240px;
+  }
+
+  .app-bar--stack .app-bar__title span,
+  .app-bar--stack .app-bar__title strong {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+
   .tabbar {
     grid-column: 2;
     grid-row: 1;
@@ -5660,11 +5776,12 @@ details.session[open] .session__plus::after {
   #screen-home .term-chip {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 0;
     min-width: 0;
-    padding: 14px 16px;
+    padding: 0;
+    overflow: hidden;
     border: 1px solid var(--line);
-    border-radius: var(--r);
+    border-radius: var(--r-lg);
     background: var(--white);
     box-shadow: var(--shadow-sm);
     font-family: var(--display);
@@ -5673,20 +5790,12 @@ details.session[open] .session__plus::after {
     transition: transform 0.15s var(--ease), border-color 0.15s var(--ease);
   }
 
-  #screen-home .term-chip__k {
-    font-size: 10.5px;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--muted);
-    font-variant-numeric: tabular-nums;
-  }
-
   #screen-home .term-chip__n {
-    font-size: 15px;
+    font-size: 17px;
     font-weight: 800;
     letter-spacing: -0.01em;
     line-height: 1.2;
+    text-transform: uppercase;
   }
 
   #screen-home .term-chip__o {

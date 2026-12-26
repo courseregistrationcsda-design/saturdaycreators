@@ -1510,7 +1510,9 @@ section('27. The landing page: header, home content, portrait');
   ok('The main header carries no title, eyebrow or 2027 pill',
     !/app-bar__title|app-bar__pill/.test(mainBar));
   ok('The app no longer writes to the removed header elements',
-    !/appBarTitle|appBarKicker|appBarPill/.test(jsSrc));
+    !/appBarTitle|appBarKicker|appBarPill/.test(jsSrc) &&
+    /Back to Home/.test(jsSrc) && /Back to Terms/.test(jsSrc) &&
+    /screen === 'home' \|\| screen === 'done' \|\| screen === 'terms'/.test(jsSrc));
 
   /* The landing page's two removals. */
   ok('The term boxes are off the landing page — the Terms tab is the dedicated link',
@@ -1518,10 +1520,12 @@ section('27. The landing page: header, home content, portrait');
   ok('The inquiry card is off the landing page — Help keeps the registrars',
     !/id="inquiryHome"/.test(htmlSrc) && /id="contactWho"/.test(htmlSrc));
 
-  /* The second door is gone: one primary CTA. */
-  ok('No text link under Reserve — one primary CTA, Terms via tab/strip',
+  /* The second door is gone: one primary CTA, cards open a syllabus. */
+  ok('No text link under Reserve — one primary CTA, Terms tab stays, home cards open a term',
     !/id="exploreTerms"/.test(htmlSrc) && !/class="text-link"/.test(htmlSrc) &&
-    /Reserve a Creative Seat/.test(htmlSrc) && /data-screen-go="terms"/.test(htmlSrc));
+    /Reserve a Creative Seat/.test(htmlSrc) && /data-screen-go="terms"/.test(htmlSrc) &&
+    /data-term="1"/.test(htmlSrc) && /data-term="4"/.test(htmlSrc) &&
+    !/class="term-chip[^"]*"[^>]*data-screen-go="terms"/.test(htmlSrc));
 
   /* Art-to-title distance. */
   const intro = /\.hero__intro\s*\{([^}]*)\}/.exec(cssSrc);
@@ -1787,7 +1791,11 @@ ok('The logo links home (#home), not out to Facebook',
 ok('The hero CTA is "Reserve a Creative Seat" with the one-working-day helper',
   /Reserve a Creative Seat/.test(htmlSrc) &&
   /a registrar contacts you within 1 working day/.test(htmlSrc) &&
-  /Send my enrolment request/.test(jsSrc));
+  /Send my enrolment request/.test(jsSrc) &&
+  /data-term-enroll>Reserve a Creative Seat<\/button>/.test(jsSrc) &&
+  !/Request this seat/.test(jsSrc) &&
+  /wizard\.termN = term\.n/.test(jsSrc) &&
+  /wizard\.planId = Q\.earlyBirdOpen\(\) \? 'earlybird' : 'single'/.test(jsSrc));
 ok('The idea-first masthead, one worlds band and the trimmed copy hold the flow',
   !/Explore the 4 terms/.test(htmlSrc) && !/id="exploreTerms"/.test(htmlSrc) &&
   /id="homeTitle">The world is full of ideas\.</.test(htmlSrc) &&
@@ -1798,6 +1806,9 @@ ok('The idea-first masthead, one worlds band and the trimmed copy hold the flow'
   /#screen-home \.term-strip\s*\{[^}]*grid-row:\s*5[^}]*repeat\(2, minmax\(0, 1fr\)\)/.test(cssSrc) &&
   /<span class="term-chip__d">Turn raw ideas into original stories and comic strips\.</.test(htmlSrc) &&
   /<span class="term-chip__d">Craft bold posters, logos, and visual brand marks\.</.test(htmlSrc) &&
+  /class="term-chip__art"/.test(htmlSrc) && /term-1-320\.webp/.test(htmlSrc) && /term-4\.webp/.test(htmlSrc) &&
+  /data-home-status="1"/.test(htmlSrc) && /\.term-chip__art\s*\{[^}]*aspect-ratio:\s*16 \/ 10[^}]*overflow:\s*hidden/.test(cssSrc) &&
+  /Output: Zines &amp; Journals/.test(htmlSrc) && /Output: GRADSHOW!/.test(htmlSrc) &&
   /@media \(min-width: 1024px\)[\s\S]*?#screen-home \.term-strip\s*\{[^}]*repeat\(4, minmax\(0, 1fr\)\)/.test(cssSrc) &&
   /@media \(min-width: 1024px\)[\s\S]*?#screen-home\s*\{[^}]*padding-bottom:\s*56px/.test(cssSrc) &&
   /@media \(orientation: landscape\) and \(max-width: 767px\)[\s\S]*?#screen-home \.worlds-head,/.test(cssSrc));

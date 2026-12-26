@@ -5541,7 +5541,7 @@ details.session[open] .session__plus::after {
      switch can never leave two cells filled. */
   .phone {
     --bar: 64px;
-    max-width: 1180px;
+    max-width: 1400px;
     margin-inline: auto;
     border-inline: none;
     display: grid;
@@ -6981,5 +6981,109 @@ body.qi-open .qi-fab {
 
   #screen-home::-webkit-scrollbar {
     display: none;
+  }
+}
+
+@media (min-width: 768px) {
+  .phone {
+    width: min(1400px, 95vw);
+    --topbar-h: 64px;
+  }
+
+  #screen-home {
+    width: min(1400px, 95vw);
+    max-width: 1400px;
+  }
+}
+
+@media (min-width: 1024px) and (min-height: 680px) {
+  #screen-home {
+    height: calc(100dvh - var(--topbar-h, 58px));
+    overflow: hidden;
+    grid-template-rows: minmax(0, 1fr) auto auto auto auto auto;
+    row-gap: clamp(8px, 1.1vh, 14px);
+    padding-block: clamp(6px, 0.9vh, 12px);
+  }
+
+  #screen-home .hero__stage {
+    grid-row: 1;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #screen-home .hero__backdrop {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #screen-home .hero__art {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    object-fit: contain;
+  }
+
+  #screen-home .hero__card {
+    padding: clamp(14px, 1.8vh, 22px) clamp(18px, 2vw, 26px);
+    transform: translate3d(var(--px-ui-x, 0px), calc(-50% + var(--px-ui-y, 0px)), 0) scale(0.9);
+  }
+
+  #screen-home .hero__title {
+    font-size: clamp(28px, 3.6vh, 38px);
+  }
+
+  #screen-home .hero__answer {
+    font-size: clamp(16px, 2vh, 20px);
+  }
+
+  #screen-home .hero__sub {
+    font-size: 13px;
+  }
+
+  #screen-home .notice {
+    grid-row: 2;
+  }
+
+  #screen-home .worlds-head {
+    grid-row: 3;
+    margin: 0 0 clamp(6px, 0.9vh, 10px);
+  }
+
+  #screen-home .term-strip {
+    grid-row: 4;
+    margin-top: 0;
+    gap: clamp(10px, 1.2vw, 16px);
+  }
+
+  #screen-home .term-chip__art {
+    height: clamp(78px, 10.5vh, 112px);
+  }
+
+  #screen-home .term-chip__body {
+    padding: clamp(8px, 1vh, 12px) clamp(10px, 1.1vw, 14px);
+  }
+
+  #screen-home .stat-grid--facts,
+  #screen-home #countdown,
+  #screen-home .home-foot .promo-card {
+    grid-row: 5;
+    margin: 0;
+  }
+
+  #screen-home .stat-grid--facts .stat,
+  #screen-home #countdown,
+  #screen-home .home-foot .promo-card {
+    padding: clamp(8px, 1vh, 12px) clamp(12px, 1.3vw, 16px);
+  }
+
+  #screen-home .home-foot .footnote {
+    grid-row: 6;
+    margin-top: 0;
+    padding-block: 2px 4px;
+    font-size: 11.5px;
   }
 }

@@ -1395,10 +1395,10 @@ section('26. The wide layout: full-bleed frame, top navigation, tablet & desktop
   const top = blocks('(min-width: 768px)');
   ok('The top-navigation gate exists at 768px — width-only, no orientation (R35)', top.length > 0);
   const topPhone = rule(top, '\\.phone');
-  ok('At >768 the frame becomes a three-cell grid — brand | nav | utility, capped at 1180',
+  ok('At >768 the frame becomes a three-cell grid — brand | nav | utility, capped at 1400',
     !!topPhone && /display:\s*grid/.test(topPhone) &&
     /grid-template-columns:\s*auto minmax\(0, 1fr\) auto/.test(topPhone) &&
-    /max-width:\s*1180px/.test(topPhone) &&
+    /max-width:\s*1400px/.test(topPhone) &&
     /grid-template-rows:\s*var\(--bar\)/.test(topPhone));
   const topTab = rule(top, '\\.tabbar');
   ok('The four tabs move into that top row — the same element, never a second bar',

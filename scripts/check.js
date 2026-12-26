@@ -1601,8 +1601,9 @@ ok('The landing opens on a full-bleed hero stage, the worlds band between, and p
   /@media \(min-width: 768px\)[\s\S]*?#screen-home\s*\{[^}]*grid-auto-rows:\s*max-content[^}]*height:\s*auto[^}]*overflow-y:\s*auto/.test(cssSrc) &&
   /#screen-home \.home-foot \.footnote\s*\{[^}]*grid-row:\s*7/.test(cssSrc) &&
   /#screen-home \.home-foot \.footnote\s*\{[^}]*margin-top:\s*28px/.test(cssSrc));
-ok('The hero art covers the full-bleed stage, anchored right of the card',
-  /@media \(min-width: 768px\)[\s\S]*?#screen-home \.hero__art\s*\{[^}]*object-position:\s*78% center/.test(cssSrc));
+ok('The hero art covers the full-bleed stage, anchored right of the card, on the parallax vars',
+  /@media \(min-width: 768px\)[\s\S]*?#screen-home \.hero__art\s*\{[^}]*object-position:\s*78% center/.test(cssSrc) &&
+  /--px-hero-x/.test(cssSrc) && /deviceorientation/.test(jsSrc) && /requestPermission/.test(jsSrc));
 ok('At ≥768 the pad and the closing band dissolve into the copy column',
   /#screen-home \.pad\s*\{\s*display:\s*contents/.test(cssSrc) &&
   /#screen-home \.pad\s*\{[^}]*overflow:\s*visible/.test(cssSrc) &&

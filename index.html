@@ -365,7 +365,7 @@
              set keeps the right column. Portrait: they flow last, at the
              same rhythm. -->
         <div class="home-foot">
-          <button class="promo-card" type="button" data-screen-go="enroll" data-trial-go data-term-go="1">
+          <button class="promo-card" type="button" data-screen-go="enroll" data-term-go="1">
             <span class="promo-card__tag">Early bird 15% off</span>
             <span class="promo-card__body">
               <b id="promoPrice">₱4,420</b>
@@ -580,18 +580,18 @@
               <p class="step__lede" id="pickedTermNote" hidden></p>
               <div class="plans" id="planOptions" role="radiogroup" aria-label="Enrollment plan"><!-- rendered --></div>
 
-              <details class="plans-more" id="planMore">
-                <summary>More discounts &amp; trials</summary>
-                <div class="plans" id="planMoreOptions" role="radiogroup" aria-label="More discounts and trials"><!-- rendered --></div>
+              <label class="switch-row" for="testDrive">
+                <span class="switch-row__text">
+                  Try just the first session instead
+                  <small>₱1,000 holds Session 1 and comes off a bundle if you continue.</small>
+                </span>
+                <input type="checkbox" id="testDrive" />
+                <span class="switch" aria-hidden="true"></span>
+              </label>
 
-                <label class="switch-row" for="testDrive">
-                  <span class="switch-row__text">
-                    Try just the first session instead
-                    <small>₱1,000 holds Session 1 and comes off a bundle if you continue.</small>
-                  </span>
-                  <input type="checkbox" id="testDrive" />
-                  <span class="switch" aria-hidden="true"></span>
-                </label>
+              <details class="plans-more" id="planMore">
+                <summary>CSDA Legacy Discounts (20% off)</summary>
+                <div class="plans" id="planMoreOptions" role="radiogroup" aria-label="CSDA legacy discounts"><!-- rendered --></div>
               </details>
 
               <label class="switch-row" for="legacy" id="legacyRow" hidden>
@@ -673,6 +673,7 @@
             <div class="total-bar" id="totalBar">
               <span class="total-bar__k">Total</span>
               <span class="total-bar__v" id="totalBarValue">₱0</span>
+              <span class="total-bar__note" id="totalBarNote" hidden>Session 1 Test Drive · deductible from full term</span>
               <span class="total-bar__save" id="totalBarSave" hidden></span>
               <span class="total-bar__why" id="totalBarWhy" hidden></span>
               <!-- The summary card's reassurance (≥900px only — the badge

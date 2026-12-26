@@ -7494,3 +7494,18 @@ body.qi-open .qi-fab {
     z-index: 2;
   }
 }
+
+@media (min-width: 768px) {
+  #screen-home .hero__stage,
+  #screen-home .hero__backdrop {
+    overflow: visible !important;
+    clip-path: none !important;
+    mask-image: none !important;
+    -webkit-mask-image: none !important;
+  }
+
+  #screen-home .hero__art {
+    height: auto;
+    max-height: none;
+  }
+}

@@ -580,3 +580,25 @@ At laptop fit sizes the stage band is ≈1263×333 (aspect ≈3.8) against the i
 ### Gates + smoke
 - `NODE_ENV=test npm test` — **39/39**. `npm run check` — **354 ✓ / 0 ✗** (no pin retarget needed), then `git checkout -- samples/`. `git diff --check` clean; `.dark`/`rounded-none`/`x-terminal-key` = 0; zero new comments; `git status` shows only `style.css` (+ this log); zero webp/index paths.
 - Local server (:8134): `/`, hero webp, stylesheet 200; served CSS carries the `clip-path:none !important` rule.
+
+---
+
+## Full bottom detail retained: img height auto, zero scale/position change (≥768)
+Date: 2026-12-26 · Branch: `arena/5bdc53d1-saturdaycreators` · One appended block in `assets/css/style.css` (plus this log). `scripts/check.js` untouched — the §29 art pin (cover at 68% 38%) still binds. `index.html`, `app.js`, all `assets/*.webp`, widths/grids/cards/bento/footer/credit/colors/mobile untouched; `git diff` is the single block only.
+
+### The fix and its one necessary companion
+- Stage + backdrop at ≥768 now carry `overflow:visible !important; clip-path:none !important; mask-image:none !important; -webkit-mask-image:none !important` (the sheet's only mask/clip-path occurrence before this change was PR #63's `clip-path:none` restate — no mask existed to remove, now none can appear).
+- The img's effective rule (PR #62) paired `height:100%` with `max-height:100%` in the same declaration block. Changing height alone would leave the used height capped at the backdrop's height and `cover` would keep cropping — the audit dump confirmed both declarations live together, so the img rule here is `height:auto; max-height:none`. Nothing else on the img is touched: `width:100%`, `object-fit:cover`, `object-position:68% 38%`, transforms and flex basis all stand.
+
+### Why scale and X/Y are provably unchanged
+- Width: still `width:100%` of the same backdrop in the same stage — identical box width at every viewport.
+- Scale: the old cover scale was already width-driven (stage aspect ≈3.8 > image 1.85, so cover scaled by width: 1263/1400 at 1366 fit). The auto height makes the box exactly the image aspect (1263×682), where cover paints 1:1 at that same width scale. Same pixels-per-inch, no zoom change.
+- Position: the backdrop's flex centring is untouched, so the box centre stays on the stage centre (the old 100%-height box was centred there too). `object-position` is retained verbatim; with matching aspects it has no visible effect.
+- Resulting paint: the complete illustration now paints — at 1366×768 fit it extends ≈174px above and below the stage band, revealed by the visible overflow. Below the stage it meets the worlds transition with the heading at z-index 2 and the strip at z-index 1 painting over the lowest bleed where they overlap; above, only the phone frame edge clips. In taller non-fit windows the band is closer to the image aspect and the bleed shrinks accordingly.
+
+### `#screen-home` overflow-y: audited, deliberately untouched
+Its clip boundary is the screen's own padding box (fit gate) or the computed auto (non-fit) — the hero's bottom bleed ends ≈507px into a 704px screen at 1366×768, well inside that boundary, so the spec's "if it clips" condition is false. Removing the fit gate's `overflow-y:hidden` would break the zero-scroll lock for no hero benefit.
+
+### Gates + smoke
+- `NODE_ENV=test npm test` — **39/39**. `npm run check` — **354 ✓ / 0 ✗** (no pin retarget needed), then `git checkout -- samples/`. `git diff --check` clean; `.dark`/`rounded-none`/`x-terminal-key` = 0; zero new comments; only `style.css` (+ this log) changed; zero webp/index paths.
+- Local server (:8135): `/`, hero webp, stylesheet 200; served CSS carries both mask-none declarations. Manual glance pending (unchanged caveat): confirm at 1366×768 that the full wave now renders below the stage seam and the top bleed reads as intended against the topbar.

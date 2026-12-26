@@ -4345,7 +4345,7 @@ details.session[open] .session__plus::after {
   .wizard {
     display: grid;
     grid-template-columns: 62fr 38fr;
-    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, auto) auto;
     gap: 32px;
   }
 
@@ -4401,6 +4401,41 @@ details.session[open] .session__plus::after {
 
   .wizard__copy .screen-title {
     font-size: 24px;
+  }
+}
+
+@media (min-width: 768px) {
+  #screen-enroll {
+    padding-bottom: 56px;
+  }
+
+  .wizard {
+    height: auto;
+    min-height: 0;
+    justify-content: flex-start;
+  }
+
+  .wizard__scroll {
+    flex: none;
+    max-height: calc(100dvh - 250px);
+  }
+
+  .wizard__foot {
+    margin-top: 26px;
+  }
+
+  .wizard-nav {
+    max-width: 640px;
+  }
+}
+
+@media (min-width: 900px) {
+  .wizard {
+    align-content: start;
+  }
+
+  .wizard-nav {
+    margin-top: 26px;
   }
 }
 

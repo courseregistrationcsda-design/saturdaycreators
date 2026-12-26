@@ -462,3 +462,25 @@ Two artifacts drew the rectangular line seen at ≥768, and neither was the hero
 ### Gates + smoke
 - `NODE_ENV=test npm test` — **39/39**. `npm run check` — **354 ✓ / 0 ✗** (no retarget needed), then `git checkout -- samples/`. `git diff --check` clean; `.dark`/`rounded-none`/`x-terminal-key` = 0; zero new comment lines.
 - Local server (:8128): `/`, hero webp, stylesheet 200; served CSS shows `border-inline: none` as the only border-inline left in the file and the home scrollbar hide; credit intact. No browser in the sandbox — the before/after is a computed-style fact (the only ≥768 frame border in the cascade is now `none`), but one glance at a ≥768 viewport post-merge confirms the right edge is clean.
+
+---
+
+## Clipping box removed from hero artwork — natural aspect, uncut (≥768)
+Date: 2026-12-26 · Branch: `arena/699600e6-saturdaycreators` · Two files (`assets/css/style.css`, `scripts/check.js` two pins + one label retargeted in place, plus this log). `index.html` and `app.js` untouched (pointer + gyro parallax preserved), mobile <768 untouched — every edit sits inside ≥768 blocks.
+
+### What was clipping it
+The artwork was absolutely positioned at `inset:0; height:100%` inside the backdrop, which itself was an absolutely-positioned layer reduced to the band's clamp height with `overflow:hidden` and `object-fit:cover` — a fixed rectangular crop box. Whatever of the illustration fell outside the box (the bottom wave/cutout) was sliced off, and the `::after` gradient feather from the last-but-one change sat on top of the crop.
+
+### Fix (all ≥768, in place)
+- **Stage:** `overflow:hidden` → `visible`, `min-height: clamp(430px, 52vh, 540px)` → `0`. The figure now sizes to the artwork instead of imposing a height on it (border/radius/shadow were already zero/transparent).
+- **Artwork:** `position:absolute; inset:0; height:100%; object-fit:cover` → `position:static; width:100%; height:auto; max-height:none; object-fit:contain` (position anchor `78% center` kept). It renders at its natural 1400×756 aspect at the same width/position as before — no zoom, no stretch — and the img's width/height attributes reserve the ratio before load, so the removed min-height does not reintroduce layout shift.
+- **Backdrop:** `position:absolute; height:clamp(...); overflow:hidden` → `position:static; height:auto; overflow:visible` (pointer-events none kept; it is no longer a layer, just the in-flow wrapper, and the card/credit/worlds z-indexes from the bleed change still stack correctly above the now-static art). The `::after` gradient overlay is removed (`content:none`) per this task — no mask/feather remains over the illustration.
+- **Credit:** dropping the fade made the previous `bottom:25%` lift pointless, so that one declaration is removed and the badge returns to its original bottom-right corner pin (16px), frosted styling unchanged.
+- `#screen-home` gains `overflow-x: clip` at ≥768 so the parallax's `scale(1.06)` + translation can never trigger a horizontal scrollbar. **One flagged deviation:** `overflow-y` stays `auto`, not the specified `visible`. With `height:100%` inside the overflow-hidden phone frame, `visible` would spill everything below the fold (worlds cards, bento, footnote) into unreachable clipped overflow on any viewport shorter than the full home content — and internal screen scroll is the pinned §29 dashboard contract. The uncut-artwork goal needs no change there: vertical overflow in the screen was never what clipped the wave; the backdrop box was.
+
+### check.js — pins retargeted, total still 354
+§29 landing clause: stage pin now expects `min-height:0`, backdrop pin expects `position:static; height:auto; overflow:visible`. Art clause relabelled ("sits uncut at natural aspect") and gained an `object-fit:contain` segment. The `overflow-y:auto` segment of the landing clause is untouched (see deviation above). **354 ✓** before and after.
+
+### Gates + smoke
+- `NODE_ENV=test npm test` — **39/39**. `npm run check` — **354 ✓ / 0 ✗**, then `git checkout -- samples/`. `git diff --check` clean; `.dark`/`rounded-none`/`x-terminal-key` = 0; zero new comment lines; `app.js`/`index.html` diff = 0 lines.
+- Local server (:8129): `/`, hero webp, stylesheet, app.js 200; served CSS carries `object-fit: contain` and `overflow-x: clip`; credit intact. No browser in the sandbox — the uncut wave is verified from the computed geometry (no fixed-height box remains in the art's cascade path), worth one glance at ≥768 post-merge to see the full bottom cutout above the worlds heading.

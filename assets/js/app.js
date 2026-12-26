@@ -1892,4 +1892,388 @@
       );
     });
   }
+
+  const QI_WANTERS_PHONE = { call: true, whatsapp: true };
+  const QI_DEEP = {
+    call: () => ({
+      href: 'tel:+639565977279',
+      label: 'Call 0956 5977 279 now',
+      external: false
+    }),
+    messenger: () => ({
+      href: P.school.messenger,
+      label: 'Message CSDA on Messenger',
+      external: true
+    }),
+    whatsapp: (ref, question) => ({
+      href: 'https://wa.me/639565977279?text=' +
+        encodeURIComponent('Ref ' + ref + ' — ' + question).slice(0, 700),
+      label: 'Continue on WhatsApp',
+      external: true
+    }),
+    email: (ref, question) => ({
+      href: 'mailto:' + P.school.email + '?subject=' +
+        encodeURIComponent('Quick inquiry ' + ref) +
+        '&body=' + encodeURIComponent(ref + '\n\n' + question),
+      label: 'Open your mail app',
+      external: false
+    })
+  };
+
+  let qiChannel = 'call';
+  let qiState = 'idle';
+  let qiTrigger = null;
+  let qiBusy = false;
+
+  const qiBox = $('#quickInquiry');
+  const qiGlide = (() => {
+    const tabs = $('.qi__tabs');
+    if (!tabs) return null;
+    const bar = document.createElement('span');
+    bar.className = 'qi__glide';
+    tabs.appendChild(bar);
+    if (typeof ResizeObserver === 'function') {
+      const ro = new ResizeObserver(() => qiPaint());
+      ro.observe(tabs);
+      $$('.qi__tab', tabs).forEach((tab) => ro.observe(tab));
+    }
+    return bar;
+  })();
+
+  function qiPaint() {
+    if (!qiGlide) return;
+    const tab = $('.qi__tab.is-active');
+    if (!tab || !tab.offsetWidth) {
+      qiGlide.style.width = '0px';
+      return;
+    }
+    qiGlide.style.width = tab.offsetWidth + 'px';
+    qiGlide.style.transform = 'translateX(' + tab.offsetLeft + 'px)';
+  }
+
+  function qiSetState(next) {
+    qiState = next;
+    if (qiBox) qiBox.dataset.state = next;
+  }
+
+  function qiAlert(text) {
+    const box = $('#qiAlert');
+    if (!box) return;
+    if (!text) {
+      box.hidden = true;
+      box.textContent = '';
+      return;
+    }
+    box.hidden = false;
+    box.textContent = text;
+  }
+
+  function qiPanel() {
+    return $('#qi-panel-' + qiChannel);
+  }
+
+  function qiSelect(channel) {
+    if (!QI_DEEP[channel]) channel = 'call';
+    qiChannel = channel;
+
+    $$('.qi__tab').forEach((tab) => {
+      const on = tab.dataset.qiTab === channel;
+      tab.classList.toggle('is-active', on);
+      tab.setAttribute('aria-selected', on ? 'true' : 'false');
+      tab.tabIndex = on ? 0 : -1;
+    });
+
+    $$('.qi__panel').forEach((panel) => {
+      const on = panel.dataset.qiPanel === channel;
+      panel.hidden = !on;
+      panel.classList.toggle('is-active', on);
+    });
+
+    qiAlert('');
+    if (qiState === 'success') qiShowForm();
+    qiPaint();
+    if (qiState !== 'submitting') qiSetState('channel-selected');
+  }
+
+  function qiFocusables() {
+    return $$('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled])', qiBox)
+      .filter((el) => !el.closest('[hidden]') && el.offsetParent !== null);
+  }
+
+  function qiTrap(e) {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      qiClose();
+      return;
+    }
+    if (e.key !== 'Tab') return;
+    const items = qiFocusables();
+    if (!items.length) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus({ preventScroll: true });
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus({ preventScroll: true });
+    }
+  }
+
+  function qiOpen(channel, trigger) {
+    if (!qiBox) return;
+    qiTrigger = trigger || document.activeElement;
+    qiBox.hidden = false;
+    qiBox.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('qi-open');
+    qiShowForm();
+    qiSelect(channel || qiChannel);
+    requestAnimationFrame(() => {
+      qiPaint();
+      const field = qiPanel() && qiPanel().querySelector('input, textarea');
+      if (field) field.focus({ preventScroll: true });
+    });
+    document.addEventListener('keydown', qiTrap, true);
+  }
+
+  function qiClose() {
+    if (!qiBox || qiBox.hidden || qiBusy) return;
+    qiBox.hidden = true;
+    qiBox.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('qi-open');
+    document.removeEventListener('keydown', qiTrap, true);
+    qiSetState('idle');
+    if (qiTrigger && document.contains(qiTrigger)) qiTrigger.focus({ preventScroll: true });
+  }
+
+  function qiShowForm() {
+    const form = $('#qiForm');
+    const done = $('#qiDone');
+    if (form) form.hidden = false;
+    if (done) done.hidden = true;
+    qiAlert('');
+  }
+
+  function qiCollect() {
+    const panel = qiPanel();
+    const value = (name) => {
+      const field = panel && panel.querySelector('[name="' + name + '"]');
+      return field ? field.value.trim() : '';
+    };
+    const picked = panel && panel.querySelector('input[type="radio"]:checked');
+    const packs = panel ? $$('input[name="pack"]:checked', panel).map((box) => box.value) : [];
+    const honey = $('#qi-website');
+
+    return {
+      channel: qiChannel,
+      name: value('name'),
+      phone: value('phone'),
+      email: value('email'),
+      handle: value('handle'),
+      question: value('question'),
+      time: picked && qiChannel === 'call' ? picked.value : '',
+      topic: picked && qiChannel !== 'call' ? picked.value : '',
+      pack: qiChannel === 'email' ? packs : [],
+      website: honey ? honey.value : ''
+    };
+  }
+
+  function qiValidate(values) {
+    const panel = qiPanel();
+    const bad = [];
+    const flag = (name, isBad) => {
+      const field = panel && panel.querySelector('[name="' + name + '"]');
+      if (field) markField(field, isBad);
+      if (isBad) bad.push(field);
+    };
+
+    flag('name', values.name.length < 2);
+    flag('question', values.question.length < 5);
+    flag('phone', QI_WANTERS_PHONE[qiChannel] && values.phone.replace(/\D/g, '').length < 7);
+    flag('email', qiChannel === 'email' && !EMAIL_RE.test(values.email));
+    ['handle', 'time', 'topic'].forEach((name) => {
+      const field = panel && panel.querySelector('[name="' + name + '"]');
+      if (field) markField(field, false);
+    });
+
+    return bad;
+  }
+
+  const QI_REPLY = {
+    call: (ref) => 'A registrar will call or text the number you gave. Quote ' + ref + ' if you write back.',
+    messenger: (ref) => 'A registrar will answer in Messenger. Open the chat below and quote ' + ref + '.',
+    whatsapp: (ref) => 'A registrar will answer on WhatsApp or Viber. Quote ' + ref + ' in the chat.',
+    email: (ref) => 'A registrar will reply from ' + P.school.email + '. Quote ' + ref + ' if you write back.'
+  };
+
+  function qiSuccess(reference) {
+    const form = $('#qiForm');
+    const done = $('#qiDone');
+    const ref = $('#qiRef');
+    const cta = $('#qiCta');
+    const label = $('#qiCtaLabel');
+    const line = $('#qiDoneLine');
+
+    if (ref) ref.textContent = reference;
+    if (line) line.textContent = QI_REPLY[qiChannel](reference);
+
+    const deep = QI_DEEP[qiChannel](reference, lastQiQuestion);
+    if (cta && deep) {
+      cta.href = deep.href;
+      cta.hidden = false;
+      cta.target = deep.external ? '_blank' : '';
+      cta.rel = deep.external ? 'noopener noreferrer' : '';
+      if (label) label.textContent = deep.label;
+    }
+    if (form) form.hidden = true;
+    if (done) done.hidden = false;
+    if (qiBox) qiBox.dataset.reference = reference;
+    qiSetState('success');
+    if (cta) cta.focus({ preventScroll: true });
+  }
+
+  let lastQiQuestion = '';
+
+  $$('[data-qi-open]').forEach((trigger) => {
+    trigger.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      qiOpen(trigger.dataset.qiOpen || 'call', trigger);
+    });
+  });
+
+  const qiCloseBtn = $('#qiClose');
+  if (qiCloseBtn) qiCloseBtn.addEventListener('click', qiClose);
+  $$('.qi__scrim, [data-qi-close]').forEach((scrim) => scrim.addEventListener('click', qiClose));
+
+  $$('.qi__tab').forEach((tab) => {
+    tab.addEventListener('click', () => qiSelect(tab.dataset.qiTab));
+    tab.addEventListener('keydown', (e) => {
+      const tabs = $$('.qi__tab');
+      const at = tabs.indexOf(tab);
+      let next = -1;
+      if (e.key === 'ArrowRight') next = (at + 1) % tabs.length;
+      if (e.key === 'ArrowLeft') next = (at - 1 + tabs.length) % tabs.length;
+      if (e.key === 'Home') next = 0;
+      if (e.key === 'End') next = tabs.length - 1;
+      if (next < 0) return;
+      e.preventDefault();
+      qiSelect(tabs[next].dataset.qiTab);
+      tabs[next].focus({ preventScroll: true });
+    });
+  });
+
+  const qiQuestion = $('#qi-mes-question');
+  if (qiQuestion) {
+    qiQuestion.addEventListener('input', () => {
+      const bubble = $('#qiPreview');
+      if (bubble) bubble.textContent = qiQuestion.value.trim() || 'My question is…';
+    });
+  }
+
+  const qiForm = $('#qiForm');
+  if (qiForm) {
+    qiForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (qiBusy) return;
+
+      const values = qiCollect();
+      const bad = qiValidate(values);
+
+      if (bad.length) {
+        qiSetState('validation-error');
+        qiAlert(bad.length === 1
+          ? 'One detail needs checking before this can reach a registrar.'
+          : bad.length + ' details need checking before this can reach a registrar.');
+        if (bad[0]) bad[0].focus({ preventScroll: false });
+        return;
+      }
+
+      lastQiQuestion = values.question;
+
+      const button = $('#qiSubmit');
+      const label = button ? button.textContent.trim() : '';
+      qiBusy = true;
+      qiSetState('submitting');
+      if (button) {
+        button.disabled = true;
+        button.setAttribute('aria-busy', 'true');
+        button.textContent = 'Sending…';
+      }
+
+      try {
+        const res = await fetch('/api/quick-inquiry', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(values)
+        });
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok || !data.ok) {
+          const fields = data.fields || {};
+          const panel = qiPanel();
+          Object.keys(fields).forEach((name) => {
+            const field = panel && panel.querySelector('[name="' + name + '"]');
+            if (field) markField(field, true);
+          });
+          qiSetState(res.status === 429 ? 'rate-limited' : 'network-error');
+          qiAlert(data.error || 'That did not reach a registrar. Please try again.');
+          return;
+        }
+
+        qiSuccess(data.reference);
+      } catch (error) {
+        qiSetState('network-error');
+        qiAlert('(Fetch error: ' + ((error && error.message) || 'network') + ') — you can still call 0956 5977 279.');
+      } finally {
+        qiBusy = false;
+        if (button) {
+          button.disabled = false;
+          button.removeAttribute('aria-busy');
+          button.textContent = label || 'Send inquiry';
+        }
+      }
+    });
+  }
+
+  const qiCopy = $('#qiCopy');
+  if (qiCopy) {
+    qiCopy.addEventListener('click', async () => {
+      const text = ($('#qiRef') || {}).textContent || '';
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const area = document.createElement('textarea');
+          area.value = text;
+          area.setAttribute('readonly', '');
+          area.style.position = 'fixed';
+          area.style.opacity = '0';
+          document.body.appendChild(area);
+          area.select();
+          document.execCommand('copy');
+          document.body.removeChild(area);
+        }
+        qiCopy.textContent = 'Copied';
+      } catch (error) {
+        toast(text);
+      }
+    });
+  }
+
+  const qiAgain = $('#qiAgain');
+  if (qiAgain) {
+    qiAgain.addEventListener('click', () => {
+      qiShowForm();
+      qiSetState('channel-selected');
+      const first = qiPanel() && qiPanel().querySelector('input, textarea');
+      if (first) first.focus({ preventScroll: true });
+    });
+  }
+
+  window.addEventListener('resize', () => qiPaint());
+
+  if (qiBox) qiBox.dataset.state = 'idle';
+
 })();

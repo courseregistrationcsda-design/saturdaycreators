@@ -80,7 +80,7 @@
     done: { title: 'Enrollment', kicker: 'Seat request received', pill: '✓' }
   };
 
-  const TAB_ORDER = ['home', 'terms', 'fees', 'enroll', 'help'];
+  const TAB_ORDER = ['home', 'fees', 'enroll', 'help'];
   const state = {
     screen: 'home',
     stackOpen: false,
@@ -192,7 +192,7 @@
      THE PUSHED TERM SCREEN
      ══════════════════════════════════════════════════════════════════════ */
   let lastFocus = null;
-  let stackOrigin = 'terms';
+  let stackOrigin = 'home';
 
   /* `moveFocus` is only true when the term was opened by a deliberate
      interaction. On a cold deep link (#term-2 pasted or shared) there has been
@@ -205,8 +205,8 @@
 
     const cal = Q.calendar(term.n);
     lastFocus = document.activeElement;
-    stackOrigin = state.screen === 'home' ? 'home' : 'terms';
-    const backLabel = stackOrigin === 'home' ? 'Back to Home' : 'Back to Terms';
+    stackOrigin = 'home';
+    const backLabel = 'Back to Home';
     $('#stackBackLabel').textContent = backLabel;
     $('#stackBack').setAttribute('aria-label', backLabel);
 
@@ -1899,10 +1899,11 @@
         // Already on a term: swap it rather than stacking a second one.
         closeStack(true);
       }
-      show('terms', true);
+      show('home', true);
       openTerm(n);
       return;
     }
+    if (hash === 'terms') hash = 'home';
     if (SCREENS[hash] && hash !== 'done') {
       if (state.stackOpen) closeStack(true);
       if (hash === 'fees') renderFeesIfNeeded();

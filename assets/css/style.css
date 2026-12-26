@@ -5761,12 +5761,17 @@ details.session[open] .session__plus::after {
   #screen-home .promo-card__foot {
     display: block;
     flex: 1 0 100%;
+    order: 4;
     margin-top: 0;
     padding-top: 10px;
     border-top: 1px solid var(--line);
     font-size: 12px;
     font-weight: 600;
     line-height: 1.45;
+  }
+
+  #screen-home .home-foot .promo-card > svg {
+    order: 3;
   }
 
   #screen-home .stat-grid--facts,

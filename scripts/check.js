@@ -1401,7 +1401,7 @@ section('26. The wide layout: full-bleed frame, top navigation, tablet & desktop
     /max-width:\s*1180px/.test(topPhone) &&
     /grid-template-rows:\s*var\(--bar\)/.test(topPhone));
   const topTab = rule(top, '\\.tabbar');
-  ok('The five tabs move into that top row — the same element, never a second bar',
+  ok('The four tabs move into that top row — the same element, never a second bar',
     !!topTab && /grid-column:\s*2/.test(topTab) && /grid-row:\s*1/.test(topTab));
   ok('The top bar is sticky, z50 and bar-height, and drops the bottom safe-area',
     !!topTab && /position:\s*sticky/.test(topTab) && /top:\s*0/.test(topTab) &&
@@ -1511,19 +1511,19 @@ section('27. The landing page: header, home content, portrait');
     !/app-bar__title|app-bar__pill/.test(mainBar));
   ok('The app no longer writes to the removed header elements',
     !/appBarTitle|appBarKicker|appBarPill/.test(jsSrc) &&
-    /Back to Home/.test(jsSrc) && /Back to Terms/.test(jsSrc) &&
+    /Back to Home/.test(jsSrc) && !/Back to Terms/.test(jsSrc) && /stackOrigin = 'home'/.test(jsSrc) &&
     /screen === 'home' \|\| screen === 'done' \|\| screen === 'terms'/.test(jsSrc));
 
   /* The landing page's two removals. */
-  ok('The term boxes are off the landing page — the Terms tab is the dedicated link',
+  ok('The term boxes are off the landing page — the home cards are the doors now',
     !/id="homeTerms"/.test(htmlSrc) && !/The year, term by term/.test(htmlSrc));
   ok('The inquiry card is off the landing page — Help keeps the registrars',
     !/id="inquiryHome"/.test(htmlSrc) && /id="contactWho"/.test(htmlSrc));
 
   /* The second door is gone: one primary CTA, cards open a syllabus. */
-  ok('No text link under Reserve — one primary CTA, Terms tab stays, home cards open a term',
+  ok('No text link under Reserve — one primary CTA, no Terms tab, home cards open a term',
     !/id="exploreTerms"/.test(htmlSrc) && !/class="text-link"/.test(htmlSrc) &&
-    /Reserve a Creative Seat/.test(htmlSrc) && /data-screen-go="terms"/.test(htmlSrc) &&
+    /Reserve a Creative Seat/.test(htmlSrc) && !/data-screen-go="terms"/.test(htmlSrc) &&
     /data-term="1"/.test(htmlSrc) && /data-term="4"/.test(htmlSrc) &&
     !/class="term-chip[^"]*"[^>]*data-screen-go="terms"/.test(htmlSrc));
 
@@ -1618,7 +1618,9 @@ ok('Short viewports tighten on the dvh instead of scrolling',
 ok('The closing bands keep their home and park under the art in landscape',
   /class="home-foot"/.test(htmlSrc) &&
   /class="promo-card"/.test((/<div class="home-foot">[\s\S]*?<\/div>/.exec(htmlSrc) || [''])[0]) &&
-  /@media \(orientation: landscape\)[\s\S]*?#screen-home \.home-foot\s*\{[^}]*position:\s*absolute/.test(cssSrc));
+  /@media \(orientation: landscape\)[\s\S]*?#screen-home \.home-foot\s*\{[^}]*position:\s*absolute/.test(cssSrc) &&
+  /#screen-home \.promo-card__foot\s*\{[^}]*order:\s*4/.test(cssSrc) &&
+  /#screen-home \.home-foot \.promo-card > svg\s*\{[^}]*order:\s*3/.test(cssSrc));
 ok('The intro never shrinks — the art alone flexes, so they cannot overlap',
   /#screen-home \.hero__intro\s*\{[^}]*flex:\s*none/.test(cssSrc) &&
   /#screen-home \.hero__art\s*\{[^}]*flex:\s*1 1 auto/.test(cssSrc));
@@ -1878,7 +1880,9 @@ ok('The tab bar is a real tablist — role, aria-selected and aria-current follo
   /role="tablist"/.test(htmlSrc) &&
   /aria-selected/.test(jsSrc) &&
   /document\.body\.dataset\.screen = screen/.test(jsSrc) &&
-  /aria-current/.test(jsSrc));
+  /aria-current/.test(jsSrc) &&
+  ((/<nav class="tabbar"[\s\S]*?<\/nav>/.exec(htmlSrc) || [''])[0].match(/data-screen-go=/g) || []).length === 4 &&
+  /hash === 'terms'\) hash = 'home'/.test(jsSrc) && /show\('home', true\)/.test(jsSrc));
 ok('All six screens are tabpanels', (htmlSrc.match(/id="screen-[a-z]+"[^>]*role="tabpanel"/g) || []).length === 6);
 ok('Escape closes a pushed view through history.back()',
   /key === 'Escape'[\s\S]*?history\.back\(\)/.test(jsSrc));

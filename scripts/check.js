@@ -1430,8 +1430,8 @@ section('26. The wide layout: full-bleed frame, top navigation, tablet & desktop
 
   /* Containers and reflows. */
   const tablet = blocks('(min-width: 768px)');
-  ok('The tablet container — 960 cap, centred, 24px sides',
-    /\.pad\s*\{[^}]*max-width:\s*960px[^}]*margin-inline:\s*auto[^}]*padding-inline:\s*24px/.test(tablet));
+  ok('The tablet container — 1180 cap, centred, 24px sides',
+    /\.pad\s*\{[^}]*max-width:\s*1180px[^}]*margin-inline:\s*auto[^}]*padding-inline:\s*24px/.test(tablet));
   ok('Term cards go 2\u00d72 at \u2265768 — exactly two columns, never auto-fit',
     /\.term-grid\s*\{[^}]*repeat\(2/.test(tablet));
   ok('Bundles go 2-up at \u2265768 with a 24px gutter',
@@ -1576,16 +1576,17 @@ ok('Landscape splits copy | art (R35: text left, art right) — the art is pinne
   /grid-template-areas:\s*"intro art"\s*"pad\s+art"/.test(cssSrc) &&
   /@media \(orientation: landscape\)[\s\S]*?#screen-home \.hero__art\s*\{[^}]*grid-area:\s*art/.test(cssSrc));
 /* R35: the hero split starts at ≥768 (the tablet gets it too) — 52/48,
-   text left (headline, stats, CTA, countdown, Early Bird), art right,
-   footnote band below. */
-ok('The tablet+desktop hero splits 52/48 — text left, art right, band below (R35)',
+   the copy column left (headline, stats, CTA, countdown, Early Bird,
+   footnote), art right, both pinned to the top of the row. */
+ok('The tablet+desktop hero splits 52/48 — one left column, art right (R35)',
   /@media \(min-width: 768px\)[\s\S]*?grid-template-columns:\s*52fr 48fr/.test(cssSrc) &&
-  /grid-template-areas:[\s\S]*?"intro\s+art"[\s\S]*?"footnote\s+footnote"/.test(cssSrc));
+  /grid-template-areas:\s*"col art"/.test(cssSrc) &&
+  /#screen-home \.hero__col\s*\{[^}]*display:\s*flex[^}]*flex-direction:\s*column[^}]*gap:\s*14px/.test(cssSrc));
 ok('The hero art is capped at 500px and contains instead of cropping (R35)',
   /@media \(min-width: 768px\)[\s\S]*?#screen-home \.hero__art\s*\{[^}]*max-width:\s*500px[^}]*height:\s*auto[^}]*object-fit:\s*contain/.test(cssSrc));
-ok('At ≥1024 the pad and the closing band dissolve into the grid — no DOM moved',
-  /#screen-home > \.pad\s*\{\s*display:\s*contents/.test(cssSrc) &&
-  /#screen-home > \.home-foot\s*\{\s*display:\s*contents/.test(cssSrc));
+ok('At ≥768 the pad and the closing band dissolve into the copy column',
+  /#screen-home \.pad\s*\{\s*display:\s*contents/.test(cssSrc) &&
+  /#screen-home \.home-foot\s*\{\s*display:\s*contents/.test(cssSrc));
 ok('The landing keeps its 2×2 facts at desktop — the width-gated 4-up stops at the hero',
   /#screen-home \.stat-grid--facts\s*\{[^}]*grid-template-columns:\s*repeat\(2/.test(cssSrc));
 ok('Short viewports tighten on the dvh instead of scrolling',

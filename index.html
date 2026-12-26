@@ -189,9 +189,10 @@
       <!-- ═══ HOME ═══════════════════════════════════════════════════════ -->
       <section class="screen is-active" id="screen-home" data-screen="home" aria-labelledby="homeTitle" role="tabpanel">
         <!-- A paper-cut ribbon: the artwork carries the title, so the words sit
-             underneath it rather than on top of it. The art and the intro are
-             direct children of the screen (R33): the art is the flex/grid
-             shock absorber, the intro never shrinks, so they cannot overlap. -->
+             underneath it rather than on top of it. The art and the copy
+             column are the screen's two layout children (R33): the art is
+             the flex/grid shock absorber, the copy never shrinks, so they
+             cannot overlap. -->
           <!-- 800w covers a 390px phone at 2x; the full 1400w is only
                fetched by tablets and desktops. 131KB became 49KB on a phone. -->
           <figure class="hero__stage">
@@ -202,6 +203,7 @@
                  width="1400" height="756" fetchpriority="high" decoding="async" />
             <figcaption class="hero__badge">Crafted by CSDA Baguio</figcaption>
           </figure>
+        <div class="hero__col">
           <div class="hero__intro">
             <p class="hero__kicker">A full-year creative skills journey</p>
             <h1 class="hero__title" id="homeTitle">Creative Digital Arts <span>Bookreative Edition!</span></h1>
@@ -315,6 +317,7 @@
           </button>
 
           <p class="footnote">Cordillera School of Digital Arts · Baguio</p>
+        </div>
         </div>
       </section>
 

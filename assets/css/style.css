@@ -3872,8 +3872,24 @@ details.session[open] .session__plus::after {
   color: var(--berry);
 }
 
+.tab.is-active::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 1px;
+  width: 22px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--berry);
+  transform: translateX(-50%);
+}
+
 .tab.is-active svg {
   transform: translateY(-1px) scale(1.06);
+}
+
+.tab--cta.is-active::after {
+  background: var(--white);
 }
 
 /* The Enroll tile is a flat berry tile in both bars — the raised circle
@@ -4593,7 +4609,11 @@ details.session[open] .session__plus::after {
   padding-bottom: clamp(2px, 0.6dvh, 4px);
 }
 
-#screen-home > .pad {
+#screen-home .hero__col {
+  display: contents;
+}
+
+#screen-home .pad {
   flex: none;
   min-height: 0;
   padding-top: clamp(5px, 1dvh, 18px);
@@ -4719,7 +4739,7 @@ details.session[open] .session__plus::after {
     padding-bottom: clamp(3px, 1dvh, 10px);
   }
 
-  #screen-home > .pad {
+  #screen-home .pad {
     grid-area: pad;
     align-self: stretch;
     min-height: 0;
@@ -5338,16 +5358,18 @@ details.session[open] .session__plus::after {
 
 /* ── Tablet container + top bar + hero split (≥768px) ──────────────────── */
 @media (min-width: 768px) {
-  /* Main content container: 960 cap, centred, 24px sides. Vertical
-     padding keeps whatever the base rules set. */
+  /* Main content container: 1180 cap, centred, 24px sides — the same
+     measure the capped bar sits in, so the brand, the tabs and the
+     Quick Inquiry pill land on the content edges. Vertical padding keeps
+     whatever the base rules set. */
   .pad {
-    max-width: 960px;
+    max-width: 1180px;
     margin-inline: auto;
     padding-inline: 24px;
   }
 
   .wizard {
-    max-width: 960px;
+    max-width: 1180px;
     margin-inline: auto;
     padding-inline: 24px;
   }
@@ -5401,38 +5423,41 @@ details.session[open] .session__plus::after {
     grid-row: 2;
   }
 
-  /* The landing becomes the hero: 52/48, copy left (headline, stats,
-     CTA, countdown, Early Bird), art right, footnote as the bottom band.
-     The pad and the closing band dissolve (display: contents) so their
-     children become grid items — no DOM moved. align-items: center per
-     the brief; the gap is the rhythm (clamp = 32px at an 800px-tall
-     window, shrinking with dvh so short screens still lock to zero
-     scroll). Container padding is the text inset now. */
+  /* The landing becomes the hero: 52/48 — the whole copy column left
+     (headline, stats, CTA, countdown, Early Bird, footnote), the art card
+     right, both starting at the top. The pad and the closing band dissolve
+     (display: contents) so their children flow as items of that column and
+     its 14px gap is the rhythm. One cell per column is what closes the old
+     hole: art spanning the copy rows inflated those tracks and pushed the
+     facts grid away from the subtitle. Container padding is the text inset
+     now. */
   #screen-home {
-    max-width: 960px;
+    max-width: 1180px;
     margin-inline: auto;
     padding-inline: 24px;
     display: grid;
     grid-template-columns: 52fr 48fr;
-    grid-template-areas:
-      "intro    art"
-      "facts    art"
-      "pair     art"
-      "cd       art"
-      "promo    art"
-      "footnote footnote";
-    gap: clamp(12px, 2.4dvh, 26px) clamp(24px, 3vw, 44px);
-    align-items: center;
+    grid-template-rows: auto;
+    grid-template-areas: "col art";
+    gap: clamp(24px, 3vw, 44px);
+    align-items: start;
     align-content: start;
   }
 
+  #screen-home .hero__col {
+    grid-area: col;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    align-self: start;
+    min-width: 0;
+  }
+
   #screen-home .hero__intro {
-    grid-area: intro;
     padding-inline: 0;
   }
 
   #screen-home .hero__art {
-    grid-area: art;
     width: 100%;
     max-width: 500px;
     height: auto;
@@ -5441,39 +5466,31 @@ details.session[open] .session__plus::after {
     padding-top: 0;
   }
 
-  #screen-home > .pad {
+  #screen-home .pad {
     display: contents;
   }
 
   #screen-home .stat-grid--facts {
-    grid-area: facts;
     /* The brief's 2×2 beats the width-gated 4-up inside this column. */
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  #screen-home .cta-pair {
-    grid-area: pair;
-  }
-
   #screen-home #countdown {
-    grid-area: cd;
     margin-top: 0;
   }
 
-  #screen-home > .home-foot {
+  #screen-home .home-foot {
     display: contents;
   }
 
   #screen-home .promo-card {
-    grid-area: promo;
     margin-top: 0;
   }
 
   #screen-home .home-foot .footnote {
-    grid-area: footnote;
     margin-top: 0;
     /* The portrait centre-cap and the 640 prose measure would shrink-wrap
-       the band; here it spans both columns with its words centred inside
+       the band; here it fills its column with its words centred inside
        (text-align: center from the base rule). */
     margin-inline: 0;
     max-width: none;
@@ -5535,6 +5552,10 @@ details.session[open] .session__plus::after {
 
 /* ── Desktop container (≥1024px) ───────────────────────────────────────── */
 @media (min-width: 1024px) {
+  .fs-toggle {
+    display: none;
+  }
+
   /* Main content container: 1140 cap, 32px sides. */
   .pad {
     max-width: 1180px;
@@ -5575,6 +5596,13 @@ details.session[open] .session__plus::after {
 @media (max-width: 767px) {
   body[data-screen="enroll"] .tabbar {
     display: none;
+  }
+
+  #screen-home,
+  #screen-terms,
+  #screen-fees,
+  #screen-help {
+    padding-bottom: calc(140px + env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -6221,6 +6249,9 @@ body.qi-open .qi-fab {
   #screen-home .hero__stage {
     grid-area: art;
     flex: none;
+    position: sticky;
+    top: 16px;
+    align-self: start;
     width: min(100%, 524px);
     margin-inline: auto;
     padding: 12px;

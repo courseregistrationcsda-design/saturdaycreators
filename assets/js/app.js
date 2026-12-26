@@ -77,7 +77,7 @@
     fees: { title: 'Fees', kicker: 'Term bundles', pill: 'Per term' },
     enroll: { title: 'Enroll', kicker: 'Term 1 · Creative Writing', pill: '' },
     help: { title: 'Questions', kicker: 'Good to know', pill: 'FAQ' },
-    done: { title: 'Enrollment', kicker: 'Seat reserved', pill: '✓' }
+    done: { title: 'Enrollment', kicker: 'Seat request received', pill: '✓' }
   };
 
   const TAB_ORDER = ['home', 'terms', 'fees', 'enroll', 'help'];

@@ -54,7 +54,7 @@ This is the most important term on this page.
 
 **A seat is not reserved until a registrar has spoken to you by phone and
 confirmed it.** Submitting the form, receiving a reference number, or seeing
-"Seat reserved" on screen is an *acknowledgement of your request* — not a
+"Seat request received" on screen is an *acknowledgement of your request* — not a
 confirmation.
 
 The sequence is fixed:

@@ -65,10 +65,15 @@ const traces = new Map();
 
 function applyCors(req, res, config) {
   const origin = req.headers.origin || '';
-  const allowedOrigin = config.allowedOrigin || 'https://vercel.app';
-  const permitted = !origin || origin === allowedOrigin;
+  const allowedOrigin = config.allowedOrigin || 'https://saturdaycreators.vercel.app';
+  const vercelUrl = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '';
+  const previewOrigin =
+    (process.env.VERCEL_ENV === 'preview' &&
+      /^https:\/\/saturdaycreators-[a-z0-9-]+\.vercel\.app$/.test(origin)) ||
+    (vercelUrl !== '' && origin === vercelUrl);
+  const permitted = !origin || origin === allowedOrigin || previewOrigin;
 
-  if (origin && origin === allowedOrigin) {
+  if (origin && permitted) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
   }

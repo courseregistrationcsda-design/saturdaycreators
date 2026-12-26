@@ -6854,14 +6854,38 @@ body.qi-open .qi-fab {
 
 @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
   #screen-home .hero__art {
-    transform: scale(1.06);
     will-change: transform;
+    transform: translate3d(var(--px-hero-x, 0px), var(--px-hero-y, 0px), 0) scale(1.06);
+    transform-origin: center center;
+  }
+
+  #screen-home .hero__card {
+    will-change: transform;
+    transform: translate3d(var(--px-ui-x, 0px), calc(-50% + var(--px-ui-y, 0px)), 0);
+  }
+
+  #screen-home .hero__badge {
+    will-change: transform;
+    transform: translate3d(var(--px-ui-x, 0px), var(--px-ui-y, 0px), 0);
   }
 }
 
 @media (min-width: 768px) and (prefers-reduced-motion: reduce) {
-  #screen-home .hero__art {
-    transform: none;
+  #screen-home {
+    --px-hero-x: 0px;
+    --px-hero-y: 0px;
+    --px-ui-x: 0px;
+    --px-ui-y: 0px;
+  }
+
+  #screen-home .hero__art,
+  #screen-home .hero__badge {
+    transform: none !important;
+    will-change: auto;
+  }
+
+  #screen-home .hero__card {
+    transform: translateY(-50%) !important;
     will-change: auto;
   }
 }
@@ -6876,6 +6900,10 @@ body.qi-open .qi-fab {
   #screen-home {
     position: relative;
     height: 100%;
+    --px-hero-x: 0px;
+    --px-hero-y: 0px;
+    --px-ui-x: 0px;
+    --px-ui-y: 0px;
   }
 
   #screen-home .hero__stage {
@@ -6937,5 +6965,20 @@ body.qi-open .qi-fab {
 
   #screen-home .worlds-head {
     text-shadow: 0 1px 10px rgba(250, 246, 238, 0.9), 0 0 22px rgba(250, 246, 238, 0.75);
+  }
+}
+
+@media (max-width: 767px) {
+  #screen-home {
+    --px-hero-x: 0px;
+    --px-hero-y: 0px;
+    --px-ui-x: 0px;
+    --px-ui-y: 0px;
+  }
+
+  #screen-home .hero__art,
+  #screen-home .hero__card,
+  #screen-home .hero__badge {
+    transform: none !important;
   }
 }

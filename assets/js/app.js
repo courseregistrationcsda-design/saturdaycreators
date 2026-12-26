@@ -2337,41 +2337,103 @@
   if (qiBox) qiBox.dataset.state = 'idle';
 
   (function heroParallax() {
-    if (!window.matchMedia('(min-width: 768px) and (prefers-reduced-motion: no-preference) and (pointer: fine)').matches) return;
-    const stage = document.querySelector('#screen-home .hero__stage');
-    const layer = document.querySelector('#screen-home .hero-art-layer');
-    if (!stage || !layer) return;
-    let raf = null;
+    const screen = document.getElementById('screen-home');
+    if (!screen) return;
+    const wide = window.matchMedia('(min-width: 768px)');
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
     let tx = 0;
     let ty = 0;
     let cx = 0;
     let cy = 0;
+    let raf = null;
+    let restBeta = null;
+    let gyroOn = false;
+    let permAsked = false;
+    function active() {
+      return wide.matches && !calm.matches;
+    }
+    function clampUnit(v) {
+      return Math.max(-1, Math.min(1, v));
+    }
+    function paint() {
+      screen.style.setProperty('--px-hero-x', cx.toFixed(2) + 'px');
+      screen.style.setProperty('--px-hero-y', cy.toFixed(2) + 'px');
+      screen.style.setProperty('--px-ui-x', (-0.35 * cx).toFixed(2) + 'px');
+      screen.style.setProperty('--px-ui-y', (-0.35 * cy).toFixed(2) + 'px');
+    }
     function tick() {
-      cx += (tx - cx) * 0.12;
-      cy += (ty - cy) * 0.12;
-      layer.style.transform = 'translate3d(' + cx.toFixed(2) + 'px, ' + cy.toFixed(2) + 'px, 0) scale(1.06)';
-      if (Math.abs(tx - cx) > 0.05 || Math.abs(ty - cy) > 0.05) {
-        raf = requestAnimationFrame(tick);
-      } else {
+      cx += (tx - cx) * 0.10;
+      cy += (ty - cy) * 0.10;
+      if (Math.abs(tx - cx) < 0.02 && Math.abs(ty - cy) < 0.02) {
+        cx = tx;
+        cy = ty;
+        paint();
         raf = null;
+        return;
       }
+      paint();
+      raf = requestAnimationFrame(tick);
     }
     function kick() {
       if (!raf) raf = requestAnimationFrame(tick);
     }
-    stage.addEventListener('pointermove', (event) => {
+    function reset() {
+      tx = 0;
+      ty = 0;
+      cx = 0;
+      cy = 0;
+      if (raf) cancelAnimationFrame(raf);
+      raf = null;
+      paint();
+    }
+    screen.addEventListener('pointermove', (event) => {
+      if (!active()) return;
       if (event.pointerType && event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
-      const rect = stage.getBoundingClientRect();
+      const rect = screen.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
-      tx = Math.max(-14, Math.min(14, ((event.clientX - rect.left) / rect.width - 0.5) * 28));
-      ty = Math.max(-10, Math.min(10, ((event.clientY - rect.top) / rect.height - 0.5) * 20));
+      tx = clampUnit(((event.clientX - rect.left) / rect.width) * 2 - 1) * 16;
+      ty = clampUnit(((event.clientY - rect.top) / rect.height) * 2 - 1) * 11;
       kick();
     });
-    stage.addEventListener('pointerleave', () => {
+    screen.addEventListener('pointerleave', () => {
+      if (!active()) return;
       tx = 0;
       ty = 0;
       kick();
     });
+    function onTilt(event) {
+      if (!active()) return;
+      const gamma = event.gamma;
+      const beta = event.beta;
+      if (gamma === null || gamma === undefined) return;
+      if (restBeta === null && beta !== null && beta !== undefined) restBeta = beta;
+      tx = clampUnit(gamma / 30) * 16;
+      ty = restBeta === null || beta === null || beta === undefined ? 0 : clampUnit((beta - restBeta) / 25) * 11;
+      kick();
+    }
+    function attachGyro() {
+      if (gyroOn) return;
+      gyroOn = true;
+      window.addEventListener('deviceorientation', onTilt);
+    }
+    function askGyro() {
+      if (gyroOn || permAsked) return;
+      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        permAsked = true;
+        DeviceOrientationEvent.requestPermission().then((state) => {
+          if (state === 'granted') attachGyro();
+        }).catch(() => {});
+      } else {
+        attachGyro();
+      }
+    }
+    window.addEventListener('pointerdown', askGyro, { passive: true });
+    window.addEventListener('touchstart', askGyro, { passive: true });
+    function sync() {
+      if (!active()) reset();
+    }
+    if (typeof wide.addEventListener === 'function') wide.addEventListener('change', sync);
+    if (typeof calm.addEventListener === 'function') calm.addEventListener('change', sync);
   })();
 
 })();

@@ -219,3 +219,26 @@ Nothing added or removed — `ok(` occurrences 310 → 310 (215 at line start), 
 - Cascade audit with the shipped values, comments stripped: occupied rows 1–9 at both gates, no two bands share a cell, the plate holds hero content on rows 1–2 only, and the bento resolves 6+6 then 4+4+4 on row 6 — no browser in the sandbox, so 390×844 / 768×1024 / 1440×900 are reasoned from the merged cascade, not screenshotted.
 - Markup integrity: a whole-document tag-stack walk reports **0 unclosed and 0 crossing elements**, matching `git show HEAD:index.html` exactly. (The first splice of `.home-why` left one stray `        </div>` behind, which the walk caught at line 359 before it could ship.)
 - Runtime: dev server on :8000 → `200`, serving `padding-bottom: 48px` / `56px`, `.worlds-head` and `.term-chip__d`; `POST /api/quick-inquiry` → `200 {"ok":true,"reference":"SC-2027-LXJYP1FP","delivered":false}` — endpoint unmodified, no SMTP credentials in the sandbox as before.
+
+---
+
+## Landing secondary CTA removed — one primary CTA, no orphan styles
+Date: 2026-12-26 · Branch: `arena/b88fecc3-saturdaycreators` → `main`
+
+### What changed
+
+Three files, net **−52 lines** (`index.html` 1192→1187, `assets/css/style.css` 6656→6607, `scripts/check.js` 1908→1910). `data/program.js`, `assets/js/app.js`, `api/`, `lib/` and `tests/` are not in the diff — no script ever referenced the button by id (navigation rides the delegated `data-screen-go`), so removing it needed no JS change.
+
+- **HTML · the button and its comment.** `<button class="text-link" id="exploreTerms" …>Explore the 4 terms …</button>` (pre-edit `index.html:249-252`) is deleted, together with its preceding blank line. The `<!-- The two CTAs live as a pair … -->` comment above `.cta-pair` (pre-edit L232–234) was rewritten in place to name the one primary CTA — Reserve with its reassurance directly underneath — and to keep the Terms tab and the term strip named as the doors to the Terms screen. The `.cta-pair` wrapper and `.cta-pair__lead` stay exactly as they were (the ≥768 grid placement at `#screen-home .cta-pair` still needs the box), and the Reserve button, `.cta-note` and its refund line are byte-identical.
+- **CSS · seven standalone blocks deleted, three grouped selectors trimmed.** Deleted whole: `#exploreTerms { white-space / text-wrap }`, the three `#screen-home .cta-pair #exploreTerms` padding steps (fluid `clamp(9px, 1.4dvh, 14px)`, then `8px` in the short-landscape gate, then `5px / 12px` in the ≤400px-height gate), and the `.text-link` family (`.text-link`, `.text-link svg`, `.text-link:hover svg`). Trimmed rather than deleted, because each shared a rule with a survivor: the `@media (min-width: 700px)` 460px cap, the portrait `margin-inline: auto` list, and the portrait `width: 100%` rule each lost only their `#exploreTerms` selector, keeping `.cta-pair__lead` at full strength in all three.
+- **CSS · comments rewritten in place, none deleted.** The three comments that introduced the removed things now say so where they stood: the long-label wrap note above the deleted `#exploreTerms` rule and the `/* The home secondary action is a text link now … */` line above `.text-link` are tombstones in the sheet's usual voice, and the `/* ── The landing's two CTAs, as a pair ── */` header now introduces the one CTA. Three companion phrases that leaned on the removed button were corrected in the same pass — the `.cta-pair .cta-note` inline notes (flush to the button above; the `.pad` rhythm carries the distance below), the vertical-rhythm comment (the countdown now follows the CTA note on the same beat), and the portrait flex-item note (singular lead). `grep` finds zero residual `exploreTerms`, `text-link` or "Explore the 4 terms" references in `index.html` or the stylesheet.
+
+### check.js — four clauses retargeted, total still 354
+
+Nothing added or removed — `ok(` occurrences 310 → 310, `/*` 94 → 94, **354 assertions** both before and after, 1908→1910 lines. The §28 header comment and section label were rewritten in place ("the CTAs stand as a pair" → "the landing carries one CTA"). Retargets: §27's "a text link straight to the Terms screen" → no `#exploreTerms` / `.text-link` in the page, with Reserve and a `data-screen-go="terms"` door still present; §28's "wraps its two CTAs in the pair" → `.cta-pair` → `.cta-pair__lead` → `Reserve a Creative Seat`, with the id absent; §28's "pair stacks in the split" → no `#exploreTerms` / `.text-link` rules in the sheet, keeping both landscape negatives (no `flex-direction: row` split, no rail-cancelling margin) untouched; and §31's flow clause now pins the *absence* of "Explore the 4 terms" / `#exploreTerms` where it pinned their presence. Every other clause is byte-identical.
+
+### Gates run
+
+- `NODE_ENV=test npm test` — **39/39**. `npm run check` — **354 ✓ / 0 ✗**, then `git checkout -- samples/`; `git status` shows only `index.html`, `assets/css/style.css`, `scripts/check.js` and this log.
+- `node --check scripts/check.js` — clean (`app.js` untouched). `git diff --check` — clean.
+- Comments: `<!--` **57 → 57** in the page, `/*` **197 → 197** in the stylesheet and 94 → 94 in `check.js` (all verified against `git show HEAD:`). Every removed CSS rule was comment-free; every touched comment kept its opener and was rewritten in place.

@@ -1518,10 +1518,10 @@ section('27. The landing page: header, home content, portrait');
   ok('The inquiry card is off the landing page — Help keeps the registrars',
     !/id="inquiryHome"/.test(htmlSrc) && /id="contactWho"/.test(htmlSrc));
 
-  /* The new second door. */
-  ok('Under the Reserve button: a text link straight to the Terms screen (R35)',
-    /class="text-link"[^>]*id="exploreTerms"[^>]*data-screen-go="terms"/.test(htmlSrc) &&
-    /Explore the 4 terms/.test(htmlSrc));
+  /* The second door is gone: one primary CTA. */
+  ok('No text link under Reserve — one primary CTA, Terms via tab/strip',
+    !/id="exploreTerms"/.test(htmlSrc) && !/class="text-link"/.test(htmlSrc) &&
+    /Reserve a Creative Seat/.test(htmlSrc) && /data-screen-go="terms"/.test(htmlSrc));
 
   /* Art-to-title distance. */
   const intro = /\.hero__intro\s*\{([^}]*)\}/.exec(cssSrc);
@@ -1538,23 +1538,25 @@ section('27. The landing page: header, home content, portrait');
 }
 
 /* ── Result ──────────────────────────────────────────────────────────── */
-/* ── 28. The absence slip is gone; the CTAs stand as a pair ─────────────
+/* ── 28. The absence slip is gone; the landing carries one CTA ──────────
    R32: the slip was removed end to end — UI, endpoint, template, samples.
    The enrollment emails still carry the absence route (§12 keeps the
    /ABSENCE/ assertion), so nothing earlier is weakened: the gate simply
-   no longer exists to bypass. The landing's two CTAs are now a pair —
-   stacked in portrait, side by side and centred on the window in
-   landscape, on one 20px rhythm. */
-section('28. The absence slip is gone and the CTAs stand as a pair');
+   no longer exists to bypass. The landing's secondary text link is now
+   removed too — Reserve alone stands in .cta-pair__lead, on the same
+   .pad rhythm, with no orphan styles left behind. */
+section('28. The absence slip is gone and the landing carries one CTA');
 
 ok('No absence slip form on the page', !/id="slipCard"/.test(htmlSrc));
 ok('No absence endpoint file', !fs.existsSync(path.join(ROOT, 'api', 'absence.js')));
 ok('No absence route on the server',
   !/api[\\/]absence/.test(fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8')));
 ok('No absence template is exported', !require('../lib/templates.js').absenceSlip);
-ok('The landing wraps its two CTAs in the pair',
-  /class="cta-pair"[\s\S]*?class="cta-pair__lead"[\s\S]*?id="exploreTerms"/.test(htmlSrc));
-ok('The pair stacks in the split — no landscape row override survives',
+ok('The landing wraps its single CTA lead in the pair container',
+  /class="cta-pair"[\s\S]*?class="cta-pair__lead"[\s\S]*?Reserve a Creative Seat/.test(htmlSrc) &&
+  !/id="exploreTerms"/.test(htmlSrc));
+ok('No orphan secondary-action styles — no landscape row override survives',
+  !/#exploreTerms/.test(cssSrc) && !/\.text-link/.test(cssSrc) &&
   !/@media \(orientation: landscape\)\s*\{\s*#screen-home \.cta-pair\s*\{[^}]*flex-direction:\s*row/.test(cssSrc) &&
   !/margin-left:\s*calc\(-1 \* var\(--rail\)\)/.test(cssSrc));
 ok('The landing keeps a fluid rhythm between bands — 7px floor, 20px cap',
@@ -1787,7 +1789,7 @@ ok('The hero CTA is "Reserve a Creative Seat" with the one-working-day helper',
   /a registrar contacts you within 1 working day/.test(htmlSrc) &&
   /Send my enrolment request/.test(jsSrc));
 ok('The idea-first masthead, one worlds band and the trimmed copy hold the flow',
-  /Explore the 4 terms/.test(htmlSrc) &&
+  !/Explore the 4 terms/.test(htmlSrc) && !/id="exploreTerms"/.test(htmlSrc) &&
   /id="homeTitle">The world is full of ideas\.</.test(htmlSrc) &&
   /class="hero__answer">Let&rsquo;s make something of them\.</.test(htmlSrc) &&
   /class="band-head__t">Four creative worlds\. One big adventure\.</.test(htmlSrc) &&

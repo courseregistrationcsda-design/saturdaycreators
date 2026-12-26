@@ -4613,6 +4613,11 @@ details.session[open] .session__plus::after {
   display: contents;
 }
 
+.hero__banner,
+.promo-card__foot {
+  display: none;
+}
+
 #screen-home .pad {
   flex: none;
   min-height: 0;
@@ -5382,7 +5387,10 @@ details.session[open] .session__plus::after {
 
   /* One bar, never two: the SAME five buttons in the same .tabbar
      element, restyled into the top row beside the brand. The bar grows
-     to the brief's 64px; ≤767 keeps the flat 60px bottom bar. */
+     to the brief's 64px; ≤767 keeps the flat 60px bottom bar with its
+     icons. Above the gate the labels carry the row alone — the SVGs stay
+     in the DOM, unrendered — and the active cue is one underline, so a
+     switch can never leave two cells filled. */
   .phone {
     --bar: 64px;
     max-width: 1180px;
@@ -5411,11 +5419,55 @@ details.session[open] .session__plus::after {
     border-bottom: 1px solid var(--line);
     background: rgba(255, 250, 244, 0.94);
     backdrop-filter: blur(12px);
-    grid-template-columns: repeat(5, auto);
+    grid-auto-flow: column;
     justify-content: end;
     align-content: center;
     gap: 2px;
     padding: 0 4px;
+  }
+
+  .tabbar svg {
+    display: none;
+  }
+
+  .tab {
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    min-height: 44px;
+    padding: 10px 14px;
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .tab.is-active {
+    color: var(--green);
+  }
+
+  .tab.is-active::after {
+    bottom: 2px;
+    width: 26px;
+    height: 2.5px;
+    background: var(--green);
+  }
+
+  .tab--cta,
+  .tab--cta span,
+  .tab--cta.is-active,
+  .tab--cta.is-active span {
+    background: none;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .tab--cta.is-active,
+  .tab--cta.is-active span {
+    color: var(--green);
+  }
+
+  .tab--cta.is-active::after {
+    background: var(--green);
   }
 
   .viewport {
@@ -5423,38 +5475,47 @@ details.session[open] .session__plus::after {
     grid-row: 2;
   }
 
-  /* The landing becomes the hero: 52/48 — the whole copy column left
-     (headline, stats, CTA, countdown, Early Bird, footnote), the art card
-     right, both starting at the top. The pad and the closing band dissolve
-     (display: contents) so their children flow as items of that column and
-     its 14px gap is the rhythm. One cell per column is what closes the old
-     hole: art spanning the copy rows inflated those tracks and pushed the
-     facts grid away from the subtitle. Container padding is the text inset
-     now. */
+  /* Option B: one banner plate, one bento row. The twelve tracks split 6+6
+     for the card (copy left, artwork right, both on rows 1–2) and the plate
+     behind them is a placed decoration, so no band is re-parented and the
+     phone's source order is the layout it always had. The pad and the
+     closing band still dissolve into this grid. Row-gap is 0 and every band
+     owns its own top margin, so a hidden band collapses instead of leaving
+     a ghost row; column-gap is the bento's 20px gutter, and the banner's
+     32px inner separation is that gutter plus the 6px each cell turns back. */
   #screen-home {
     max-width: 1180px;
     margin-inline: auto;
     padding-inline: 24px;
     display: grid;
-    grid-template-columns: 52fr 48fr;
-    grid-template-rows: auto;
-    grid-template-areas: "col art";
-    gap: clamp(24px, 3vw, 44px);
-    align-items: start;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-rows: none;
+    grid-template-areas: none;
+    column-gap: 20px;
+    row-gap: 0;
     align-content: start;
   }
 
+  #screen-home .hero__banner {
+    display: block;
+    grid-column: 1 / 13;
+    grid-row: 1 / 3;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--white);
+    box-shadow: var(--shadow);
+    pointer-events: none;
+  }
+
   #screen-home .hero__col {
-    grid-area: col;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    align-self: start;
-    min-width: 0;
+    display: contents;
   }
 
   #screen-home .hero__intro {
-    padding-inline: 0;
+    grid-column: 1 / 7;
+    grid-row: 1;
+    min-width: 0;
+    padding: 36px 6px 0 40px;
   }
 
   #screen-home .hero__art {
@@ -5466,40 +5527,84 @@ details.session[open] .session__plus::after {
     padding-top: 0;
   }
 
+  #screen-home .cta-pair {
+    grid-column: 1 / 7;
+    grid-row: 2;
+    min-width: 0;
+    margin-top: 0;
+    padding: 14px 6px 36px 40px;
+  }
+
   #screen-home .pad {
     display: contents;
   }
 
+  #screen-home .notice {
+    grid-column: 1 / 13;
+    grid-row: 3;
+    margin-top: 20px;
+  }
+
   #screen-home .stat-grid--facts {
-    /* The brief's 2×2 beats the width-gated 4-up inside this column. */
+    /* The brief's 2×2 beats the width-gated 4-up inside this cell. */
+    grid-column: 1 / 7;
+    grid-row: 4;
+    margin: 20px 0 0;
+    font-variant-numeric: tabular-nums;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   #screen-home #countdown {
-    margin-top: 0;
+    grid-column: 7 / 13;
+    grid-row: 4;
+    margin-top: 20px;
   }
 
   #screen-home .home-foot {
     display: contents;
   }
 
-  #screen-home .promo-card {
-    margin-top: 0;
+  #screen-home .home-foot .promo-card {
+    grid-column: 1 / 13;
+    grid-row: 5;
+    margin: 20px 0 0;
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  #screen-home .promo-card__foot {
+    display: block;
+    flex: 1 0 100%;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.45;
+  }
+
+  #screen-home .seats-note {
+    grid-column: 1 / 7;
+    grid-row: 6;
+    margin-top: 14px;
+  }
+
+  #screen-home .homeroom-note {
+    grid-column: 7 / 13;
+    grid-row: 6;
+    margin-top: 14px;
   }
 
   #screen-home .home-foot .footnote {
-    margin-top: 0;
+    grid-column: 1 / 13;
+    grid-row: 7;
+    margin-top: 14px;
     /* The portrait centre-cap and the 640 prose measure would shrink-wrap
-       the band; here it fills its column with its words centred inside
+       the band; here it fills its row with its words centred inside
        (text-align: center from the base rule). */
     margin-inline: 0;
     max-width: none;
     width: 100%;
-  }
-
-  /* Rhythm is the grid's gap now — item margins would double it. */
-  #screen-home .pad > * {
-    margin-top: 0;
   }
 
   /* Term cards 2×2 — exactly two columns, never auto-fit (four cards
@@ -5587,6 +5692,27 @@ details.session[open] .session__plus::after {
   #screen-home {
     max-width: 1180px;
     padding-inline: 32px;
+  }
+
+  /* Bento, three-up: 4+4+4 of the twelve tracks, one row, equal heights by
+     stretch. The tablet 6+6 with the offer under it is replaced here — the
+     row the footnote sits on keeps its number, and row-gap 0 means the
+     track the offer vacated costs nothing. */
+  #screen-home .stat-grid--facts {
+    grid-column: 1 / 5;
+  }
+
+  #screen-home #countdown {
+    grid-column: 5 / 9;
+  }
+
+  #screen-home .home-foot .promo-card {
+    grid-column: 9 / 13;
+    grid-row: 4;
+  }
+
+  #screen-home .promo-card__foot {
+    font-size: 11.5px;
   }
 }
 
@@ -6220,25 +6346,29 @@ body.qi-open .qi-fab {
     grid-row: 1;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 7px;
-    min-height: 44px;
+    align-self: center;
+    justify-self: end;
+    flex: none;
+    height: 44px;
     margin-right: 24px;
-    padding: 8px 14px;
-    border: 1px solid var(--green);
+    padding: 0 18px;
+    border: none;
     border-radius: 10px;
-    background: var(--white);
-    color: var(--green);
+    background: var(--berry);
+    color: var(--white);
     font-family: var(--display);
-    font-size: 13px;
-    font-weight: 800;
+    font-size: 14px;
+    font-weight: 600;
     letter-spacing: 0.01em;
     white-space: nowrap;
     cursor: pointer;
-    transition: background 0.15s var(--ease), color 0.15s var(--ease);
+    transition: background 0.15s var(--ease);
   }
 
   .top-utility:hover {
-    background: var(--green);
+    background: var(--berry-deep);
     color: var(--white);
   }
 
@@ -6247,30 +6377,32 @@ body.qi-open .qi-fab {
   }
 
   #screen-home .hero__stage {
-    grid-area: art;
+    grid-column: 7 / 13;
+    grid-row: 1 / 3;
     flex: none;
-    position: sticky;
-    top: 16px;
-    align-self: start;
+    align-self: center;
+    justify-self: center;
     width: min(100%, 524px);
     margin-inline: auto;
-    padding: 12px;
+    padding: 0;
     border: 1px solid var(--line);
-    border-radius: 16px;
+    border-radius: var(--r);
+    overflow: hidden;
     background: var(--white);
-    box-shadow: var(--shadow);
+    box-shadow: none;
   }
 
   #screen-home .hero__art {
     max-width: 100%;
-    border-radius: 10px;
+    border-radius: 0;
   }
 
   #screen-home .hero__badge {
     display: inline-flex;
     position: absolute;
-    left: 24px;
-    bottom: 24px;
+    left: auto;
+    right: 16px;
+    bottom: 16px;
     align-items: center;
     gap: 6px;
     min-height: 28px;

@@ -189,10 +189,12 @@
       <!-- ═══ HOME ═══════════════════════════════════════════════════════ -->
       <section class="screen is-active" id="screen-home" data-screen="home" aria-labelledby="homeTitle" role="tabpanel">
         <!-- A paper-cut ribbon: the artwork carries the title, so the words sit
-             underneath it rather than on top of it. The art and the copy
-             column are the screen's two layout children (R33): the art is
-             the flex/grid shock absorber, the copy never shrinks, so they
-             cannot overlap. -->
+             underneath it rather than on top of it. On the phone the art and
+             the copy stay the screen's stacked bands (R33); from 768px the
+             plate below is what paints the banner card the copy and the art
+             are placed on. It is a decoration, never a parent, so no band
+             moves in the source and the phone flow cannot change. -->
+        <div class="hero__banner" aria-hidden="true"></div>
           <!-- 800w covers a 390px phone at 2x; the full 1400w is only
                fetched by tablets and desktops. 131KB became 49KB on a phone. -->
           <figure class="hero__stage">
@@ -313,6 +315,7 @@
               <b id="promoPrice">₱4,420</b>
               <small id="promoNote">per term, until December 27, 2026 — save ₱780</small>
             </span>
+            <span class="promo-card__foot">First-session test drive available · ₱1,000</span>
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><use href="#i-chev" /></svg>
           </button>
 

@@ -82,7 +82,7 @@ function nowManila() {
   });
 }
 
-module.exports = async function handler(req, res) {
+async function handleEnroll(req, res) {
   const config = getConfig();
 
   if (!applyCors(req, res, config)) {
@@ -203,15 +203,23 @@ module.exports = async function handler(req, res) {
   });
 
   // ── Send both emails ──────────────────────────────────────────────────
-  const schoolMessage = schoolNotification(registration);
-  const studentMessage = studentConfirmation(registration);
+  let schoolResult;
+  let studentResult;
+  let schoolMessage;
+  let studentMessage;
+  let studentChannel;
+  let mailCode = '';
+
+  try {
+  schoolMessage = schoolNotification(registration);
+  studentMessage = studentConfirmation(registration);
 
   const schoolTo = schoolMessage.to === 'school' ? config.schoolEmail : schoolMessage.to;
 
   /* When both Resend and Gmail are configured but no domain is verified,
      Resend can only reach the school's own address. Alert the school through
      Resend (most reliable) and reach the family through Gmail. */
-  const studentChannel = config.split ? 'smtp' : undefined;
+  studentChannel = config.split ? 'smtp' : undefined;
 
   /* Say once, in the log, what will decide whether this mail is trusted. */
   deliverabilityReport(config);
@@ -225,7 +233,7 @@ module.exports = async function handler(req, res) {
      does not. Putting both addresses on one message would hand each party the
      other's address and show the parent the staff note about their own child.
      `ADMIN_EMAILS` adds a second watcher to the school copy as a cc. */
-  const [schoolResult, studentResult] = await Promise.all([
+  [schoolResult, studentResult] = await Promise.all([
     sendMail({
       ...schoolMessage,
       to: schoolTo,
@@ -239,6 +247,15 @@ module.exports = async function handler(req, res) {
       channel: studentChannel
     })
   ]);
+  } catch (err) {
+    const msg = err && err.message ? err.message : 'mail phase failed';
+    console.error('[enroll] mail phase failed', { reference: registration.reference, error: msg });
+    mailCode = /not configured|smtp|resend|credential|auth/i.test(msg) ? 'ERR_MAIL_CONFIG' : 'ERR_MAIL_SEND';
+    schoolResult = { ok: false, error: msg };
+    studentResult = { ok: false, error: msg };
+    schoolMessage = schoolMessage || {};
+    studentMessage = studentMessage || { subject: '', text: '' };
+  }
 
   /* A second watcher who is not copied is a silent failure: the school thinks
      two people saw the enrollment and only one did. */
@@ -368,6 +385,7 @@ module.exports = async function handler(req, res) {
       reference: registration.reference,
       emailSent: false,
       queued: true,
+      ...(mailCode ? { code: mailCode } : {}),
       total: quote.total,
       message: 'Enrollment received.'
     });
@@ -398,4 +416,21 @@ module.exports = async function handler(req, res) {
     total: quote.total,
     message: `Confirmation sent to ${parentEmail}.`
   });
+}
+
+module.exports = async function handler(req, res) {
+  try {
+    await handleEnroll(req, res);
+  } catch (err) {
+    console.error('[enroll] unhandled error', {
+      error: err && err.message ? err.message : String(err)
+    });
+    if (!res.headersSent && !res.writableEnded) {
+      res.status(502).json({
+        ok: false,
+        error: 'Could not complete submission (ERR_ENROLL_FAILED)',
+        code: 'ERR_ENROLL_FAILED'
+      });
+    }
+  }
 };

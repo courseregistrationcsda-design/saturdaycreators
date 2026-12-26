@@ -400,3 +400,24 @@ The §29 landing clause swaps the stage `overflow:hidden` segment for a `.hero__
 ### Gates + smoke
 - `NODE_ENV=test npm test` — **39/39**. `npm run check` — **354 ✓ / 0 ✗**, then `git checkout -- samples/`. `git diff --check` clean; `.dark`/`rounded-none`/`x-terminal-key` = 0 in all touched files; HTML tag balance verified by parser.
 - Local server (:8125): `/`, hero webp, stylesheet 200; served HTML carries the new credit, served CSS the backdrop + fade rules. No browser in the sandbox — the bleed composition is verified from the cascade/stacking rules, so one human pass at 1440×900 and 768×1024 (art visible behind the worlds band, dissolving before the bento, parallax still tracking over the hero zone) is the remaining manual check.
+
+---
+
+## Hero height restored to the original band; only the hard seam removed (≥768)
+Date: 2026-12-26 · Branch: `arena/ee9a9a1e-saturdaycreators` · Two files (`assets/css/style.css` five values, `scripts/check.js` three pin values in place, plus this log). `index.html` needed no revert — the backdrop wrapper from the previous PR stays as the clip/fade layer. `app.js` untouched (parallax preserved), mobile <768 untouched, Louie Dacca credit intact.
+
+### What reverted
+- Backdrop height `clamp(780px, 92vh, 980px)` → `clamp(430px, 52vh, 540px)`, and the stage figure's own `min-height` unified to the same clamp (`430px, 52vh, 540px`, was `420px, 50vh, 540px`) so the artwork layer exactly fills the top hero band and stops above the worlds heading — the heading and the four cards are back on clean `#FAF6EE` with no artwork behind them. Artwork anchor returns `78% top` → `78% center`, the pre-bleed focal position.
+- The previous PR's `z-index:1` lifts and the worlds-heading halo stay in place (over plain cream the halo is invisible; removing them was churn with no visual return). The stage already carried `border:0; border-radius:0; box-shadow:none` from the full-bleed conversion — verified in the block, no hard line source remains.
+
+### What stayed (the actual fix)
+- Feather fade retuned to the band: `linear-gradient(to bottom, rgba(250,246,238,0) 76%, #FAF6EE 100%)` on the backdrop `::after` — the lower edge of the illustration dissolves into the canvas with no seam.
+- Credit placement adjusted to the shorter band: the badge's `bottom` is now `25%` (was 16px), which parks its lower edge just above the 76% fade line so the white frosted text sits on saturated art instead of inside the cream fade.
+- Parallax unchanged and still edge-safe: the img scales 1.06 inside the overflow-hidden backdrop, panning ±14/±10px with the scale covering every edge.
+
+### check.js — three pin values retargeted, total still 354
+§29 landing clause: stage min-height and backdrop height pins now both expect `clamp(430px, 52vh, 540px)`; art clause expects `object-position: 78% center` again. `ok(` count unchanged — **354 ✓** before and after.
+
+### Gates + smoke
+- `NODE_ENV=test npm test` — **39/39**. `npm run check` — **354 ✓ / 0 ✗**, then `git checkout -- samples/`. `git diff --check` clean; `.dark`/`rounded-none`/`x-terminal-key` = 0; zero new comment lines; total diff is 8 insertions / 7 deletions across the two files.
+- Local server (:8126): `/`, hero webp, stylesheet 200; served CSS carries both `clamp(430px, 52vh, 540px)` values and the 76% fade; credit text intact. No browser in the sandbox — composition verified from the cascade (backdrop now terminates at the band, worlds row below on cream), same caveat as the last two hero changes.

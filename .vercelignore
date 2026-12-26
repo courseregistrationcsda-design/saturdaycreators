@@ -1,6 +1,4 @@
 server.js
-lib/email.js
-lib/templates.js
 scripts/
 tests/
 security/

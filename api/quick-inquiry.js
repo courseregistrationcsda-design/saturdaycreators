@@ -2,7 +2,14 @@
 
 const crypto = require('crypto');
 
-const { isValidEmail, clean, getConfig } = require('../lib/email');
+let moduleLoadError = null;
+let emailLib = null;
+try {
+  emailLib = require('../lib/email');
+} catch (err) {
+  moduleLoadError = '../lib/email';
+}
+const { isValidEmail, clean, getConfig } = emailLib || {};
 
 const SOURCE_EMAIL = 'courseregistration.csda@gmail.com';
 const DEFAULT_CATCH_URL = 'https://theterminal-lake.vercel.app/api/catch';
@@ -282,6 +289,15 @@ function briefError(text) {
 }
 
 async function handleQuickInquiry(req, res) {
+  if (moduleLoadError) {
+    res.status(502).json({
+      ok: false,
+      error: `Could not complete submission (ERR_MODULE_LOAD: ${moduleLoadError})`,
+      code: 'ERR_MODULE_LOAD',
+      module: moduleLoadError
+    });
+    return;
+  }
   const config = getConfig();
 
   if (!applyCors(req, res, config)) {

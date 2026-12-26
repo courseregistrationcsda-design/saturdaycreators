@@ -188,24 +188,21 @@
 
       <!-- ═══ HOME ═══════════════════════════════════════════════════════ -->
       <section class="screen is-active" id="screen-home" data-screen="home" aria-labelledby="homeTitle" role="tabpanel">
-        <!-- A paper-cut ribbon: the artwork carries the title, so the words sit
-             underneath it rather than on top of it. On the phone the art and
-             the copy stay the screen's stacked bands (R33); from 768px the
-             plate below is what paints the banner card the copy and the art
-             are placed on. It is a decoration, never a parent, so no band
-             moves in the source and the phone flow cannot change. -->
+        <!-- A paper-cut ribbon: on the phone the art and the copy stay the
+             screen's stacked bands (R33); from 768px the figure below becomes
+             the full-bleed stage — the artwork its backdrop, the copy a
+             floating card on it. The banner plate is retired at that width. -->
         <div class="hero__banner" aria-hidden="true"></div>
           <!-- 800w covers a 390px phone at 2x; the full 1400w is only
                fetched by tablets and desktops. 131KB became 49KB on a phone. -->
           <figure class="hero__stage">
-            <img class="hero__art" src="/assets/hero-bookreative.webp"
+            <img class="hero__art hero-art-layer" src="/assets/hero-bookreative.webp"
                  srcset="/assets/hero-bookreative-800.webp 800w, /assets/hero-bookreative.webp 1400w"
                  sizes="(min-width: 700px) calc(100vw - 148px), (min-width: 520px) 480px, 100vw"
                  alt="A paper-cut illustration of a girl reading a book, with scenes from four Bible stories — Noah's ark, Moses parting the sea, David against Goliath and Jonah and the whale — unfurling around her against a painted sky."
                  width="1400" height="756" fetchpriority="high" decoding="async" />
             <figcaption class="hero__badge">Crafted by CSDA Baguio</figcaption>
-          </figure>
-        <div class="hero__col">
+            <div class="hero__card">
           <div class="hero__intro">
             <p class="hero__kicker">Creative Digital Arts · Bookreative Edition · 2027</p>
             <h1 class="hero__title" id="homeTitle">The world is full of ideas.</h1>
@@ -215,18 +212,6 @@
               <span class="c1">Write it</span><span class="c2">Paint it</span><span class="c3">Book it</span><span class="c4">Design it</span>
             </div>
             <p class="hero__modality">Saturdays, 9 AM–12 NN · Baguio &amp; Online · No payment required to inquire</p>
-          </div>
-
-        <div class="pad">
-          <!-- The four answers an impatient visitor needs, before anything else
-               and before any scrolling: how much, when, where, who for. The
-               values are refreshed from PROGRAM.atAGlance at boot, so the price
-               follows the early-bird clock. -->
-          <div class="stat-grid stat-grid--facts" id="homeFacts" aria-label="At a glance">
-            <div class="stat"><b id="factPrice">₱4,420</b><span>per term · 8 sessions</span></div>
-            <div class="stat"><b id="factWhen">Sat · 9–12nn</b><span>one morning a week</span></div>
-            <div class="stat"><b id="factVenue">Baguio · Holy Ghost</b><span>face to face</span></div>
-            <div class="stat"><b id="factWho">Grades 4–10</b><span>Juniors &amp; Teens together</span></div>
           </div>
 
           <!-- One primary CTA: Reserve, with its reassurance directly
@@ -245,6 +230,20 @@
                 <span class="cta-note__refund">50% refund before the 3rd session.</span>
               </p>
             </div>
+          </div>
+            </div>
+          </figure>
+        <div class="hero__col">
+        <div class="pad">
+          <!-- The four answers an impatient visitor needs, before anything else
+               and before any scrolling: how much, when, where, who for. The
+               values are refreshed from PROGRAM.atAGlance at boot, so the price
+               follows the early-bird clock. -->
+          <div class="stat-grid stat-grid--facts" id="homeFacts" aria-label="At a glance">
+            <div class="stat"><b id="factPrice">₱4,420</b><span>per term · 8 sessions</span></div>
+            <div class="stat"><b id="factWhen">Sat · 9–12nn</b><span>one morning a week</span></div>
+            <div class="stat"><b id="factVenue">Baguio · Holy Ghost</b><span>face to face</span></div>
+            <div class="stat"><b id="factWho">Grades 4–10</b><span>Juniors &amp; Teens together</span></div>
           </div>
 
           <!-- The late-enrollment window. Hidden by default; app.js reveals it

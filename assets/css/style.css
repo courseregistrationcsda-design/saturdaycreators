@@ -7532,3 +7532,36 @@ body.qi-open .qi-fab {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  #screen-home .hero__art {
+    will-change: transform;
+    transform: translate3d(var(--px-hero-x, 0px), calc(var(--px-hero-y, 0px) + var(--px-scroll-y, 0px)), 0) scale(1.06);
+    transform-origin: center center;
+  }
+
+  #screen-home .hero__card {
+    will-change: transform;
+    transform: translate3d(var(--px-ui-x, 0px), calc(var(--px-ui-y, 0px) + var(--px-scroll-ui, 0px)), 0);
+  }
+
+  #screen-home .worlds-head {
+    will-change: transform;
+    transform: translate3d(0, var(--px-scroll-ui, 0px), 0);
+  }
+}
+
+@media (min-width: 1280px) and (min-height: 720px) {
+  #screen-home .hero__card {
+    transform: translate3d(var(--px-ui-x, 0px), calc(var(--px-ui-y, 0px) + var(--px-scroll-ui, 0px)), 0) scale(0.9);
+  }
+}
+
+@media (min-width: 768px) and (prefers-reduced-motion: reduce) {
+  #screen-home .hero__art,
+  #screen-home .hero__card,
+  #screen-home .worlds-head {
+    transform: none !important;
+    transition: none !important;
+  }
+}

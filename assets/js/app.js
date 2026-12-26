@@ -2349,6 +2349,11 @@
     let restBeta = null;
     let gyroOn = false;
     let permAsked = false;
+    let touchId = null;
+    let startX = 0;
+    let startY = 0;
+    let scrollY = 0;
+    let scrollUi = 0;
     function active() {
       return wide.matches && !calm.matches;
     }
@@ -2360,10 +2365,12 @@
       screen.style.setProperty('--px-hero-y', cy.toFixed(2) + 'px');
       screen.style.setProperty('--px-ui-x', (-0.35 * cx).toFixed(2) + 'px');
       screen.style.setProperty('--px-ui-y', (-0.35 * cy).toFixed(2) + 'px');
+      screen.style.setProperty('--px-scroll-y', scrollY.toFixed(2) + 'px');
+      screen.style.setProperty('--px-scroll-ui', scrollUi.toFixed(2) + 'px');
     }
     function tick() {
-      cx += (tx - cx) * 0.10;
-      cy += (ty - cy) * 0.10;
+      cx += (tx - cx) * 0.12;
+      cy += (ty - cy) * 0.12;
       if (Math.abs(tx - cx) < 0.02 && Math.abs(ty - cy) < 0.02) {
         cx = tx;
         cy = ty;
@@ -2382,6 +2389,9 @@
       ty = 0;
       cx = 0;
       cy = 0;
+      touchId = null;
+      scrollY = 0;
+      scrollUi = 0;
       if (raf) cancelAnimationFrame(raf);
       raf = null;
       paint();
@@ -2401,8 +2411,50 @@
       ty = 0;
       kick();
     });
+    screen.addEventListener('touchstart', (event) => {
+      if (!active()) return;
+      const t = event.changedTouches && event.changedTouches[0];
+      if (!t) return;
+      touchId = t.identifier;
+      startX = t.clientX;
+      startY = t.clientY;
+    }, { passive: true });
+    screen.addEventListener('touchmove', (event) => {
+      if (!active() || touchId === null) return;
+      const list = event.changedTouches;
+      for (let i = 0; i < list.length; i++) {
+        if (list[i].identifier !== touchId) continue;
+        tx = Math.max(-16, Math.min(16, list[i].clientX - startX));
+        ty = Math.max(-12, Math.min(12, list[i].clientY - startY));
+        kick();
+      }
+    }, { passive: true });
+    function endTouch(event) {
+      if (!active()) return;
+      const list = event.changedTouches;
+      for (let i = 0; i < list.length; i++) {
+        if (list[i].identifier === touchId) touchId = null;
+      }
+      if (touchId === null) {
+        tx = 0;
+        ty = 0;
+        kick();
+      }
+    }
+    screen.addEventListener('touchend', endTouch, { passive: true });
+    screen.addEventListener('touchcancel', endTouch, { passive: true });
+    function onScroll() {
+      if (!active()) return;
+      const st = Math.max(0, screen.scrollTop || window.scrollY || 0);
+      scrollY = Math.min(24, st * 0.08);
+      scrollUi = Math.max(-4, Math.min(0, -st * 0.015));
+      paint();
+    }
+    screen.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true });
     function onTilt(event) {
       if (!active()) return;
+      if (touchId !== null) return;
       const gamma = event.gamma;
       const beta = event.beta;
       if (gamma === null || gamma === undefined) return;

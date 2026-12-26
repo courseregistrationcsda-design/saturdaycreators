@@ -665,3 +665,19 @@ The promo card was already a `<button>` going to Fees; it now carries `data-scre
 ### Gates + smoke
 - `node --check assets/js/app.js` — clean. `NODE_ENV=test npm test` — **39/39**. `npm run check` — **354 ✓ / 0 ✗**, then `git checkout -- samples/`. `git diff --check` clean; `.dark`/`rounded-none`/`x-terminal-key` = 0 across all touched files; only `index.html`, `app.js`, `style.css` (+ this log) changed.
 - Local server (:8138): `/`, app.js, stylesheet 200; served HTML carries all four new hooks, JS the UTM/print/buddy code, CSS the callout styles. Manual checks pending on a real device: promo-card tap lands in Enroll with Term 1 + Test Drive on; Fees and syllabus prints show the bank block/eight sessions with no chrome; buddy share sheet and Copied! revert; a tagged link's source appears in the registrar email/Terminal notes.
+
+---
+
+## Enroll submission fixed at the origin gate; actionable error feedback
+Date: 2026-12-26 · Branch: `arena/401f15e5-saturdaycreators` · `api/enroll.js`, `api/quick-inquiry.js`, `assets/js/app.js`, plus this log. `scripts/test-quick-inquiry.js` and `scripts/check.js` unchanged (no assertion referenced the old default origin — grep-verified, 354 held). `index.html`, CSS, program data, vercel.json, /api/catch payload, SMTP flow and rate limiting untouched. Zero new comments; zero new `setTimeout`.
+
+### A. Origin fallback (the PR #52 manual item, now fixed in code)
+Both handlers fell back to the placeholder `https://vercel.app` when `ALLOWED_ORIGIN` was unset, so production submissions from `saturdaycreators.vercel.app` 403'd unless the env var was set by hand. The fallback is now the real production origin, an explicit `ALLOWED_ORIGIN` still wins when set, and preview deployment origins are admitted only in preview: `VERCEL_ENV === 'preview'` unlocks the `saturdaycreators-*.vercel.app` pattern, while a set `VERCEL_URL` admits exactly that deployment's origin. `Access-Control-Allow-Origin` now echoes whichever allowed origin matched. Noted out of scope: `api/pool.js` carries the same old placeholder fallback and was not in this task's authorized files — same one-line treatment is a safe follow-up. After deploy, setting `ALLOWED_ORIGIN=https://saturdaycreators.vercel.app` in Vercel is belt-and-braces, no longer load-bearing.
+
+### B. Enroll error feedback (app.js)
+The wizard already threw `data.error`, but two paths still produced opaque text: the server's terse `Origin not allowed`, and raw browser `Failed to fetch` on network failure. The submit handler now prefers the server's safe `error`/`message`, maps the opaque 403 to plain guidance ("open saturdaycreators.vercel.app"), and falls back by status to the spec's actionable lines for 429 (wait a minute) and 502 (call 0956 5977 279). The catch maps fetch-level failures to a connection message with the registrar email fallback. Raw SMTP/stack detail stays server-side (`console.error` only, as before); the banner only ever shows the server's designed strings or the friendly fallbacks above.
+
+### Gates + smoke
+- `node --check` clean on all three JS files. `NODE_ENV=test npm test` — **39/39**. `npm run check` — **354 ✓ / 0 ✗**, then `git checkout -- samples/`. `git diff --check` clean; `.dark`/`rounded-none`/`x-terminal-key` = 0; only the three authorized code files (+ this log) changed.
+- Local smoke (`VERCEL_ENV=preview`, port 8139): enroll with `Origin: https://saturdaycreators.vercel.app` → 400 validation (origin admitted, ACAO echoed); `example.com` → 403; old placeholder `https://vercel.app` → 403 under the new default; preview host `saturdaycreators-abc123.vercel.app` → 400 admitted. Quick-inquiry: prod origin → 200 reference (`delivered:false` locally, no SMTP configured — expected), `example.com` → 403.
+- Remaining manual item shrinks to confirming one production submission after deploy (the code default now covers the unset-env case).

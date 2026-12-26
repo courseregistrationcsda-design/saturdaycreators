@@ -1624,16 +1624,31 @@
             });
           }
         }
-        throw new Error(data.error || 'Something went wrong. Please try again.');
+        const serverMsg = data.error || data.message || '';
+        const friendly =
+          serverMsg && serverMsg !== 'Origin not allowed'
+            ? serverMsg
+            : res.status === 403
+              ? 'This form can only be sent from the official website. Please open saturdaycreators.vercel.app and try again.'
+              : res.status === 429
+                ? 'Too many attempts — please wait a minute and try again.'
+                : res.status === 502
+                  ? 'Could not send your confirmation email right now — please call 0956 5977 279 or try again.'
+                  : 'Something went wrong. Please try again.';
+        throw new Error(friendly);
       }
 
       showDone(data, payload, q);
     } catch (error) {
       const alert = $('#formAlert');
       alert.classList.add('show');
+      const raw = (error && error.message) || '';
+      const unreachable =
+        raw === 'Failed to fetch' || raw === 'Load failed' || raw.includes('NetworkError');
       alert.textContent =
-        (error && error.message) ||
-        'We could not send the form. Please email horizonenrollments.csda@gmail.com and we will reserve the seat.';
+        unreachable || !raw
+          ? 'We could not reach the enrollment server. Check your connection and try again, or email horizonenrollments.csda@gmail.com and we will reserve the seat.'
+          : raw;
     } finally {
       button.disabled = false;
       button.textContent = label;

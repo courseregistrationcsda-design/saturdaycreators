@@ -163,21 +163,24 @@
     const to = target.dataset.screenGo;
     go(to);
 
-    /* "Try one Saturday" on the Fees screen opens the wizard with the Test
-       Drive already switched on, so the choice is remembered rather than
-       asked for twice. It does not skip step 1: the student still has to be
-       named before anything else can be validated. */
     if (target.hasAttribute('data-trial-go')) {
+      wizard.planId = Q.earlyBirdOpen() ? 'earlybird' : 'single';
       const box = $('#testDrive');
-      if (box && !box.checked) {
-        box.checked = true;
+      if (box && box.checked) {
+        box.checked = false;
         box.dispatchEvent(new Event('change', { bubbles: true }));
-        toast(`Test Drive selected — ${money(P.fees.firstSessionTestDrive)} for Session 1`);
       }
+      renderPlans();
     }
     const pickedTerm = target.dataset.termGo;
     if (pickedTerm) {
       wizard.termN = Number(pickedTerm);
+      wizard.planId = Q.earlyBirdOpen() ? 'earlybird' : 'single';
+      const tdBox = $('#testDrive');
+      if (tdBox && tdBox.checked) {
+        tdBox.checked = false;
+        tdBox.dispatchEvent(new Event('change', { bubbles: true }));
+      }
       renderPlans();
       paintPickedTerm();
     }
@@ -1224,8 +1227,8 @@
     $('#planOptions').innerHTML = [lead, planCard(byId('combo2')), planCard(byId('year4'))]
       .filter(Boolean)
       .join('');
-    /* The drawer holds the Legacy pair; the Test Drive switch sits inside
-       it in the markup. */
+    /* The drawer holds the Legacy pair; the Test Drive switch sits openly
+       below the plan list in the markup. */
     $('#planMoreOptions').innerHTML = [planCard(byId('legacy2')), planCard(byId('legacy4'))]
       .filter(Boolean)
       .join('');
@@ -1285,6 +1288,7 @@
     const q = quote();
     const planChosen = !!(wizard.planId || wizard.testDrive);
     $('#totalBarValue').textContent = planChosen ? money(q.total) : 'Select a plan';
+    $('#totalBarNote').hidden = !wizard.testDrive;
     const save = $('#totalBarSave');
     if (q.saving > 0) {
       save.hidden = false;
@@ -1501,6 +1505,10 @@
       el.style.opacity = wizard.testDrive ? '0.45' : '';
       el.style.pointerEvents = wizard.testDrive ? 'none' : '';
     });
+    if (!wizard.testDrive) {
+      wizard.planId = Q.earlyBirdOpen() ? 'earlybird' : 'single';
+      renderPlans();
+    }
     refresh();
   });
 
@@ -1816,7 +1824,7 @@
     wizard.termN = saved.termN || null;
     paintPickedTerm();
     wizard.paymentPlanId = saved.paymentPlanId || 'full';
-    wizard.testDrive = !!saved.testDrive;
+    wizard.testDrive = false;
     wizard.legacy = !!saved.legacy;
     setSiblings(Math.max(0, Math.min(4, saved.siblings || 0)));
     const td = $('#testDrive');

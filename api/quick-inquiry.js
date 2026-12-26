@@ -68,7 +68,7 @@ function applyCors(req, res, config) {
   const allowedOrigin = config.allowedOrigin || 'https://saturdaycreators.vercel.app';
   const vercelUrl = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '';
   const previewOrigin =
-    (process.env.VERCEL_ENV === 'preview' &&
+    ((process.env.VERCEL_ENV === 'preview' || vercelUrl !== '') &&
       /^https:\/\/saturdaycreators-[a-z0-9-]+\.vercel\.app$/.test(origin)) ||
     (vercelUrl !== '' && origin === vercelUrl);
   const permitted = !origin || origin === allowedOrigin || previewOrigin;

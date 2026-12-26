@@ -2954,6 +2954,20 @@ fieldset.field {
   display: none;
 }
 
+.total-bar__note {
+  flex-basis: 100%;
+  font-family: var(--display);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--green);
+  white-space: nowrap;
+}
+
+.total-bar__note[hidden] {
+  display: none;
+}
+
 /* When a second child is added the total doubles. Without this line the
    number just changes and the parent has to guess why. */
 .total-bar__why {

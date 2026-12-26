@@ -5650,10 +5650,13 @@ details.session[open] .session__plus::after {
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
     grid-template-rows: none;
+    grid-auto-rows: max-content;
     grid-template-areas: none;
     column-gap: 20px;
     row-gap: 0;
     align-content: start;
+    height: auto;
+    overflow-y: auto;
   }
 
   #screen-home .hero__banner {
@@ -5697,6 +5700,7 @@ details.session[open] .session__plus::after {
 
   #screen-home .pad {
     display: contents;
+    overflow: visible;
   }
 
   #screen-home .notice {
@@ -5741,6 +5745,7 @@ details.session[open] .session__plus::after {
 
   #screen-home .home-foot {
     display: contents;
+    position: static;
   }
 
   #screen-home .home-foot .promo-card {
@@ -5762,6 +5767,18 @@ details.session[open] .session__plus::after {
     font-size: 12px;
     font-weight: 600;
     line-height: 1.45;
+  }
+
+  #screen-home .stat-grid--facts,
+  #screen-home #countdown,
+  #screen-home .home-foot .promo-card {
+    height: auto;
+    max-height: none;
+  }
+
+  #screen-home #countdown,
+  #screen-home .home-foot .promo-card {
+    overflow: visible;
   }
 
   #screen-home .term-strip {
@@ -5820,8 +5837,9 @@ details.session[open] .session__plus::after {
 
   #screen-home .home-foot .footnote {
     grid-column: 1 / 13;
-    grid-row: 9;
-    margin-top: 14px;
+    grid-row: 8;
+    margin-top: 28px;
+    background: transparent;
     /* The portrait centre-cap and the 640 prose measure would shrink-wrap
        the band; here it fills its row with its words centred inside
        (text-align: center from the base rule). */
@@ -5971,7 +5989,7 @@ details.session[open] .session__plus::after {
   }
 
   #screen-home .home-foot .footnote {
-    grid-row: 9;
+    grid-row: 7;
   }
 }
 

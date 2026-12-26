@@ -279,15 +279,15 @@ function uniq(extra) {
     text: async () => '{"error":"source email not approved"}'
   });
   const rejected = await run(uniq({ channel: 'call', phone: '0956 123 4567' }), { ip: freshIp() });
-  check('an upstream rejection surfaces as (HTTP <status>: <reason>)',
-    rejected.statusCode === 502 && /^\(HTTP 403: / .test(rejected.body.error), rejected.body);
+  check('an upstream rejection returns a generic 502',
+    rejected.statusCode === 502 && rejected.body.error === 'We could not deliver that just now. Please try again in a moment.', rejected.body);
 
   global.fetch = async () => {
     throw new Error('fetch failed');
   };
   const unreachable = await run(uniq({ channel: 'call', phone: '0956 123 4567' }), { ip: freshIp() });
-  check('a transport failure surfaces as (Fetch error: <message>)',
-    unreachable.statusCode === 502 && unreachable.body.error === '(Fetch error: fetch failed)', unreachable.body);
+  check('a transport failure returns a generic 502',
+    unreachable.statusCode === 502 && unreachable.body.error === 'We could not deliver that just now. Please try again in a moment.', unreachable.body);
   check('no credential or env value leaks into the visitor-facing error',
     !/SMTP|TOKEN|KEY|service|sk_/i.test(JSON.stringify(unreachable.body)), unreachable.body);
 

@@ -65,11 +65,11 @@ const traces = new Map();
 
 function applyCors(req, res, config) {
   const origin = req.headers.origin || '';
-  const allowAll = !config.allowedOrigin;
-  const permitted = allowAll || origin === config.allowedOrigin;
+  const allowedOrigin = config.allowedOrigin || 'https://vercel.app';
+  const permitted = !origin || origin === allowedOrigin;
 
-  if (permitted) {
-    res.setHeader('Access-Control-Allow-Origin', allowAll ? '*' : origin);
+  if (origin && origin === allowedOrigin) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
   }
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
@@ -364,7 +364,7 @@ module.exports = async function handler(req, res) {
       res.status(502).json({
         ok: false,
         reference,
-        error: `(HTTP ${terminalRes.status}: ${detail || terminalRes.statusText || 'no response'})`
+        error: 'We could not deliver that just now. Please try again in a moment.'
       });
       return;
     }
@@ -378,7 +378,7 @@ module.exports = async function handler(req, res) {
     res.status(502).json({
       ok: false,
       reference,
-      error: `(Fetch error: ${briefError((error && error.message) || 'network')})`
+      error: 'We could not deliver that just now. Please try again in a moment.'
     });
   } finally {
     clearTimeout(timer);

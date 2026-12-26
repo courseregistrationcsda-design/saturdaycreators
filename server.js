@@ -64,7 +64,6 @@ const MIME = {
 
 const API = {
   '/api/enroll': require('./api/enroll'),
-  '/api/notify': require('./api/notify'),
   '/api/pool': require('./api/pool'),
   '/api/quick-inquiry': require('./api/quick-inquiry'),
   '/go/discord': require('./api/go-discord'),
@@ -113,6 +112,20 @@ function readBody(req) {
 function serveStatic(req, res) {
   let pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
   if (pathname.endsWith('/')) pathname += 'index.html';
+
+  if (
+    pathname === '/server.js' ||
+    pathname === '/lib/email.js' ||
+    pathname === '/lib/templates.js' ||
+    pathname === '/package.json' ||
+    pathname.startsWith('/scripts/') ||
+    pathname.startsWith('/tests/') ||
+    pathname.startsWith('/security/')
+  ) {
+    res.statusCode = 404;
+    res.end('Not found');
+    return;
+  }
 
   const filePath = path.join(ROOT, pathname);
   // Never serve outside the repo.

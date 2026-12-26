@@ -32,11 +32,11 @@ function rateLimited(ip) {
 
 function applyCors(req, res, config) {
   const origin = req.headers.origin || '';
-  const allowAll = !config.allowedOrigin;
-  const permitted = allowAll || origin === config.allowedOrigin;
+  const allowedOrigin = config.allowedOrigin || 'https://vercel.app';
+  const permitted = !origin || origin === allowedOrigin;
 
-  if (permitted) {
-    res.setHeader('Access-Control-Allow-Origin', allowAll ? '*' : origin);
+  if (origin && origin === allowedOrigin) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
   }
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');

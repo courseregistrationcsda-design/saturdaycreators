@@ -7,13 +7,24 @@
       "maxDuration": 30
     }
   },
+  "rewrites": [
+    { "source": "/server.js", "destination": "/404.html" },
+    { "source": "/lib/email.js", "destination": "/404.html" },
+    { "source": "/lib/templates.js", "destination": "/404.html" },
+    { "source": "/scripts/:path*", "destination": "/404.html" },
+    { "source": "/tests/:path*", "destination": "/404.html" },
+    { "source": "/security/:path*", "destination": "/404.html" }
+  ],
   "headers": [
     {
       "source": "/(.*)",
       "headers": [
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-        { "key": "Permissions-Policy", "value": "geolocation=(), microphone=(), camera=()" }
+        { "key": "Permissions-Policy", "value": "geolocation=(), microphone=(), camera=()" },
+        { "key": "Strict-Transport-Security", "value": "max-age=63072000; includeSubDomains; preload" },
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' 'sha256-DamCoPgB/VkDCPsu0R6X4sJsz1c66vGlUGBXLu04Yxg=' 'sha256-R1FOgE0bGj4AIxQI+T+QbXwr0OE+ciDHJNaBKfXnKHw='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://theterminal-lake.vercel.app; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" }
       ]
     },
     {

@@ -365,7 +365,7 @@
              set keeps the right column. Portrait: they flow last, at the
              same rhythm. -->
         <div class="home-foot">
-          <button class="promo-card" type="button" data-screen-go="fees">
+          <button class="promo-card" type="button" data-screen-go="enroll" data-trial-go data-term-go="1">
             <span class="promo-card__tag">Early bird 15% off</span>
             <span class="promo-card__body">
               <b id="promoPrice">₱4,420</b>
@@ -397,6 +397,7 @@
           <h1 class="screen-title" id="feesTitle">Fees</h1>
           <p class="screen-lede">Per student, in Philippine pesos. One promo per student.</p>
           <p class="fees-modality">20 F2F seats · unlimited online · Grades 4–10.</p>
+          <button class="print-btn" type="button" id="printFees">Print / Save PDF</button>
 
           <div class="fees-pair">
             <div class="fees-pair__feat">
@@ -783,6 +784,11 @@
             </ol>
           </div>
 
+          <div class="done__buddy">
+            <p>Bringing a friend or classmate? Share this link so they can grab a Saturday seat or try a ₱500 + ₱650 Buddy Session together</p>
+            <button class="btn btn--berry btn--block" type="button" id="shareBuddy">Share with a Friend</button>
+          </div>
+
           <p class="done__mail" id="doneMail" hidden></p>
 
           <button class="btn btn--berry btn--block" type="button" data-screen-go="home">Back to the program</button>
@@ -802,6 +808,10 @@
         <button class="app-bar__share" type="button" id="shareTerm" aria-label="Share this term">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><use href="#i-share" /></svg>
           <span>Share</span>
+        </button>
+        <button class="app-bar__share" type="button" id="printTerm" aria-label="Print or save PDF">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z" /></svg>
+          <span>Print</span>
         </button>
       </header>
       <div class="stack__scroll" id="stackScroll">

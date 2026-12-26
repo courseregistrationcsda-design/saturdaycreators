@@ -1395,9 +1395,10 @@ section('26. The wide layout: full-bleed frame, top navigation, tablet & desktop
   const top = blocks('(min-width: 768px)');
   ok('The top-navigation gate exists at 768px — width-only, no orientation (R35)', top.length > 0);
   const topPhone = rule(top, '\\.phone');
-  ok('At >768 the frame becomes a two-cell grid — brand | nav on one row',
+  ok('At >768 the frame becomes a three-cell grid — brand | nav | utility, capped at 1180',
     !!topPhone && /display:\s*grid/.test(topPhone) &&
-    /grid-template-columns:\s*auto minmax\(0, 1fr\)/.test(topPhone) &&
+    /grid-template-columns:\s*auto minmax\(0, 1fr\) auto/.test(topPhone) &&
+    /max-width:\s*1180px/.test(topPhone) &&
     /grid-template-rows:\s*var\(--bar\)/.test(topPhone));
   const topTab = rule(top, '\\.tabbar');
   ok('The five tabs move into that top row — the same element, never a second bar',
@@ -1406,8 +1407,8 @@ section('26. The wide layout: full-bleed frame, top navigation, tablet & desktop
     !!topTab && /position:\s*sticky/.test(topTab) && /top:\s*0/.test(topTab) &&
     /z-index:\s*50/.test(topTab) && /height:\s*var\(--bar\)/.test(topTab) &&
     !/env\(safe-area-inset-bottom\)/.test(topTab));
-  ok('The viewport spans both cells below the bar',
-    /\.viewport\s*\{[^}]*grid-column:\s*1\s*\/\s*3[^}]*grid-row:\s*2/.test(top));
+  ok('The viewport spans all three cells below the bar',
+    /\.viewport\s*\{[^}]*grid-column:\s*1\s*\/\s*4[^}]*grid-row:\s*2/.test(top));
   ok('The Enroll tile is flat in both bars — berry tile, no raised circle, white label',
     /tab--cta\s*\{[^}]*background:\s*var\(--berry\)/.test(cssSrc) &&
     !/tab--cta::before/.test(cssSrc) &&
@@ -1465,8 +1466,8 @@ section('26. The wide layout: full-bleed frame, top navigation, tablet & desktop
 
   /* The desktop gate. */
   const desk = blocks('(min-width: 1024px)');
-  ok('The desktop container — 1140 cap, 32px sides',
-    /\.pad\s*\{[^}]*max-width:\s*1140px[^}]*padding-inline:\s*32px/.test(desk));
+  ok('The desktop container — 1180 cap, 32px sides',
+    /\.pad\s*\{[^}]*max-width:\s*1180px[^}]*padding-inline:\s*32px/.test(desk));
   ok('Term cards go four-up at \u22651024 \u2014 the tablet 2\u00d72 gives way',
     /\.term-grid\s*\{[^}]*repeat\(4/.test(desk));
   ok('The term detail reads as a 600px column on desktop',
@@ -1836,7 +1837,7 @@ ok('The tab bar is a real tablist — role, aria-selected and aria-current follo
   /aria-selected/.test(jsSrc) &&
   /document\.body\.dataset\.screen = screen/.test(jsSrc) &&
   /aria-current/.test(jsSrc));
-ok('All six screens are tabpanels', (htmlSrc.match(/role="tabpanel"/g) || []).length === 6);
+ok('All six screens are tabpanels', (htmlSrc.match(/id="screen-[a-z]+"[^>]*role="tabpanel"/g) || []).length === 6);
 ok('Escape closes a pushed view through history.back()',
   /key === 'Escape'[\s\S]*?history\.back\(\)/.test(jsSrc));
 

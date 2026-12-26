@@ -66,6 +66,7 @@ const API = {
   '/api/enroll': require('./api/enroll'),
   '/api/notify': require('./api/notify'),
   '/api/pool': require('./api/pool'),
+  '/api/quick-inquiry': require('./api/quick-inquiry'),
   '/go/discord': require('./api/go-discord'),
   '/go/class': require('./api/go-class')
 };

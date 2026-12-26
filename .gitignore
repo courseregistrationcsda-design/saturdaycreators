@@ -16,3 +16,6 @@ Thumbs.db
 # logs
 *.log
 npm-debug.log*
+
+# viewport audit artifacts (scripts/audit-responsive.mjs)
+proof-*.png

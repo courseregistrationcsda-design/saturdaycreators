@@ -133,6 +133,10 @@
       <path d="M12 15.5V4.2M8.1 7.8 12 3.9l3.9 3.9" />
       <path d="M5.2 13.4v5.2a1.6 1.6 0 0 0 1.6 1.6h10.4a1.6 1.6 0 0 0 1.6-1.6v-5.2" />
     </g>
+    <g id="i-chat" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20.4 12.2c0 3.9-3.8 7-8.4 7-1 0-2-.1-2.9-.4l-4.4 1.6 1.4-3.4c-1.5-1.3-2.4-3-2.4-4.8 0-3.9 3.8-7 8.4-7s8.3 3.1 8.3 7z" />
+      <path d="M8.9 12.1h.01M12 12.1h.01M15.1 12.1h.01" />
+    </g>
   </defs>
 </svg>
 
@@ -190,11 +194,14 @@
              shock absorber, the intro never shrinks, so they cannot overlap. -->
           <!-- 800w covers a 390px phone at 2x; the full 1400w is only
                fetched by tablets and desktops. 131KB became 49KB on a phone. -->
-          <img class="hero__art" src="/assets/hero-bookreative.webp"
-               srcset="/assets/hero-bookreative-800.webp 800w, /assets/hero-bookreative.webp 1400w"
-               sizes="(min-width: 700px) calc(100vw - 148px), (min-width: 520px) 480px, 100vw"
-               alt="A paper-cut illustration of a girl reading a book, with scenes from four Bible stories — Noah's ark, Moses parting the sea, David against Goliath and Jonah and the whale — unfurling around her against a painted sky."
-               width="1400" height="756" fetchpriority="high" decoding="async" />
+          <figure class="hero__stage">
+            <img class="hero__art" src="/assets/hero-bookreative.webp"
+                 srcset="/assets/hero-bookreative-800.webp 800w, /assets/hero-bookreative.webp 1400w"
+                 sizes="(min-width: 700px) calc(100vw - 148px), (min-width: 520px) 480px, 100vw"
+                 alt="A paper-cut illustration of a girl reading a book, with scenes from four Bible stories — Noah's ark, Moses parting the sea, David against Goliath and Jonah and the whale — unfurling around her against a painted sky."
+                 width="1400" height="756" fetchpriority="high" decoding="async" />
+            <figcaption class="hero__badge">Crafted by CSDA Baguio</figcaption>
+          </figure>
           <div class="hero__intro">
             <p class="hero__kicker">A full-year creative skills journey</p>
             <h1 class="hero__title" id="homeTitle">Creative Digital Arts <span>Bookreative Edition!</span></h1>
@@ -644,8 +651,10 @@
               <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><use href="#i-mail" /></svg>
               <span id="contactMailText">horizonenrollments.csda@gmail.com</span>
             </a>
-            <a class="contact-card__fb" id="contactMessenger" href="https://m.me/CordilleraSchoolofDigitalArts"
-               target="_blank" rel="noopener noreferrer">
+            <a class="contact-card__fb contact-card__fb--pill" id="contactMessenger"
+               href="https://m.me/CordilleraSchoolofDigitalArts"
+               target="_blank" rel="noopener noreferrer"
+               data-qi-open="messenger" aria-haspopup="dialog" aria-controls="quickInquiry">
               <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><use href="#i-messenger" /></svg>
               <span>Message us on Messenger</span>
             </a>
@@ -778,6 +787,12 @@
       </button>
     </nav>
 
+    <button class="top-utility" id="quickInquiryPill" type="button"
+            data-qi-open="call" aria-haspopup="dialog" aria-controls="quickInquiry">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><use href="#i-chat" /></svg>
+      <span>Quick Inquiry</span>
+    </button>
+
     <!-- ── Floating fullscreen toggle (R33) ────────────────────────────
          Lower-right, just above the bottom nav: the manual counterpart
          to the first-gesture auto-entry. Icon follows fullscreenchange. -->
@@ -785,6 +800,277 @@
             aria-label="Enter fullscreen" aria-pressed="false">
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><use href="#i-max" /></svg>
     </button>
+
+    <button class="qi-fab" id="quickInquiryFab" type="button"
+            data-qi-open="call" aria-haspopup="dialog" aria-controls="quickInquiry">
+      <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><use href="#i-chat" /></svg>
+      <span>Quick Inquiry</span>
+    </button>
+
+    <div class="qi" id="quickInquiry" hidden aria-hidden="true">
+      <div class="qi__scrim" data-qi-close=""></div>
+      <div class="qi__dialog" role="dialog" aria-modal="true" aria-labelledby="qiTitle" aria-describedby="qiLede">
+        <header class="qi__head">
+          <p class="qi__kicker">Ask the registrar</p>
+          <h2 class="qi__title" id="qiTitle">Quick Inquiry</h2>
+          <p class="qi__lede" id="qiLede">Pick the channel you want answered. Nothing is charged here and no seat is held by this form.</p>
+          <button class="qi__close" id="qiClose" type="button" aria-label="Close Quick Inquiry">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><use href="#i-close" /></svg>
+          </button>
+        </header>
+
+        <div class="qi__tabs" role="tablist" aria-label="Reply channel">
+          <button class="qi__tab is-active" type="button" role="tab" id="qi-tab-call"
+                  aria-selected="true" aria-controls="qi-panel-call" data-qi-tab="call">
+            <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><use href="#i-phone" /></svg>
+            <span>Call / SMS</span>
+          </button>
+          <button class="qi__tab" type="button" role="tab" id="qi-tab-messenger"
+                  aria-selected="false" aria-controls="qi-panel-messenger" tabindex="-1" data-qi-tab="messenger">
+            <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><use href="#i-messenger" /></svg>
+            <span>Messenger</span>
+          </button>
+          <button class="qi__tab" type="button" role="tab" id="qi-tab-whatsapp"
+                  aria-selected="false" aria-controls="qi-panel-whatsapp" tabindex="-1" data-qi-tab="whatsapp">
+            <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><use href="#i-chat" /></svg>
+            <span>WhatsApp / Viber</span>
+          </button>
+          <button class="qi__tab" type="button" role="tab" id="qi-tab-email"
+                  aria-selected="false" aria-controls="qi-panel-email" tabindex="-1" data-qi-tab="email">
+            <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><use href="#i-mail" /></svg>
+            <span>Email</span>
+          </button>
+        </div>
+
+        <p class="qi__alert" id="qiAlert" role="alert" hidden></p>
+
+        <div class="qi__scroll" id="qiScroll">
+          <form class="qi__form" id="qiForm" novalidate>
+
+            <section class="qi__panel is-active" id="qi-panel-call" role="tabpanel" aria-labelledby="qi-tab-call" data-qi-panel="call">
+              <div class="field">
+                <label for="qi-call-name">Your name <span class="req">*</span></label>
+                <input id="qi-call-name" name="name" type="text" autocomplete="name"
+                       placeholder="Maria Dela Cruz" maxlength="80" required
+                       aria-describedby="qi-call-name-error" />
+                <span class="field__error" id="qi-call-name-error">Please tell us your name.</span>
+              </div>
+
+              <div class="field">
+                <label for="qi-call-phone">Mobile number <span class="req">*</span></label>
+                <input id="qi-call-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel"
+                       placeholder="0917 123 4567" maxlength="30" required
+                       aria-describedby="qi-call-phone-hint qi-call-phone-error" />
+                <span class="field__hint" id="qi-call-phone-hint">A registrar calls or texts this number — no automated messages.</span>
+                <span class="field__error" id="qi-call-phone-error">Enter a number a registrar can reach.</span>
+              </div>
+
+              <fieldset class="field">
+                <legend>Best time to call or text</legend>
+                <div class="choice-row" role="radiogroup" aria-label="Best time to call or text">
+                  <label class="choice" for="qi-call-time-1">
+                    <input type="radio" id="qi-call-time-1" name="qi-time" value="Morning 9–12" />
+                    <span><b>Morning</b><small>9–12</small></span>
+                  </label>
+                  <label class="choice" for="qi-call-time-2">
+                    <input type="radio" id="qi-call-time-2" name="qi-time" value="Afternoon 1–5" />
+                    <span><b>Afternoon</b><small>1–5</small></span>
+                  </label>
+                  <label class="choice" for="qi-call-time-3">
+                    <input type="radio" id="qi-call-time-3" name="qi-time" value="Evening 6–8" />
+                    <span><b>Evening</b><small>6–8</small></span>
+                  </label>
+                </div>
+              </fieldset>
+
+              <div class="field">
+                <label for="qi-call-question">Question <span class="req">*</span></label>
+                <textarea id="qi-call-question" name="question" rows="3" maxlength="600" required
+                          placeholder="What would you like to ask about the Saturdays program?"
+                          aria-describedby="qi-call-question-error"></textarea>
+                <span class="field__error" id="qi-call-question-error">Add a line about what you need.</span>
+              </div>
+            </section>
+
+            <section class="qi__panel" id="qi-panel-messenger" role="tabpanel" aria-labelledby="qi-tab-messenger" data-qi-panel="messenger" hidden>
+              <div class="qi__preview" aria-hidden="true">
+                <p class="qi__bubble qi__bubble--them">Hi! Ask us about fees, the Saturday schedule, or which term fits your child.</p>
+                <p class="qi__bubble qi__bubble--you" id="qiPreview">My question is…</p>
+              </div>
+
+              <fieldset class="field">
+                <legend>Quick topic</legend>
+                <div class="choice-row" role="radiogroup" aria-label="Quick topic">
+                  <label class="choice" for="qi-mes-topic-1">
+                    <input type="radio" id="qi-mes-topic-1" name="qi-mtopic" value="Tuition &amp; Discounts" />
+                    <span><b>Tuition</b><small>&amp; discounts</small></span>
+                  </label>
+                  <label class="choice" for="qi-mes-topic-2">
+                    <input type="radio" id="qi-mes-topic-2" name="qi-mtopic" value="Saturday Schedule" />
+                    <span><b>Schedule</b><small>Saturdays</small></span>
+                  </label>
+                  <label class="choice" for="qi-mes-topic-3">
+                    <input type="radio" id="qi-mes-topic-3" name="qi-mtopic" value="F2F vs. Online" />
+                    <span><b>F2F</b><small>vs. online</small></span>
+                  </label>
+                  <label class="choice" for="qi-mes-topic-4">
+                    <input type="radio" id="qi-mes-topic-4" name="qi-mtopic" value="OFW / Abroad Inquiry" />
+                    <span><b>OFW</b><small>abroad</small></span>
+                  </label>
+                </div>
+              </fieldset>
+
+              <div class="field">
+                <label for="qi-mes-name">Your name <span class="req">*</span></label>
+                <input id="qi-mes-name" name="name" type="text" autocomplete="name"
+                       placeholder="Maria Dela Cruz" maxlength="80" required
+                       aria-describedby="qi-mes-name-error" />
+                <span class="field__error" id="qi-mes-name-error">Please tell us your name.</span>
+              </div>
+
+              <div class="field">
+                <label for="qi-mes-handle">Messenger username or m.me link <span class="opt">optional</span></label>
+                <input id="qi-mes-handle" name="handle" type="text" autocomplete="username"
+                       placeholder="@maria.d" maxlength="160"
+                       aria-describedby="qi-mes-handle-hint" />
+                <span class="field__hint" id="qi-mes-handle-hint">Only if your Messenger name differs from the name above.</span>
+              </div>
+
+              <div class="field">
+                <label for="qi-mes-question">Question <span class="req">*</span></label>
+                <textarea id="qi-mes-question" name="question" rows="3" maxlength="600" required
+                          placeholder="What would you like to ask on Messenger?"
+                          aria-describedby="qi-mes-question-error"></textarea>
+                <span class="field__error" id="qi-mes-question-error">Add a line about what you need.</span>
+              </div>
+
+              <p class="qi__inline-cta">
+                Rather not fill anything in?
+                <a href="https://m.me/CordilleraSchoolofDigitalArts" target="_blank" rel="noopener noreferrer">Message CSDA on Messenger</a>
+              </p>
+            </section>
+
+            <section class="qi__panel" id="qi-panel-whatsapp" role="tabpanel" aria-labelledby="qi-tab-whatsapp" data-qi-panel="whatsapp" hidden>
+              <div class="field">
+                <label for="qi-wa-name">Your name <span class="req">*</span></label>
+                <input id="qi-wa-name" name="name" type="text" autocomplete="name"
+                       placeholder="Maria Dela Cruz" maxlength="80" required
+                       aria-describedby="qi-wa-name-error" />
+                <span class="field__error" id="qi-wa-name-error">Please tell us your name.</span>
+              </div>
+
+              <div class="field">
+                <label for="qi-wa-phone">WhatsApp / Viber number <span class="req">*</span></label>
+                <input id="qi-wa-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel"
+                       placeholder="+63 917 123 4567" maxlength="30" required
+                       aria-describedby="qi-wa-phone-hint qi-wa-phone-error" />
+                <span class="field__hint" id="qi-wa-phone-hint">Include your country code if you are abroad.</span>
+                <span class="field__error" id="qi-wa-phone-error">Enter a number we can reach on WhatsApp or Viber.</span>
+              </div>
+
+              <fieldset class="field">
+                <legend>Quick topic</legend>
+                <div class="choice-row" role="radiogroup" aria-label="Quick topic">
+                  <label class="choice" for="qi-wa-topic-1">
+                    <input type="radio" id="qi-wa-topic-1" name="qi-wtopic" value="Tuition &amp; Fees" />
+                    <span><b>Tuition</b><small>&amp; fees</small></span>
+                  </label>
+                  <label class="choice" for="qi-wa-topic-2">
+                    <input type="radio" id="qi-wa-topic-2" name="qi-wtopic" value="Class Schedule" />
+                    <span><b>Schedule</b><small>classes</small></span>
+                  </label>
+                  <label class="choice" for="qi-wa-topic-3">
+                    <input type="radio" id="qi-wa-topic-3" name="qi-wtopic" value="Trial / Assessment" />
+                    <span><b>Trial</b><small>assessment</small></span>
+                  </label>
+                  <label class="choice" for="qi-wa-topic-4">
+                    <input type="radio" id="qi-wa-topic-4" name="qi-wtopic" value="Other" />
+                    <span><b>Other</b><small>something else</small></span>
+                  </label>
+                </div>
+              </fieldset>
+
+              <div class="field">
+                <label for="qi-wa-question">Question <span class="req">*</span></label>
+                <textarea id="qi-wa-question" name="question" rows="3" maxlength="600" required
+                          placeholder="What would you like to ask on WhatsApp or Viber?"
+                          aria-describedby="qi-wa-question-error"></textarea>
+                <span class="field__error" id="qi-wa-question-error">Add a line about what you need.</span>
+              </div>
+            </section>
+
+            <section class="qi__panel" id="qi-panel-email" role="tabpanel" aria-labelledby="qi-tab-email" data-qi-panel="email" hidden>
+              <div class="field">
+                <label for="qi-em-name">Your name <span class="req">*</span></label>
+                <input id="qi-em-name" name="name" type="text" autocomplete="name"
+                       placeholder="Maria Dela Cruz" maxlength="80" required
+                       aria-describedby="qi-em-name-error" />
+                <span class="field__error" id="qi-em-name-error">Please tell us your name.</span>
+              </div>
+
+              <div class="field">
+                <label for="qi-em-email">Email address <span class="req">*</span></label>
+                <input id="qi-em-email" name="email" type="email" inputmode="email" autocomplete="email"
+                       placeholder="parent@email.com" maxlength="254" required
+                       aria-describedby="qi-em-email-error" />
+                <span class="field__error" id="qi-em-email-error">Please enter a valid email address.</span>
+              </div>
+
+              <fieldset class="field">
+                <legend>Optional info pack</legend>
+                <div class="qi__checks">
+                  <label class="qi__check" for="qi-em-pack-1">
+                    <input type="checkbox" id="qi-em-pack-1" name="pack" value="Send Course Syllabus" />
+                    <span>Send Course Syllabus</span>
+                  </label>
+                  <label class="qi__check" for="qi-em-pack-2">
+                    <input type="checkbox" id="qi-em-pack-2" name="pack" value="Send Tuition &amp; Payment Guide" />
+                    <span>Send Tuition &amp; Payment Guide</span>
+                  </label>
+                </div>
+              </fieldset>
+
+              <div class="field">
+                <label for="qi-em-question">Question <span class="req">*</span></label>
+                <textarea id="qi-em-question" name="question" rows="3" maxlength="600" required
+                          placeholder="What would you like the registrar to answer by email?"
+                          aria-describedby="qi-em-question-error"></textarea>
+                <span class="field__error" id="qi-em-question-error">Add a line about what you need.</span>
+              </div>
+            </section>
+
+            <div class="honeypot" aria-hidden="true">
+              <label for="qi-website">Website</label>
+              <input id="qi-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+            </div>
+
+            <div class="qi__foot">
+              <button class="btn btn--berry btn--block btn--lg" type="submit" id="qiSubmit">
+                Send inquiry
+                <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><use href="#i-chev" /></svg>
+              </button>
+              <p class="qi__fine">A registrar answers personally — no auto-responder, no charge, and never a payment request before the confirmation call.</p>
+            </div>
+          </form>
+
+          <div class="qi__done" id="qiDone" hidden>
+            <p class="qi__kicker">Received</p>
+            <p class="qi__done-line" id="qiDoneLine">A registrar will reply on the channel you chose — quote this reference if you write back.</p>
+            <p class="qi__ref" id="qiRef">SC-2027-XXXXXXXX</p>
+            <div class="qi__done-actions">
+              <button class="qi__copy" type="button" id="qiCopy">Copy</button>
+              <a class="qi__cta" id="qiCta" href="#" target="_blank" rel="noopener noreferrer" hidden>
+                <span id="qiCtaLabel">Open the channel</span>
+                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><use href="#i-out" /></svg>
+              </a>
+            </div>
+            <p class="qi__done-note">If you do not hear back by the next working day, call
+              <a href="tel:+639565977279">0956 5977 279</a>.</p>
+            <button class="qi__again" type="button" id="qiAgain">Ask something else</button>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </div>

@@ -191,9 +191,10 @@
          Term 1 needs to say so. Flip this and the early bird, the notice and
          the enroll button all follow. */
       publishedOn: '2026-11-01',
-      /* Already advertised, so it keeps the date families saw. From Term 2
-         onward the early bird is 15 days from publication, computed. */
-      earlyBirdUntil: '2026-12-27',
+      /* Pinned rather than computed because it was already advertised, and
+         now extended once to 2027-01-03 — six days before the first session.
+         From Term 2 onward the early bird is 15 days from publication. */
+      earlyBirdUntil: '2027-01-03',
       status: 'Now enrolling',
       color: 'berry',
       accent: '#990340',
@@ -423,9 +424,9 @@
       price: 4420,
       regular: 5200,
       save: 780,
-      deadline: '2026-12-27',
-      deadlineLabel: 'December 27, 2026',
-      note: 'Limited slots! Must enroll and pay on or before December 27, 2026.'
+      deadline: '2027-01-03',
+      deadlineLabel: 'January 3, 2027',
+      note: 'Limited slots! Must enroll and pay on or before January 3, 2027.'
     },
     twoTermCombo: {
       label: '2-Term Combo',

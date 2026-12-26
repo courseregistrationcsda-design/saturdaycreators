@@ -6996,7 +6996,7 @@ body.qi-open .qi-fab {
   }
 }
 
-@media (min-width: 1024px) and (min-height: 680px) {
+@media (min-width: 1280px) and (min-height: 720px) {
   #screen-home {
     height: calc(100dvh - var(--topbar-h, 58px));
     overflow: hidden;
@@ -7206,7 +7206,7 @@ body.qi-open .qi-fab {
   }
 }
 
-@media (min-width: 1024px) and (min-height: 680px) {
+@media (min-width: 1280px) and (min-height: 720px) {
   #screen-home {
     width: min(1420px, 95vw);
     max-width: 1420px;
@@ -7347,7 +7347,7 @@ body.qi-open .qi-fab {
   }
 }
 
-@media (min-width: 1024px) and (min-height: 680px) {
+@media (min-width: 1280px) and (min-height: 720px) {
   #screen-home {
     width: min(1400px, 94vw);
     max-width: 1400px;
@@ -7468,7 +7468,7 @@ body.qi-open .qi-fab {
   }
 }
 
-@media (min-width: 1024px) and (min-height: 680px) {
+@media (min-width: 1280px) and (min-height: 720px) {
   #screen-home {
     width: min(1400px, 96vw);
     max-width: 1400px;
@@ -7507,5 +7507,28 @@ body.qi-open .qi-fab {
   #screen-home .hero__art {
     height: auto;
     max-height: none;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1279px) {
+  #screen-home {
+    height: 100% !important;
+    overflow-y: auto !important;
+    overflow-x: clip;
+    padding-block: 16px 24px;
+  }
+
+  #screen-home .hero__stage {
+    display: flex;
+    align-items: center;
+    height: auto;
+    min-height: clamp(390px, 48vw, 460px);
+    overflow: visible;
+  }
+}
+
+@media (min-width: 900px) and (max-width: 1279px) and (orientation: landscape) {
+  #screen-home .term-strip {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }

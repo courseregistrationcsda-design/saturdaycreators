@@ -619,3 +619,29 @@ All four `@media (min-width:1024px) and (min-height:680px)` fit blocks (the PR #
 ### Gates + smoke
 - `NODE_ENV=test npm test` — **39/39**. `npm run check` — **354 ✓ / 0 ✗**, then `git checkout -- samples/`. `git diff --check` clean; `.dark`/`rounded-none`/`x-terminal-key` = 0; zero new comments; only `style.css` (+ this log) changed; zero webp/index paths.
 - Local server (:8136): `/`, hero webp, stylesheet 200; served CSS carries 4× the new 1280/720 gate and both 1279 tablet blocks. Manual glance pending (unchanged caveat): 1024×768 + 1180×820 landscape (scroll, no card/CTA/wave overlap with heading or Cards 1–2), 768×1024 portrait, and 1366×768 / 1440×900 confirming the untouched desktop lock.
+
+---
+
+## Touch-swipe + scroll-depth parallax extended to tablets (≥768)
+Date: 2026-12-26 · Branch: `arena/d7cfe286-saturdaycreators` · `assets/js/app.js` (heroParallax only) + `assets/css/style.css` (appended motion blocks) + this log. `scripts/check.js` untouched — the §29 parallax pin (vars + deviceorientation + requestPermission) still binds, count held at 354. `index.html`, all webp, backend untouched. Zero new `setTimeout` (count unchanged at 5), zero new code comments, zero `.dark`/`rounded-none`.
+
+### What was excluding tablets
+- JS: `pointermove` returned early unless `pointerType` was mouse/pen — touch pointers were ignored completely.
+- CSS: the only `pointer: coarse` rule in the sheet hides scrollbars on touch devices; it never gated parallax and is unchanged.
+- The master gate was already correct and stays: dynamic `matchMedia('(min-width: 768px)')` (the live equivalent of the spec's innerWidth check, updates on resize/rotate) AND NOT `prefers-reduced-motion: reduce`.
+
+### JS additions (inside the existing engine, same rAF loop)
+- Passive `touchstart` on `#screen-home` records the touch identifier + start point; `touchmove` (passive, never preventDefault — native scroll untouched) maps the delta clamped ±16px X / ±12px Y into the same tx/ty targets the mouse writes, so the existing lerp follows the finger. `touchend`/`touchcancel` zero the targets and the lerp eases back, exactly like the existing `pointerleave` path. Multi-touch safe: only the tracked identifier drives, and the gyro handler now yields while a finger is down.
+- Passive `scroll` listeners on `#screen-home` and `window` derive `--px-scroll-y` = clamp(scrollTop×0.08, 0, 24px) and `--px-scroll-ui` = clamp(−scrollTop×0.015, −4px, 0), painted into the same CSS vars the loop already writes; `reset()` (gate loss / reduced-motion flip) zeroes touch and scroll state with the rest.
+- Lerp retargeted 0.10 → 0.12 per spec (no pin asserted the old value).
+- Mouse path unchanged apart from the lerp rate; the mouse/pen pointermove filter stays so touch drives only through the delta path (absolute-position touch mapping on top of delta mapping would double-write the targets mid-drag).
+
+### CSS consumption (appended, ≥768 + no-preference)
+- Art: `translate3d(var(--px-hero-x), calc(var(--px-hero-y) + var(--px-scroll-y)), 0) scale(1.06)` with will-change — pointer/gyro offset plus scroll depth, as spec'd.
+- Card: pointer vars plus the scroll counter-shift in calc; the ≥1280×720 fit block re-asserts its `scale(0.9)` after the new ≥768 rule so the desktop fit paint is unchanged.
+- Worlds heading: gains the micro counter-shift transform (`--px-scroll-ui`) and will-change at ≥768 — a paint-only offset, no layout shift.
+- Reduced motion: art + card + worlds heading locked `transform:none !important; transition:none !important` at ≥768 (mobile ≤767 locks untouched; JS also stops feeding vars under reduce).
+
+### Gates + smoke
+- `node --check assets/js/app.js` — clean. `NODE_ENV=test npm test` — **39/39**. `npm run check` — **354 ✓ / 0 ✗**, then `git checkout -- samples/`. `git diff --check` clean; forbidden-token counts 0 in all three files; `git status` shows only `app.js` + `style.css` (+ this log); zero webp/index paths.
+- Local server (:8137): `/`, app.js, stylesheet, hero webp all 200; served JS/CSS carry the touch handlers and scroll vars. Manual pass pending (unchanged caveat, now needs a real tablet): finger-swipe drag follows then eases home without fighting scroll, scroll-depth settles at +24px art / −4px UI, mouse feel at 0.12 on desktop, gyro still answers after permission, reduced-motion fully still.

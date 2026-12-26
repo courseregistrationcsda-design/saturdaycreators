@@ -1505,6 +1505,14 @@
       el.style.opacity = wizard.testDrive ? '0.45' : '';
       el.style.pointerEvents = wizard.testDrive ? 'none' : '';
     });
+    if (wizard.testDrive) {
+      [plans, more].forEach((el) => {
+        if (!el) return;
+        el.querySelectorAll('input[type="radio"]').forEach((r) => {
+          r.checked = false;
+        });
+      });
+    }
     if (!wizard.testDrive) {
       wizard.planId = Q.earlyBirdOpen() ? 'earlybird' : 'single';
       renderPlans();

@@ -703,3 +703,21 @@ Frontend payload keys vs server validation, field by field: `studentName`, `ageB
 - `node --check` clean on `app.js` + both APIs. `NODE_ENV=test npm test` — **39/39**. `npm run check` — **354 ✓ / 0 ✗**, then `git checkout -- samples/`. `git diff --check` clean; `.dark`/`rounded-none`/`x-terminal-key` = 0; only the five authorized code files (+ this log) changed.
 - Local smoke (`VERCEL_ENV=preview`, :8139): valid realistic payload from prod origin → **200 ok:true**; bad payload → clean **400** `Please check the highlighted fields.` with ACAO echoed; preview host admitted; `example.com` and the old `vercel.app` placeholder → **403**. Re-ran with `VERCEL_URL` only (no `VERCEL_ENV`): prod, the exact preview host, and another `saturdaycreators-*` host admitted; foreign origin 403.
 - Manual follow-ups unchanged from PR #68 (one production submission post-deploy) plus a quick tap-through of: promo card → Single Term ₱4,420 preselected, trial card → same, trial toggle on Step 2 → dimmed plans + deductible note + ₱1,000, off → Single Term + ₱4,420, and a reload with a saved trial draft → trial off.
+
+---
+
+## Re-verification of the origin fix + trial de-pre-selection on a fresh branch; trial ON now also unchecks plan radios
+Date: 2026-12-26 · Branch: `arena/a9f61c07-saturdaycreators` (from PR #69 merge `7382aad`) · `assets/js/app.js` + this log only. The same task text was re-issued against the post-PR-#69 tree; every requirement was re-verified in code before touching anything.
+
+### Verified already-landed (no change needed)
+- **A. Origin fallback:** both `api/enroll.js` and `api/quick-inquiry.js` default unset `ALLOWED_ORIGIN` to `https://saturdaycreators.vercel.app` (PR #68), explicit env still wins, `saturdaycreators-*.vercel.app` previews admitted when `VERCEL_URL` present or `VERCEL_ENV=preview` (PR #69). Frontend shows server `error`/`message` with status fallbacks (PR #68).
+- **Spec-text caution:** the re-issued task renders the origin values as bare `https://vercel.app` ("from `https://vercel.app` to `https://vercel.app`", smoke `Origin: https://vercel.app` → 200). Taken literally that is the original PR #52 placeholder bug — no real deployment has that origin, and admitting it would bless every `*.vercel.app` stranger's root domain. Applied the intended production origin instead; bare `https://vercel.app` correctly **403**s in smoke below. Do not "fix" this back.
+- **B. Trial de-pre-selection:** promo card carries only `data-term-go="1"` and preselects Single Term; home trial card opens Single Term too; draft restore forces `testDrive=false`; switch sits openly below the plan list; drawer summary text is sentence case in HTML but renders `CSDA LEGACY DISCOUNTS (20% OFF)` via the existing `text-transform: uppercase` — confirmed in CSS, no markup change.
+
+### Change made
+- **Trial ON now unchecks the plan radios** (was: dim + pointer-events lock only, radio stayed checked behind the dim). The `testDrive` change handler clears every plan radio in both plan groups when switched on; toggling off already re-renders with Single Term selected, so the checked state returns cleanly. No new comment, no new listener.
+
+### Gates + smoke
+- `node --check` clean on `app.js` + both APIs. `NODE_ENV=test npm test` — **39/39**. `npm run check` — **354 ✓ / 0 ✗**, then `git checkout -- samples/`. `git diff --check` clean; `.dark`/`rounded-none`/`x-terminal-key` = 0; `setTimeout` count unchanged (5); only `app.js` (+ this log) changed.
+- Local smoke (no env vars set — the exact unset-default case, :8139): enroll + quick-inquiry with `Origin: https://saturdaycreators.vercel.app` → **200 ok:true** (references issued; mail degrades locally without SMTP, as designed); both with `Origin: https://example.com` → **403 Origin not allowed**; both with bare `https://vercel.app` → **403** (correct).
+- Manual follow-ups unchanged: one production submission post-deploy; tap-through of trial toggle states (now including the unchecked radios).

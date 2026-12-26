@@ -2336,4 +2336,42 @@
 
   if (qiBox) qiBox.dataset.state = 'idle';
 
+  (function heroParallax() {
+    if (!window.matchMedia('(min-width: 768px) and (prefers-reduced-motion: no-preference) and (pointer: fine)').matches) return;
+    const stage = document.querySelector('#screen-home .hero__stage');
+    const layer = document.querySelector('#screen-home .hero-art-layer');
+    if (!stage || !layer) return;
+    let raf = null;
+    let tx = 0;
+    let ty = 0;
+    let cx = 0;
+    let cy = 0;
+    function tick() {
+      cx += (tx - cx) * 0.12;
+      cy += (ty - cy) * 0.12;
+      layer.style.transform = 'translate3d(' + cx.toFixed(2) + 'px, ' + cy.toFixed(2) + 'px, 0) scale(1.06)';
+      if (Math.abs(tx - cx) > 0.05 || Math.abs(ty - cy) > 0.05) {
+        raf = requestAnimationFrame(tick);
+      } else {
+        raf = null;
+      }
+    }
+    function kick() {
+      if (!raf) raf = requestAnimationFrame(tick);
+    }
+    stage.addEventListener('pointermove', (event) => {
+      if (event.pointerType && event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
+      const rect = stage.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      tx = Math.max(-14, Math.min(14, ((event.clientX - rect.left) / rect.width - 0.5) * 28));
+      ty = Math.max(-10, Math.min(10, ((event.clientY - rect.top) / rect.height - 0.5) * 20));
+      kick();
+    });
+    stage.addEventListener('pointerleave', () => {
+      tx = 0;
+      ty = 0;
+      kick();
+    });
+  })();
+
 })();
